@@ -205,6 +205,7 @@ export default function Discover() {
             </Pressable>
           </View>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showProfile }} onPress={() => setShowProfile((value) => !value)} style={styles.viewProfile}><Text style={styles.viewProfileText}>{showProfile ? "Hide profile details" : "View profile details  ↓"}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/member/${encodeURIComponent(person.id)}?name=${encodeURIComponent(person.displayName)}`)} style={styles.viewProfile}><Text style={[styles.viewProfileText,{color:palette.yellow}]}>See shared Moments  ↗</Text></Pressable>
           {showProfile ? <View style={styles.detailsCard}><Text style={styles.detailsTitle}>Profile details</Text><Text style={styles.detailsText}>{person.profile?.bio || "Bio not added yet."}</Text><Text style={styles.detailsMeta}>Preferred location · {person.profile?.city || "Not added"}</Text><Text style={styles.detailsMeta}>Monthly budget · {budgetLabel(person)}</Text><Text style={styles.detailsMeta}>Age and profession · Not shared</Text><Text style={styles.detailsMeta}>Lifestyle preferences · {person.profile?.preferences ? "See profile answers" : "Not added"}</Text></View> : null}
           <Text style={styles.remaining}>{people.length} {people.length === 1 ? "profile" : "profiles"} remaining</Text>
         </>

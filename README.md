@@ -82,15 +82,50 @@ Password recovery and email verification are not configured in this project; no 
 Run `npm run build:web` from the project root. This creates a production build locally; it does not deploy the app.
 
 ## Local PostgreSQL setup
-Each developer needs PostgreSQL running locally. Create a private `.env` file in the project root (beside this README and the root `package.json`) and set `DATABASE_URL` to that developer's own local database, for example:
+Each developer needs PostgreSQL running locally. Create a private `backend/.env` file and set `DATABASE_URL` to that developer's own local database, for example:
 
 ```env
 DATABASE_URL="postgresql://flatmate_user:YOUR_LOCAL_PASSWORD@localhost:5432/flatmate_platform?schema=public"
 ```
 
-Do not commit or share `.env`; each developer must use their own database credentials. From the project root, run `npm run db:generate` and `npm run db:migrate` before starting the API.
+Do not commit or share `.env`; each developer must use their own database credentials. The API loads `backend/.env` at startup without replacing variables already set in the shell. From the project root, run `npm run db:generate` and `npm run db:migrate` before starting the API.
 
 ## Local swipe testing
 After PostgreSQL is set up and migrations have run, execute `npm run seed:test-accounts` from the project root to create 12 fake, clearly marked local test profiles and a sample mutual match. The script only allows the local `flatmate_platform` database and prints a temporary shared password for these fake accounts. Sign in to `/admin/login`, open the saved member profiles page, and use **Remove test account** after testing. That action permanently deletes the selected test account and its related profile, likes, and matches.
 
 This is an early-stage application, not a production service. Chat, verification, moderation, payments and deployment remain TODOs. `Avenli` is a temporary visual placeholder only; it is not trademark-cleared. No domain is purchased.
+
+## Flatmate Moments (Expo mobile)
+
+Moments are integrated into the existing Expo app, NestJS API, PostgreSQL database, session authentication, and navigation. The home screen has an authenticated Stories-style rail and **My Moment** opens the camera/gallery composer. Users can preview photos and short videos, add a caption, text and sticker, choose a per-post audience, opt into saving, add a typed city/neighbourhood label, and publish. The viewer supports timed stories, next/previous taps, swipe-down close, private replies, emoji reactions, view counts, saving, reporting, blocking and owner deletion. Notifications include live Socket.IO updates. Profile → **Private Memories** shows saved Moments. The Household tab manages friend requests, households, and household invitations. Discover profiles link to Moments that the viewer is permitted to see.
+
+### Database and API setup
+
+1. Configure your own local PostgreSQL database and private `backend/.env` as described above. Do not copy another developer's database settings.
+2. Stop the API process if it is already running, then from the project root run `npm run db:generate` and `npm run db:migrate`. These apply the additive `flatmate_moments` migration; they do not reset data or edit older migrations. If Prisma reports that a client file is locked, stop the API and rerun `npm run db:generate`.
+3. Optional: after migrations, run the existing `npm run seed:test-accounts` command if you need local flatmate profiles and matches. Do not create another test account set.
+4. Configure private object storage for the API. Posting requires a private S3-compatible bucket. Set these API-side variables in `backend/.env` or the API process environment:
+
+   - `MOMENTS_S3_BUCKET`: your private bucket name.
+   - `MOMENTS_S3_REGION`: its region.
+   - `MOMENTS_S3_ENDPOINT`: optional S3-compatible endpoint for local development; omit for standard AWS S3.
+   - `MOMENTS_S3_FORCE_PATH_STYLE`: set `true` only if your local S3-compatible service requires it.
+   - `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`: credentials available only to the API. A host role/profile is preferred when available. Never set storage credentials in Expo variables, web/mobile bundles, or Git.
+
+   Keep the bucket private and grant the API only the object put/get/delete access it needs. Hosted storage can incur provider charges; this repository does not create a bucket or start paid services. The API strips image metadata, re-encodes videos without metadata, stores media privately, and sends short-lived signed URLs only after audience checks. It deletes expired media about every ten minutes while running. Saved Moments remain private until unsaved, then expired media is cleaned up on the next expiry run. The upload route allows at most 20 attempts per signed-in account per hour in one API process; this in-memory limit resets on restart and is not a distributed production limiter.
+
+### Run on a phone or emulator
+
+1. In a VS Code terminal at the project root, start `npm run dev:api` and leave it running.
+2. In another terminal, set `EXPO_PUBLIC_API_URL` to the computer address reachable by the device, then run `npm run dev:mobile`:
+
+   ```powershell
+   $env:EXPO_PUBLIC_API_URL = "http://YOUR_COMPUTER_LAN_IP:4000"
+   npm run dev:mobile
+   ```
+
+   For Android Emulator use `http://10.0.2.2:4000`; for iOS Simulator use `http://localhost:4000`. Physical phones need the computer's current LAN IP and the same network. Each developer supplies their own local API address; none is hard-coded.
+3. Sign in with an existing project account. From Home, tap **My Moment**, grant camera/microphone/gallery permissions, capture or choose media, choose the audience, and publish. Native permission text changes require restarting Expo or rebuilding the development client.
+4. **Friends** requires an accepted friend connection. Send requests from a user's shared Moments and accept them from the Household tab. **Household** requires creating a household, inviting an accepted friend, and having them accept. **Matches** uses existing mutual matches. **Everyone** requires turning on public Moments in Profile; each post still chooses its audience.
+
+The database migration and media storage are local setup steps: no database was migrated and no storage credentials or provider account are included in this repository.

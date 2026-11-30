@@ -42,7 +42,7 @@ export function AppFrame({ children, active = "Discover", onNotifications }: { c
         <Pressable accessibilityRole="button" accessibilityLabel="Avenli home" onPress={() => router.replace("/home")}>
           <Text style={styles.brand}>avenli<Text style={styles.brandDot}>.</Text></Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Notifications and messages" onPress={onNotifications ?? (() => router.push("/messages"))} style={styles.notification}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={onNotifications ?? (() => router.push("/notifications"))} style={styles.notification}>
           <Text style={styles.notificationIcon}>◌</Text>
           <View style={styles.notificationDot} />
         </Pressable>

@@ -9,10 +9,19 @@ import { ProfilesController } from "./profiles/profiles.controller";
 import { ListingsController } from "./listings/listings.controller";
 import { DiscoveryController, MatchesController } from "./discovery/discovery.controller";
 import { AdminController } from "./admin/admin.controller";
+import { ScheduleModule } from "@nestjs/schedule";
+import { MomentsController, NotificationsController, UserBlocksController } from "./moments/moments.controller";
+import { FriendsController } from "./moments/friends.controller";
+import { HouseholdsController } from "./moments/households.controller";
+import { MomentsService } from "./moments/moments.service";
+import { MomentsStorageService } from "./moments/moments-storage.service";
+import { MomentsGateway } from "./moments/moments.gateway";
+import { MomentExpiryService } from "./moments/moment-expiry.service";
+import { MomentUploadGuard } from "./moments/moment-upload.guard";
 
 @Module({
-  imports: [PrismaModule],
-  controllers: [AppController, AuthController, ProfilesController, ListingsController, DiscoveryController, MatchesController, AdminController],
-  providers: [AuthService, AuthRateLimitService, OAuthService],
+  imports: [PrismaModule, ScheduleModule.forRoot()],
+  controllers: [AppController, AuthController, ProfilesController, ListingsController, DiscoveryController, MatchesController, AdminController, MomentsController, NotificationsController, UserBlocksController, FriendsController, HouseholdsController],
+  providers: [AuthService, AuthRateLimitService, OAuthService, MomentsService, MomentsStorageService, MomentsGateway, MomentExpiryService, MomentUploadGuard],
 })
 export class AppModule {}
