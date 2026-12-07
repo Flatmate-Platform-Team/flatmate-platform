@@ -36,23 +36,34 @@ export default function Login() {
   }
 
   return (
-    <main className="auth-shell">
-      <a className="logo" href="/">avenli<span>.</span></a>
-      <section className="auth-card">
-        <p className="eyebrow"><span className="eyebrow-dot" /> GOOD TO HAVE YOU BACK</p>
-        <h1>Welcome back.</h1>
-        <p className="copy">Sign in to pick up where your next chapter begins.</p>
-        <SocialAuthButtons />
-        <div className="auth-divider"><span>or use email</span></div>
-        <form className="auth-form" onSubmit={submit}>
-          <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
-          <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
-          {error && <p className="form-message" role="alert">{error}</p>}
-          <button className="btn auth-submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}<span>→</span></button>
-        </form>
-        <p className="auth-switch">New to Avenli? <a href="/signup">Create an account</a></p>
-        <p className="auth-switch admin-login-link"><a href="/admin/login">Administrator sign in</a></p>
-      </section>
+    <main className="auth-shell login-shell">
+      <a className="logo login-brand" href="/" aria-label="Avenli home">avenli<span>.</span></a>
+      <div className="login-layout">
+        <section className="login-welcome" aria-labelledby="login-welcome-title">
+          <p className="eyebrow"><span className="eyebrow-dot" /> YOUR NEXT CHAPTER STARTS HERE</p>
+          <h1 id="login-welcome-title">Welcome<br /><span>back.</span></h1>
+          <p className="login-welcome-copy">Sign in to find homes and flatmates that fit your life.</p>
+          <div className="login-profile-preview">
+            <div className="login-preview-top"><span className="login-preview-avatar" aria-hidden="true">⌂</span><span><strong>YOUR AVENLI PROFILE</strong><small>A place to make it yours.</small></span><span className="login-preview-spark" aria-hidden="true">✦</span></div>
+            <div className="login-preview-content"><span className="login-preview-label">SHARED LIVING, YOUR WAY</span><strong>Find your people.<br />Find your place.</strong><span className="login-preview-note"><i aria-hidden="true" /> Homes and flatmates, in one place</span></div>
+          </div>
+        </section>
+
+        <section className="auth-card login-card" aria-labelledby="login-form-title">
+          <div className="login-card-heading"><span className="login-card-icon" aria-hidden="true">↗</span><div><p className="login-card-kicker">SECURE SIGN-IN</p><h2 id="login-form-title">Sign in to Avenli</h2><p>Welcome back. Your next chapter is waiting.</p></div></div>
+          <SocialAuthButtons />
+          <div className="auth-divider"><span>or continue with email</span></div>
+          <form className="auth-form" onSubmit={submit}>
+            <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
+            <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+            {error && <p className="form-message" role="alert">{error}</p>}
+            <button className="btn auth-submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}<span>→</span></button>
+          </form>
+          <p className="auth-switch">New to Avenli? <a href="/signup">Create an account</a></p>
+          <p className="auth-switch admin-login-link"><a href="/admin/login">Administrator sign in</a></p>
+          <p className="login-security-note"><span aria-hidden="true">◈</span> Your session is protected on this device.</p>
+        </section>
+      </div>
     </main>
   );
 }
