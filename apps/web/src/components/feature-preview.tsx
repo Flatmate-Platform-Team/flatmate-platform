@@ -7,9 +7,9 @@ import { ProductNav } from "./product-nav";
 type FeatureKey = "messages" | "household" | "compatibility" | "stories" | "trustscore" | "agreement" | "personality";
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const stories = [
-  { name: "Ananya", room: "A slower Sunday", photo: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85" },
-  { name: "Rohan", room: "Room tour", photo: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85" },
-  { name: "Mira", room: "Our favourite corner", photo: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85" },
+  { name: "Ananya", room: "A slower Sunday", photo: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=720&q=70" },
+  { name: "Rohan", room: "Room tour", photo: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=720&q=70" },
+  { name: "Mira", room: "Our favourite corner", photo: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=720&q=70" },
 ];
 const people = [
   { name: "Ananya Mehta", city: "Indiranagar, Bengaluru", initial: "A", photo: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=160&q=75", message: "That sounds lovely, shall we plan a visit?", status: "Online · sample status" },
