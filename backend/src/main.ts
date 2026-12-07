@@ -41,8 +41,10 @@ async function bootstrap() {
     credentials: true,
   });
   const port = Number(process.env.PORT ?? 4000);
-  await app.listen(port);
-  console.log(`API running at http://localhost:${port}`);
+  // Bind explicitly to IPv4 on every interface so physical devices on the
+  // same LAN can reach the development API (localhost alone is device-local).
+  await app.listen(port, "0.0.0.0");
+  console.log(`API listening on 0.0.0.0:${port} (all IPv4 interfaces)`);
 }
 
 bootstrap();
