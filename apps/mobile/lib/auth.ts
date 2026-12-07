@@ -1,4 +1,5 @@
 import * as SecureStore from "expo-secure-store";
+import { io, type Socket } from "socket.io-client";
 
 const SESSION_KEY = "flatmate-platform.mobile-session";
 
@@ -56,7 +57,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
     Accept: "application/json",
     ...(init.headers as Record<string, string> | undefined),
   };
-  if (init.body) headers["Content-Type"] = "application/json";
+  if (init.body && !(typeof FormData !== "undefined" && init.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = "Bearer " + token;
 
   let response: Response;
@@ -77,6 +78,16 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
     throw new MobileApiError(message, response.status);
   }
   return payload as T;
+}
+
+export async function mobileApiUpload<T>(path: string, body: FormData): Promise<T> {
+  return mobileApiRequest<T>(path, { method: "POST", body });
+}
+
+export async function connectNotifications(): Promise<Socket> {
+  const token = await SecureStore.getItemAsync(SESSION_KEY);
+  if (!token) throw new MobileApiError("Please sign in to receive notifications.", 401);
+  return io(`${apiBaseUrl()}/moments`, { auth: { token }, transports: ["websocket"], reconnection: true, timeout: 10_000 });
 }
 
 export async function mobileApiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {

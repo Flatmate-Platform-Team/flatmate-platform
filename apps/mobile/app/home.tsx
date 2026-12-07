@@ -3,16 +3,11 @@ import { ImageBackground, Pressable, StyleSheet, Text, View } from "react-native
 import { useRouter } from "expo-router";
 import { AppFrame, ActionButton, Eyebrow, PreviewTag, SectionTitle, palette, ui } from "../components/app-ui";
 import { getSignedInUser, mobileApiRequest } from "../lib/auth";
+import MomentRail from "../components/moment-rail";
 
 const flatmatePhoto = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85";
 const apartmentPhoto = "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1100&q=85";
 const bedroomPhoto = "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=85";
-const storyPhotos = [
-  "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=180&q=75",
-  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=180&q=75",
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=180&q=75",
-  "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=180&q=75",
-];
 
 export default function Home() {
   const router = useRouter();
@@ -90,19 +85,7 @@ export default function Home() {
         </ImageBackground>
       </View>
 
-      <View>
-        <SectionTitle title="Roommate stories" action="See all  →" onAction={() => router.push("/stories")} />
-        <View style={styles.storiesRow}>
-          {storyPhotos.map((photo, index) => (
-            <Pressable key={photo} accessibilityRole="button" accessibilityLabel={`Open sample roommate story ${index + 1}`} onPress={() => router.push("/stories")} style={styles.storyItem}>
-              <ImageBackground source={{ uri: photo }} imageStyle={styles.storyPhoto} style={styles.storyRing}><View style={styles.storyPlay}><Text style={styles.storyPlayText}>▶</Text></View></ImageBackground>
-              <Text style={styles.storyName}>{["Ananya", "Rohan", "Mira", "Arjun"][index]}</Text>
-            </Pressable>
-          ))}
-          <Pressable accessibilityRole="button" onPress={() => router.push("/stories")} style={[styles.storyRing, styles.addStory]}><Text style={styles.addStoryText}>＋</Text><Text style={styles.storyName}>Add</Text></Pressable>
-        </View>
-        <Text style={styles.disclaimer}>Stories and property cards use sample content in this prototype.</Text>
-      </View>
+      <View><SectionTitle title="Flatmate Moments" action="See all  →" onAction={() => router.push("/stories")} /><MomentRail /></View>
 
       <View>
         <SectionTitle title="Nearby locations" />

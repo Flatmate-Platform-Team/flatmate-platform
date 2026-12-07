@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ActionButton, AppFrame, Eyebrow, PreviewTag, SectionTitle, palette, ui } from "../components/app-ui";
+import MomentsConnections from "../components/moments-connections";
 
 const initialExpenses = [
   { name: "Rent", category: "HOUSING", amount: 18000, icon: "⌂", tint: "#304FFE" },
@@ -29,6 +30,7 @@ export default function Household() {
   return (
     <AppFrame active="Household">
       <View style={styles.heading}><Eyebrow>YOUR SHARED HOME</Eyebrow><Text style={ui.heading}>A home that{ "\n" }runs smoothly.</Text><Text style={ui.subheading}>Keep the little things in sync, together.</Text></View>
+      <MomentsConnections />
       <PreviewTag>LOCAL PROTOTYPE · NOT SYNCED</PreviewTag>
       <View style={styles.switcher}>
         <Pressable accessibilityRole="tab" accessibilityState={{ selected: view === "expenses" }} onPress={() => setView("expenses")} style={[styles.switchTab, view === "expenses" && styles.switchActive]}><Text style={[styles.switchText, view === "expenses" && styles.switchTextActive]}>Splitmate · expenses</Text></Pressable>

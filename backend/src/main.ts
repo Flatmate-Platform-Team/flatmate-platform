@@ -6,7 +6,7 @@ import { loadEnvFile } from "node:process";
 import { AppModule } from "./app.module";
 
 const backendEnvFile = resolve(process.cwd(), ".env");
-if (!process.env.DATABASE_URL && existsSync(backendEnvFile)) {
+if (existsSync(backendEnvFile)) {
   loadEnvFile(backendEnvFile);
 }
 
