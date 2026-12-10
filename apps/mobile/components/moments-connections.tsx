@@ -8,7 +8,7 @@ type Home = { id: string; name: string; creatorId: string; members: Person[] };
 type FriendRequest = { id: string; user: Person };
 type Invite = { householdId: string; name: string; invitedBy: Person };
 
-export default function MomentsConnections() {
+export default function MomentsConnections({ onHouseholdsChanged }: { onHouseholdsChanged?: () => void } = {}) {
   const [me, setMe] = useState("");
   const [friends, setFriends] = useState<Person[]>([]);
   const [requests, setRequests] = useState<FriendRequest[]>([]);
@@ -53,6 +53,7 @@ export default function MomentsConnections() {
       await run();
       setNotice(success);
       await refresh();
+      onHouseholdsChanged?.();
       return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Action failed.");
