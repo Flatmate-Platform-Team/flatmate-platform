@@ -1,4 +1,4 @@
-# Flatmate Platform — VS Code Starter
+# Flatmate Platform 
 
 India-first Gen Z flatmate and property discovery platform scaffold.
 
