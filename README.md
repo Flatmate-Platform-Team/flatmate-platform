@@ -97,6 +97,8 @@ After PostgreSQL is set up and migrations have run, execute `npm run seed:test-a
 
 This is an early-stage application, not a production service. Mutual-match text messaging is implemented; verification, broader moderation, payments and deployment remain TODOs. `Avenli` is a temporary visual placeholder only; it is not trademark-cleared. No domain is purchased.
 
+The six lifestyle questionnaire answers are saved in each member profile and included with signed-in flatmate discovery details. The home-style label is a conversation starter only; the app does not calculate a compatibility score or rank people from these answers.
+
 ## Flatmate Moments (Expo mobile)
 
 Moments are integrated into the existing Expo app, NestJS API, PostgreSQL database, session authentication, and navigation. The home screen has an authenticated Stories-style rail and **My Moment** opens the camera/gallery composer. Users can preview photos and short videos, add a caption, text and sticker, choose a per-post audience, opt into saving, add a typed city/neighbourhood label, and publish. The viewer supports timed stories, next/previous taps, swipe-down close, private replies, emoji reactions, view counts, saving, reporting, blocking and owner deletion. Notifications include live Socket.IO updates. Profile → **Private Memories** shows saved Moments. The Household tab manages friend requests, households, and household invitations. Discover profiles link to Moments that the viewer is permitted to see.

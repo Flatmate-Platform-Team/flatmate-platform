@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ProductNav } from "./product-nav";
 
@@ -26,6 +26,22 @@ const questions = [
   { title: "What is your preferred noise level?", answers: ["Quiet and calm", "Some music and conversation", "Headphones when needed"] },
   { title: "How much personal space do you need?", answers: ["A lot of solo time", "A good balance", "I enjoy shared time"] },
 ];
+const preferenceKeys = ["cleanliness", "sleep", "guests", "food", "noise", "personalSpace"] as const;
+
+function apiUrl() {
+  return process.env.NEXT_PUBLIC_API_URL ?? `${window.location.protocol}//${window.location.hostname}:4000`;
+}
+
+function restoreAnswers(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const source = value as Record<string, unknown>;
+  const restored: Record<number, number> = {};
+  preferenceKeys.forEach((key, index) => {
+    const answer = source[key];
+    if (Number.isInteger(answer) && (answer as number) >= 0 && (answer as number) <= 2) restored[index] = answer as number;
+  });
+  return restored;
+}
 
 const pages: Record<FeatureKey, { eyebrow: string; title: string; copy: string; nav: string; badge: string }> = {
   messages: { eyebrow: "YOUR CONNECTIONS", title: "Messages & matches", copy: "Get to know your future flatmates, one conversation at a time.", nav: "Messages", badge: "SAMPLE CONVERSATIONS" },
@@ -51,6 +67,11 @@ export default function FeaturePreview({ feature }: { feature: string }) {
   const [history, setHistory] = useState(false);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [result, setResult] = useState(false);
+  const [preferencesLoading, setPreferencesLoading] = useState(false);
+  const [preferencesSaved, setPreferencesSaved] = useState(false);
+  const [savingPreferences, setSavingPreferences] = useState(false);
+  const [preferencesError, setPreferencesError] = useState("");
+  const [preferencesNotice, setPreferencesNotice] = useState("");
   const [acknowledgements, setAcknowledgements] = useState<number[]>([]);
   const [agreementMessage, setAgreementMessage] = useState(false);
   const [storyIndex, setStoryIndex] = useState(0);
@@ -59,6 +80,29 @@ export default function FeaturePreview({ feature }: { feature: string }) {
   const [storyNotice, setStoryNotice] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const total = useMemo(() => expenses.reduce((sum, item) => sum + item.amount, 0), [expenses]);
+  const averageAnswer = Object.values(answers).length ? Object.values(answers).reduce((sum, value) => sum + value, 0) / Object.values(answers).length : 1;
+  const personalityResult = ["Considerate organiser", "Easygoing connector", "Thoughtful balancer"][Math.round(averageAnswer)];
+
+  useEffect(() => {
+    if (key !== "personality") return;
+    let active = true;
+    setPreferencesLoading(true);
+    fetch(`${apiUrl()}/profiles/me`, { credentials: "include" })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => null);
+        if (response.status === 401) throw new Error("Sign in to load and save your lifestyle answers.");
+        if (!response.ok) throw new Error(payload?.message ?? "Could not load your saved answers.");
+        const restored = restoreAnswers(payload.profile?.preferences);
+        if (active) {
+          setAnswers(restored);
+          setPreferencesSaved(Object.keys(restored).length === questions.length);
+          setResult(Object.keys(restored).length === questions.length);
+        }
+      })
+      .catch((reason: unknown) => { if (active) setPreferencesError(reason instanceof Error ? reason.message : "Could not load your saved answers."); })
+      .finally(() => { if (active) setPreferencesLoading(false); });
+    return () => { active = false; };
+  }, [key]);
 
   if (!page) return null;
 
@@ -75,12 +119,31 @@ export default function FeaturePreview({ feature }: { feature: string }) {
   function toggleAcknowledgement(index: number) {
     setAcknowledgements((current) => current.includes(index) ? current.filter((item) => item !== index) : [...current, index]);
   }
+  async function savePersonalityAnswers() {
+    if (Object.keys(answers).length !== questions.length) return;
+    setSavingPreferences(true); setPreferencesError(""); setPreferencesNotice("");
+    const preferences = Object.fromEntries(preferenceKeys.map((name, index) => [name, answers[index]]));
+    try {
+      const response = await fetch(`${apiUrl()}/profiles/me`, {
+        method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ preferences }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (response.status === 401) throw new Error("Sign in to save your lifestyle answers.");
+      if (!response.ok) throw new Error(payload?.message ?? "Could not save your answers.");
+      setPreferencesSaved(true);
+      setPreferencesNotice("Your lifestyle answers are saved to your account.");
+      setResult(true);
+    } catch (reason) {
+      setPreferencesError(reason instanceof Error ? reason.message : "Could not save your answers.");
+    } finally { setSavingPreferences(false); }
+  }
 
   return (
     <main className="product-page">
       <ProductNav active={page.nav} />
       <div className="feature-shell">
-        <section className="feature-heading"><p className="dashboard-kicker">{page.eyebrow}</p><h1>{result && key === "personality" ? "Your home style." : page.title}</h1><p>{page.copy}</p><span className="preview-chip">{page.badge}</span></section>
+        <section className="feature-heading"><p className="dashboard-kicker">{page.eyebrow}</p><h1>{result && key === "personality" ? "Your home style." : page.title}</h1><p>{page.copy}</p><span className="preview-chip">{key === "personality" ? preferencesLoading ? "LOADING SAVED ANSWERS" : preferencesSaved ? "LIFESTYLE ANSWERS SAVED" : "SAVE ANSWERS TO YOUR PROFILE" : page.badge}</span></section>
 
         {key === "messages" ? <section className="feature-card message-feature">
           {selectedPerson === null ? <><div className="feature-section-title"><h2>Recent conversations</h2><Link href="/matches">View real matches ↗</Link></div><div className="message-list">{people.map((person, index) => <button className="message-row" key={person.name} type="button" onClick={() => { setSelectedPerson(index); setSentMessages([]); }}><span className="message-avatar" style={{ backgroundImage: `url("${person.photo}")` }}><i /></span><span className="message-person"><strong>{person.name}</strong><small>{person.city} · sample</small><span>{person.message}</span></span><span className="message-row-time">{index === 0 ? "2m" : index === 1 ? "1h" : "1d"}</span></button>)}</div><div className="feature-subcard feature-safety"><strong>Meet thoughtfully</strong><p>Keep early conversations in the app and meet in a public place. Report and block tools are not connected yet.</p></div></> : <><button className="feature-back" type="button" onClick={() => setSelectedPerson(null)}>← All messages</button><div className="message-chat-head"><span className="message-avatar" style={{ backgroundImage: `url("${people[selectedPerson].photo}")` }}><i /></span><span><strong>{people[selectedPerson].name}</strong><small>{people[selectedPerson].status}</small></span><b>MATCH</b></div><div className="message-bubbles"><span className="message-date">TODAY · SAMPLE CHAT</span><p className="bubble incoming">Hi! I saw we’re both looking around {people[selectedPerson].city.split(",")[1]?.trim()}. What kind of home are you hoping to find?</p><p className="bubble outgoing">A bright shared place with a friendly, considerate vibe. How about you?</p><p className="bubble incoming">{people[selectedPerson].message}</p>{sentMessages.map((text, index) => <p className="bubble outgoing" key={`${text}-${index}`}>{text}</p>)}</div><div className="message-composer"><button type="button" aria-label="Attach image" onClick={() => setAttachmentNotice((value) => !value)}>＋</button><input aria-label="Write a message" placeholder="Write a message…" value={message} onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") sendMessage(); }} /><button type="button" className="message-send" onClick={sendMessage} aria-label="Send message">↑</button></div>{attachmentNotice ? <p className="preview-help">Image sending is a preview only. No file is selected or sent.</p> : null}<p className="preview-help">Messages in this screen are local examples and are not sent or stored.</p></>}
@@ -103,7 +166,7 @@ export default function FeaturePreview({ feature }: { feature: string }) {
 
         {key === "agreement" ? <><div className="agreement-facts"><article><small>MONTHLY RENT SHARE</small><strong>₹7,125 each · sample</strong></article><article><small>MOVE-IN DATE</small><strong>To be agreed</strong></article><article><small>MOVE-OUT DATE</small><strong>To be agreed</strong></article><article><small>HOUSEHOLD MEMBERS</small><strong>4 · sample household</strong></article></div><section className="feature-card agreement-list"><h2>Talk through these together</h2>{agreementTerms.map((term, index) => <label key={term} className="agreement-row"><input type="checkbox" checked={acknowledgements.includes(index)} onChange={() => toggleAcknowledgement(index)} /><span><strong>{term}</strong><small>{["Agree how rent is divided and when each share is due.", "Set a fair rota for shared spaces and weekly tasks.", "Discuss advance notice and overnight guests.", "Choose hours that respect sleep and work routines.", "Decide how utilities and household purchases are recorded.", "Record intended dates and notice expectations."][index]}</small></span></label>)}</section><button className="dashboard-primary" type="button" disabled={acknowledgements.length < agreementTerms.length} onClick={() => setAgreementMessage(true)}>Acknowledge preview</button>{agreementMessage ? <p className="preview-help">This acknowledgement is local to the preview and is not signed, shared, or legally binding.</p> : null}<p className="preview-help">No agreement, signature, date, or acknowledgement is saved by this prototype.</p></> : null}
 
-        {key === "personality" ? <>{!result ? <><div className="question-progress"><span>YOUR PROGRESS</span><strong>{Object.keys(answers).length} / {questions.length}</strong><i><em style={{ width: `${Object.keys(answers).length / questions.length * 100}%` }} /></i></div>{questions.map((question, index) => <section className="feature-card personality-question" key={question.title}><small>QUESTION {String(index + 1).padStart(2, "0")}</small><h2>{question.title}</h2><div>{question.answers.map((answer, choice) => <button type="button" aria-pressed={answers[index] === choice} key={answer} onClick={() => setAnswers((current) => ({ ...current, [index]: choice }))}>{answer}</button>)}</div></section>)}<button className="dashboard-primary" type="button" disabled={Object.keys(answers).length < questions.length} onClick={() => setResult(true)}>See my result ↗</button></> : <section className="compatibility-score-card"><span className="preview-chip">SAMPLE RESULT</span><h2>Thoughtful home balancer</h2><p>You value a home where people communicate clearly and respect each other’s routines. Use this as a conversation starter, not a compatibility verdict.</p><button className="feature-secondary" type="button" onClick={() => setResult(false)}>Review my answers</button></section>}<p className="preview-help">Answers stay in this browser session and are not used to rank people.</p></> : null}
+        {key === "personality" ? <>{preferencesError ? <p className="preview-help" role="alert">{preferencesError}</p> : null}{preferencesNotice ? <p className="preview-help" role="status">{preferencesNotice}</p> : null}{preferencesLoading ? <p className="preview-help" role="status">Loading your saved answers…</p> : null}{!result ? <><div className="question-progress"><span>YOUR PROGRESS</span><strong>{Object.keys(answers).length} / {questions.length}</strong><i><em style={{ width: `${Object.keys(answers).length / questions.length * 100}%` }} /></i></div>{questions.map((question, index) => <section className="feature-card personality-question" key={question.title}><small>QUESTION {String(index + 1).padStart(2, "0")}</small><h2>{question.title}</h2><div>{question.answers.map((answer, choice) => <button type="button" aria-pressed={answers[index] === choice} key={answer} onClick={() => { setAnswers((current) => ({ ...current, [index]: choice })); setResult(false); setPreferencesSaved(false); setPreferencesNotice(""); }}>{answer}</button>)}</div></section>)}<button className="dashboard-primary" type="button" disabled={Object.keys(answers).length < questions.length || savingPreferences || preferencesLoading} onClick={() => void savePersonalityAnswers()}>{savingPreferences ? "Saving…" : "Save answers & see result ↗"}</button></> : <section className="compatibility-score-card"><span className="preview-chip">YOUR SAVED HOME STYLE</span><h2>{personalityResult}</h2><p>You value a home where people communicate clearly and respect each other’s routines. Use this as a conversation starter, not a compatibility verdict.</p><button className="feature-secondary" type="button" onClick={() => { setResult(false); setPreferencesNotice(""); }}>Review my answers</button></section>}<p className="preview-help">Answers sync with your account across devices. They are not used to score or rank matches yet.</p></> : null}
       </div>
     </main>
   );
