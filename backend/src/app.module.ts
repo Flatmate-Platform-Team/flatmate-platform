@@ -19,10 +19,11 @@ import { MomentsGateway } from "./moments/moments.gateway";
 import { MomentExpiryService } from "./moments/moment-expiry.service";
 import { MomentUploadGuard } from "./moments/moment-upload.guard";
 import { MessagesController } from "./messages/messages.controller";
+import { HouseholdFeaturesController } from "./moments/household-features.controller";
 
 @Module({
   imports: [PrismaModule, ScheduleModule.forRoot()],
-  controllers: [AppController, AuthController, ProfilesController, ListingsController, DiscoveryController, MatchesController, AdminController, MomentsController, NotificationsController, UserBlocksController, FriendsController, HouseholdsController, MessagesController],
+  controllers: [AppController, AuthController, ProfilesController, ListingsController, DiscoveryController, MatchesController, AdminController, MomentsController, NotificationsController, UserBlocksController, FriendsController, HouseholdsController, HouseholdFeaturesController, MessagesController],
   providers: [AuthService, AuthRateLimitService, OAuthService, MomentsService, MomentsStorageService, MomentsGateway, MomentExpiryService, MomentUploadGuard],
 })
 export class AppModule {}

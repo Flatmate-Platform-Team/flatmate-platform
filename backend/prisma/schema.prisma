@@ -51,6 +51,14 @@ enum HouseholdMemberStatus {
   ACTIVE
 }
 
+enum HouseholdExpenseCategory {
+  RENT
+  UTILITIES
+  GROCERIES
+  HOUSEHOLD
+  OTHER
+}
+
 enum NotificationType {
   MOMENT_REACTION
   MOMENT_REPLY
@@ -85,6 +93,11 @@ model User {
   matchesAsFirst        Match[]            @relation("MatchFirstUser")
   matchesAsSecond       Match[]            @relation("MatchSecondUser")
   messagesSent          Message[]          @relation("MessageSender")
+  expensesEntered       HouseholdExpense[] @relation("ExpenseEnteredBy")
+  expensesPaid          HouseholdExpense[] @relation("ExpensePaidBy")
+  choresCreated         HouseholdChore[]   @relation("ChoreCreatedBy")
+  choresAssigned        HouseholdChore[]   @relation("ChoreAssignedTo")
+  agreementAcknowledgements HouseholdAgreementAcknowledgement[]
   oauthIdentities       OAuthIdentity[]
   oauthTransactions     OAuthTransaction[]
   moments               Moment[]
@@ -261,6 +274,9 @@ model Household {
   createdAt DateTime          @default(now())
   creator   User              @relation("HouseholdCreator", fields: [creatorId], references: [id], onDelete: Cascade)
   members   HouseholdMember[]
+  expenses  HouseholdExpense[]
+  chores    HouseholdChore[]
+  agreement HouseholdAgreement?
 
   @@index([creatorId])
 }
@@ -278,6 +294,68 @@ model HouseholdMember {
 
   @@unique([householdId, userId])
   @@index([userId, status])
+}
+
+model HouseholdExpense {
+  id          String                   @id @default(cuid())
+  householdId String
+  enteredById String
+  paidById    String
+  title       String                   @db.VarChar(100)
+  category    HouseholdExpenseCategory @default(OTHER)
+  amount      Int
+  incurredAt  DateTime                 @default(now())
+  createdAt   DateTime                 @default(now())
+  household   Household                @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  enteredBy   User                     @relation("ExpenseEnteredBy", fields: [enteredById], references: [id], onDelete: Cascade)
+  paidBy      User                     @relation("ExpensePaidBy", fields: [paidById], references: [id], onDelete: Cascade)
+
+  @@index([householdId, incurredAt])
+  @@index([paidById, incurredAt])
+}
+
+model HouseholdChore {
+  id           String    @id @default(cuid())
+  householdId  String
+  createdById  String
+  assignedToId String?
+  title        String    @db.VarChar(100)
+  dueAt        DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  household    Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  createdBy    User      @relation("ChoreCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  assignedTo   User?     @relation("ChoreAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([householdId, dueAt])
+  @@index([assignedToId, completedAt])
+}
+
+model HouseholdAgreement {
+  id                String                             @id @default(cuid())
+  householdId       String                             @unique
+  monthlyRent       Int?
+  moveInDate        DateTime?
+  moveOutDate       DateTime?
+  cleaningPlan      String?                            @db.VarChar(2000)
+  guestPolicy       String?                            @db.VarChar(2000)
+  quietHours        String?                            @db.VarChar(200)
+  sharedExpenseNotes String?                           @db.VarChar(2000)
+  createdAt         DateTime                           @default(now())
+  updatedAt         DateTime                           @updatedAt
+  household         Household                          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  acknowledgements HouseholdAgreementAcknowledgement[]
+}
+
+model HouseholdAgreementAcknowledgement {
+  agreementId String
+  userId      String
+  acknowledgedAt DateTime @default(now())
+  agreement   HouseholdAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([agreementId, userId])
+  @@index([userId, acknowledgedAt])
 }
 
 model Moment {
