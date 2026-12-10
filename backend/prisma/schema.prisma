@@ -86,6 +86,7 @@ model User {
   profile               Profile?
   sessions              Session[]
   listings              Listing[]
+  savedListings         SavedListing[]
   likesSent             Like[]             @relation("LikeSender")
   likesReceived         Like[]             @relation("LikeReceiver")
   passesSent            Pass[]             @relation("PassSender")
@@ -196,10 +197,23 @@ model Listing {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   owner         User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  savedBy       SavedListing[]
 
   @@index([status, city])
   @@index([monthlyRent])
   @@index([ownerId])
+}
+
+model SavedListing {
+  id        String   @id @default(cuid())
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@index([listingId])
 }
 
 model Like {

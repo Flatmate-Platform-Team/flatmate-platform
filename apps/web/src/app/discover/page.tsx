@@ -27,7 +27,13 @@ export default function DiscoverPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [savedListings, setSavedListings] = useState<Listing[]>([]);
+  const [saveBusyId, setSaveBusyId] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [filters, setFilters] = useState({ city: "", minRent: "", maxRent: "" });
+  const visibleListings = showSavedOnly ? savedListings : listings;
 
   async function loadListings(nextFilters = filters) {
     setLoading(true);
@@ -48,6 +54,36 @@ export default function DiscoverPage() {
 
   useEffect(() => { void loadListings({ city: "", minRent: "", maxRent: "" }); }, []);
 
+  useEffect(() => {
+    fetch(`${getApiUrl()}/listings/saved`, { credentials: "include" })
+      .then(async (response) => {
+        if (response.status === 401) return;
+        if (!response.ok) throw new Error("Could not load your saved homes.");
+        const result = await response.json();
+        setSavedListings(result.listings);
+        setSavedIds(result.listings.map((listing: Listing) => listing.id));
+      })
+      .catch(() => setSaveError("Saved homes are temporarily unavailable."));
+  }, []);
+
+  async function toggleSaved(id: string) {
+    setSaveBusyId(id);
+    setSaveError("");
+    const isSaved = savedIds.includes(id);
+    try {
+      const response = await fetch(`${getApiUrl()}/listings/${encodeURIComponent(id)}/save`, {
+        method: isSaved ? "DELETE" : "POST",
+        credentials: "include",
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.message ?? (response.status === 401 ? "Sign in to save a home." : "Could not update saved homes."));
+      setSavedIds((current) => isSaved ? current.filter((savedId) => savedId !== id) : [...current, id]);
+      setSavedListings((current) => isSaved ? current.filter((listing) => listing.id !== id) : [...current, listings.find((listing) => listing.id === id)!]);
+    } catch (reason) {
+      setSaveError(reason instanceof Error ? reason.message : "Could not update saved homes.");
+    } finally { setSaveBusyId(""); }
+  }
+
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void loadListings();
@@ -65,18 +101,20 @@ export default function DiscoverPage() {
           <label>Rent to<input type="number" min="0" value={filters.maxRent} onChange={(event) => setFilters({ ...filters, maxRent: event.target.value })} placeholder="₹ 30,000" /></label>
           <button className="btn" disabled={loading}>{loading ? "Searching…" : "Search homes"}</button>
         </form>
-        <div className="results-heading"><h2>{loading ? "Finding homes…" : `${listings.length} ${listings.length === 1 ? "home" : "homes"} to explore`}</h2><a className="text-link" href="/listings/new">Have a room to share? <span>↗</span></a></div>
+        <div className="results-heading"><h2>{loading ? "Finding homes…" : `${visibleListings.length} ${visibleListings.length === 1 ? "home" : "homes"} ${showSavedOnly ? "saved" : "to explore"}`}</h2><a className="text-link" href="/listings/new">Have a room to share? <span>↗</span></a></div>
+        <div className="listing-view-tabs" role="group" aria-label="Listing filter"><button type="button" aria-pressed={!showSavedOnly} onClick={() => setShowSavedOnly(false)}>All homes</button><button type="button" aria-pressed={showSavedOnly} onClick={() => setShowSavedOnly(true)}>Saved homes</button></div>
         {error && <p className="listing-state listing-error" role="alert">{error}</p>}
-        {!loading && !error && listings.length === 0 && <div className="listing-state"><span className="empty-icon">⌂</span><h3>No homes match just yet.</h3><p>Try a wider budget or another city, or be the first to post a room.</p><a className="btn" href="/listings/new">Create a listing <span>↗</span></a></div>}
+        {saveError && <p className="listing-error" role="status">{saveError}</p>}
+        {!loading && !error && visibleListings.length === 0 && <div className="listing-state"><span className="empty-icon">⌂</span><h3>{showSavedOnly ? "No saved homes yet." : "No homes match just yet."}</h3><p>{showSavedOnly ? "Save a community listing and it will stay here across your devices." : "Try a wider budget or another city, or be the first to post a room."}</p>{!showSavedOnly && <a className="btn" href="/listings/new">Create a listing <span>↗</span></a>}</div>}
         <div className="listing-grid">
-          {listings.map((listing) => (
+          {visibleListings.map((listing) => (
             <article className="home-card" key={listing.id}>
-              <div className="home-card-art" aria-hidden="true"><span>⌂</span><i /><b /></div>
+              <div className="home-card-art"><span aria-hidden="true">⌂</span><i aria-hidden="true" /><b aria-hidden="true" /><button type="button" className="save-listing" aria-label={savedIds.includes(listing.id) ? "Remove saved home" : "Save home"} aria-pressed={savedIds.includes(listing.id)} disabled={saveBusyId === listing.id} onClick={() => void toggleSaved(listing.id)}>{saveBusyId === listing.id ? "…" : savedIds.includes(listing.id) ? "♥" : "♡"}</button></div>
               <div className="home-card-content">
                 <p className="home-location">{listing.neighborhood ? `${listing.neighborhood} · ` : ""}{listing.city}</p>
                 <h3>{listing.title}</h3>
                 <p className="home-description">{listing.description}</p>
-                <div className="home-meta"><span>{listing.bedrooms} {listing.bedrooms === 1 ? "room" : "rooms"}</span><span>{listing.furnished ? "Furnished" : "Unfurnished"}</span><span>From {new Date(listing.availableFrom).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span></div>
+                <div className="home-meta"><span>{listing.bedrooms} {listing.bedrooms === 1 ? "room" : "rooms"}</span><span>{listing.furnished ? "Furnished" : "Unfurnished"}</span><span>Available {new Date(listing.availableFrom).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span></div>
                 <div className="home-card-footer"><span><strong>{currency.format(listing.monthlyRent)}</strong><small>/ month</small></span><span className="home-owner">Hosted by {listing.owner.displayName}</span></div>
               </div>
             </article>

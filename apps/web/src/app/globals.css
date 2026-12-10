@@ -1171,6 +1171,12 @@ h1 em {
 .home-card-art span { z-index: 1; font: 100px/1 Georgia,serif; opacity: .82; }
 .home-card-art i { position: absolute; bottom: -27px; left: 12%; width: 78%; height: 67px; border-radius: 50% 50% 0 0; background: #c98262; }
 .home-card-art b { position: absolute; right: 21%; bottom: 11px; width: 20px; height: 38px; border-radius: 12px 12px 3px 3px; background: #618269; }
+.save-listing { position: absolute; z-index: 2; top: 13px; right: 13px; width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid rgb(255 255 255 / 24%); border-radius: 50%; background: rgb(8 8 8 / 76%); color: #fff; font: 800 22px/1 "DM Sans",sans-serif; cursor: pointer; }
+.save-listing[aria-pressed="true"] { color: #e8ff00; border-color: rgb(232 255 0 / 60%); }
+.save-listing:disabled { opacity: .55; cursor: wait; }
+.listing-view-tabs { display: flex; gap: 7px; margin: 15px 0; }
+.listing-view-tabs button { min-height: 38px; padding: 0 15px; border: 1px solid rgb(255 255 255 / 12%); border-radius: 99px; background: #151515; color: #a1a1aa; font: 700 12px "DM Sans",sans-serif; cursor: pointer; }
+.listing-view-tabs button[aria-pressed="true"] { border-color: #526dff; background: rgb(48 79 254 / 20%); color: #fff; }
 .home-card-content { padding: 19px; }
 .home-location { margin: 0 0 8px; color: var(--terracotta); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
 .home-card h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.35; letter-spacing: -.4px; }

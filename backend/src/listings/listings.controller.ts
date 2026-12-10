@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Post, Query, Req } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { Prisma } from "@prisma/client";
 import { AuthService } from "../auth/auth.service";
@@ -7,6 +7,13 @@ import { PrismaService } from "../prisma/prisma.service";
 @Controller("listings")
 export class ListingsController {
   constructor(private readonly auth: AuthService, private readonly prisma: PrismaService) {}
+
+  private listingSummary = {
+    id: true, title: true, description: true, city: true,
+    neighborhood: true, monthlyRent: true, deposit: true,
+    bedrooms: true, furnished: true, availableFrom: true,
+    createdAt: true, owner: { select: { displayName: true } },
+  } as const;
 
   @Get()
   async browse(@Query() query: Record<string, string | string[] | undefined>) {
@@ -31,14 +38,44 @@ export class ListingsController {
       where,
       orderBy: { createdAt: "desc" },
       take: 60,
-      select: {
-        id: true, title: true, description: true, city: true,
-        neighborhood: true, monthlyRent: true, deposit: true,
-        bedrooms: true, furnished: true, availableFrom: true,
-        createdAt: true, owner: { select: { displayName: true } },
-      },
+      select: this.listingSummary,
     });
     return { listings };
+  }
+
+  @Get("saved")
+  async saved(@Req() req: Request) {
+    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
+    const db = this.prisma as any;
+    const saves = await db.savedListing.findMany({
+      where: { userId: user.id, listing: { status: "ACTIVE" } },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true, listing: { select: this.listingSummary } },
+    });
+    return { listings: saves.map((item: { listing: unknown }) => item.listing) };
+  }
+
+  @Post(":id/save")
+  async save(@Req() req: Request, @Param("id") listingId: string) {
+    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
+    const listing = await this.prisma.listing.findFirst({ where: { id: listingId, status: "ACTIVE" }, select: { id: true } });
+    if (!listing) throw new BadRequestException("This listing is no longer available.");
+
+    const db = this.prisma as any;
+    await db.savedListing.upsert({
+      where: { userId_listingId: { userId: user.id, listingId } },
+      update: {},
+      create: { userId: user.id, listingId },
+    });
+    return { saved: true, listingId };
+  }
+
+  @Delete(":id/save")
+  async unsave(@Req() req: Request, @Param("id") listingId: string) {
+    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
+    const db = this.prisma as any;
+    await db.savedListing.deleteMany({ where: { userId: user.id, listingId } });
+    return { saved: false, listingId };
   }
 
   @Post()

@@ -90,6 +90,8 @@ DATABASE_URL="postgresql://flatmate_user:YOUR_LOCAL_PASSWORD@localhost:5432/flat
 
 Do not commit or share `.env`; each developer must use their own database credentials. The API loads `backend/.env` at startup without replacing variables already set in the shell. From the project root, run `npm run db:generate` and `npm run db:migrate` before starting the API.
 
+Room listings are shared through the API. Signed-in members can save and remove active listings; saved homes are stored per account and available from the **Saved homes** filter on web and mobile. After pulling a change that adds a database migration, run `npm run db:generate` and `npm run db:migrate` from the project root before starting the API.
+
 ## Local swipe testing
 After PostgreSQL is set up and migrations have run, execute `npm run seed:test-accounts` from the project root to create 12 fake, clearly marked local test profiles and a sample mutual match. The script only allows the local `flatmate_platform` database and prints a temporary shared password for these fake accounts. Sign in to `/admin/login`, open the saved member profiles page, and use **Remove test account** after testing. That action permanently deletes the selected test account and its related profile, likes, and matches.
 
