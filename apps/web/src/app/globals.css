@@ -1472,6 +1472,26 @@ label, .auth-switch, .form-label, .results-heading, .home-meta, .person-main h3 
 .match-banner strong, .match-banner > span, .match-date { color: var(--neon); }
 .admin-label, .admin-status, .admin-count { color: var(--neon); }
 .admin-count, .admin-status { background: rgba(232,255,0,.09); }
+.admin-report-filters { display:flex; flex-wrap:wrap; gap:8px; margin:24px 0; }
+.admin-report-filters button, .admin-report-actions button { border:1px solid rgba(255,255,255,.16); border-radius:999px; padding:10px 15px; color:#e4e7ff; background:#191a20; cursor:pointer; }
+.admin-report-filters button[aria-pressed="true"] { border-color:#8798ff; color:#fff; background:rgba(48,79,254,.28); box-shadow:0 0 22px rgba(48,79,254,.16); }
+.admin-report-list { display:grid; gap:18px; }
+.admin-report-card { display:grid; grid-template-columns:minmax(220px, .8fr) minmax(280px, 1.2fr); overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:22px; background:linear-gradient(145deg,rgba(25,25,27,.97),rgba(18,18,20,.98)); box-shadow:0 20px 65px rgba(0,0,0,.38); }
+.admin-report-media { width:100%; height:100%; min-height:300px; max-height:560px; object-fit:cover; background:#080808; }
+.admin-report-copy { display:flex; flex-direction:column; align-items:flex-start; gap:11px; padding:22px; }
+.admin-report-top { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; color:#a1a1aa; font-size:12px; }
+.admin-report-status { border-radius:999px; padding:6px 10px; color:#e8ff00; background:rgba(232,255,0,.1); font-size:11px; font-weight:800; }
+.admin-report-status.status-reviewed { color:#cbd2ff; background:rgba(82,109,255,.18); }
+.admin-report-status.status-dismissed { color:#d4d4d8; background:rgba(255,255,255,.1); }
+.admin-report-copy h2 { margin:2px 0; color:#fff; font-size:22px; }
+.admin-report-copy p { margin:0; color:#d4d4d8; line-height:1.55; overflow-wrap:anywhere; }
+.admin-report-copy p strong { color:#a1a1aa; font-size:12px; }
+.admin-report-note { border-left:2px solid #e8ff00; padding-left:10px; color:#e8e8a4 !important; font-size:13px; }
+.admin-report-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.admin-report-actions button:disabled, .admin-report-filters button:disabled { opacity:.55; cursor:wait; }
+.admin-report-actions .admin-report-dismiss { border-color:rgba(255,158,150,.35); color:#ffaaa2; background:rgba(255,90,80,.08); }
+.admin-report-actions .admin-report-reopen { color:#cbd2ff; }
+@media(max-width:700px) { .admin-report-card { grid-template-columns:1fr; } .admin-report-media { max-height:420px; min-height:220px; } .admin-report-copy { padding:18px; } }
 .match-banner p, .home-owner, .person-main .person-city { color: #a1a1aa; }
 .listing-state { color: #fff; }
 .listing-state p, .listing-state h3, .empty-icon { color: #fff; }

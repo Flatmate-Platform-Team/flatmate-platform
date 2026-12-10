@@ -57,7 +57,7 @@ export default function AdminProfilesPage() {
 
   return (
     <main>
-      <header className="shell nav"><a className="logo" href="/">avenli<span>.</span></a><nav className="links" aria-label="Admin navigation"><a href="/discover">Homes</a><a href="/flatmates">Flatmates</a><a href="/matches">Matches</a></nav><span className="admin-label">Admin</span></header>
+      <header className="shell nav"><a className="logo" href="/">avenli<span>.</span></a><nav className="links" aria-label="Admin navigation"><a href="/admin/profiles">Member profiles</a><a href="/admin/reports">Moment reports</a></nav><span className="admin-label">Admin</span></header>
       <section className="shell discover-page">
         <div className="eyebrow"><span className="eyebrow-dot" /> ADMINISTRATION</div>
         <div className="discover-heading"><div><h1>Saved member profiles.</h1><p>Private profile information is visible only to an administrator account.</p></div><span className="admin-count">{profiles.length} profiles</span></div>

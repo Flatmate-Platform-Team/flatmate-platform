@@ -95,7 +95,7 @@ Room listings are shared through the API. Signed-in members can save and remove 
 ## Local swipe testing
 After PostgreSQL is set up and migrations have run, execute `npm run seed:test-accounts` from the project root to create 12 fake, clearly marked local test profiles and a sample mutual match. The script only allows the local `flatmate_platform` database and prints a temporary shared password for these fake accounts. Sign in to `/admin/login`, open the saved member profiles page, and use **Remove test account** after testing. That action permanently deletes the selected test account and its related profile, likes, and matches.
 
-This is an early-stage application, not a production service. Mutual-match text messaging is implemented; verification, broader moderation, payments and deployment remain TODOs. `Avenli` is a temporary visual placeholder only; it is not trademark-cleared. No domain is purchased.
+This is an early-stage application, not a production service. Mutual-match text messaging and basic Moment report review are implemented; identity verification, broader moderation, payments and deployment remain TODOs. Admins can review or dismiss submitted Moment reports at `/admin/reports`; status changes do not remove reported content or suspend an account. `Avenli` is a temporary visual placeholder only; it is not trademark-cleared. No domain is purchased.
 
 The six lifestyle questionnaire answers are saved in each member profile and included with signed-in flatmate discovery details. The home-style label is a conversation starter only; the app does not calculate a compatibility score or rank people from these answers.
 

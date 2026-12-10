@@ -1,16 +1,21 @@
-import { Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Req } from "@nestjs/common";
+import { Body, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Query, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { AuthService } from "../auth/auth.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { MomentsStorageService } from "../moments/moments-storage.service";
 
 @Controller("admin")
 export class AdminController {
-  constructor(private readonly auth: AuthService, private readonly prisma: PrismaService) {}
+  constructor(private readonly auth: AuthService, private readonly prisma: PrismaService, private readonly storage: MomentsStorageService) {}
+
+  private async requireAdmin(req: Request) {
+    const currentUser = await this.auth.getUserFromCookie(req.headers.cookie);
+    if (currentUser.role !== "ADMIN") throw new ForbiddenException("Admin access is required.");
+  }
 
   @Get("profiles")
   async profiles(@Req() req: Request) {
-    const currentUser = await this.auth.getUserFromCookie(req.headers.cookie);
-    if (currentUser.role !== "ADMIN") throw new ForbiddenException("Admin access is required.");
+    await this.requireAdmin(req);
 
     const profiles = await this.prisma.profile.findMany({
       orderBy: { user: { createdAt: "desc" } },
@@ -22,10 +27,50 @@ export class AdminController {
     return { profiles };
   }
 
+  @Get("moment-reports")
+  async momentReports(@Req() req: Request, @Query("status") status?: string) {
+    await this.requireAdmin(req);
+    const statuses = ["OPEN", "REVIEWED", "DISMISSED"];
+    if (status && !statuses.includes(status)) throw new NotFoundException("Choose a valid report status.");
+    const reports = await this.prisma.momentReport.findMany({
+      ...(status ? { where: { status: status as "OPEN" | "REVIEWED" | "DISMISSED" } } : {}),
+      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      take: 200,
+      include: {
+        reporter: { select: { id: true, displayName: true } },
+        moment: { include: { owner: { select: { id: true, displayName: true } } } },
+      },
+    });
+    return { reports: await Promise.all(reports.map(async (report) => {
+      let mediaUrl: string | null = null;
+      try { mediaUrl = await this.storage.readUrl(report.moment.mediaKey); } catch { /* Text details remain available when private storage is not configured. */ }
+      return {
+        id: report.id, reason: report.reason, status: report.status, createdAt: report.createdAt,
+        reporter: report.reporter,
+        moment: {
+          id: report.moment.id, mediaType: report.moment.mediaType, mediaUrl,
+          caption: report.moment.caption, overlayText: report.moment.overlayText,
+          createdAt: report.moment.createdAt, expiresAt: report.moment.expiresAt,
+          owner: report.moment.owner,
+        },
+      };
+    })) };
+  }
+
+  @Patch("moment-reports/:reportId")
+  async updateMomentReport(@Req() req: Request, @Param("reportId") reportId: string, @Body() body: { status?: unknown }) {
+    await this.requireAdmin(req);
+    if (body.status !== "REVIEWED" && body.status !== "DISMISSED" && body.status !== "OPEN") {
+      throw new NotFoundException("Choose Open, Reviewed, or Dismissed.");
+    }
+    const report = await this.prisma.momentReport.findUnique({ where: { id: reportId }, select: { id: true } });
+    if (!report) throw new NotFoundException("This report is no longer available.");
+    return this.prisma.momentReport.update({ where: { id: reportId }, data: { status: body.status } });
+  }
+
   @Delete("test-accounts/:userId")
   async removeTestAccount(@Req() req: Request, @Param("userId") userId: string) {
-    const currentUser = await this.auth.getUserFromCookie(req.headers.cookie);
-    if (currentUser.role !== "ADMIN") throw new ForbiddenException("Admin access is required.");
+    await this.requireAdmin(req);
 
     const target = await this.prisma.user.findUnique({
       where: { id: userId },
