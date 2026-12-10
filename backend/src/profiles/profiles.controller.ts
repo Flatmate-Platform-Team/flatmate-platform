@@ -9,14 +9,14 @@ export class ProfilesController {
 
   @Get()
   async getProfile(@Req() req: Request) {
-    const user = await this.auth.getUserFromCookie(req.headers.cookie);
+    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
     const profile = await this.prisma.profile.findUnique({ where: { userId: user.id } });
     return { user, profile };
   }
 
   @Patch()
   async updateProfile(@Req() req: Request, @Body() body: Record<string, unknown>) {
-    const user = await this.auth.getUserFromCookie(req.headers.cookie);
+    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       throw new BadRequestException("Provide profile fields as a JSON object.");
     }
