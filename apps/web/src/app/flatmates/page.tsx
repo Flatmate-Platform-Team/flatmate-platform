@@ -57,15 +57,16 @@ export default function FlatmatesPage() {
   }
 
   async function like(person: Person) {
+    if (busyId) return;
     setBusyId(person.id);
     setError("");
     try {
       const response = await fetch(`${getApiUrl()}/flatmates/${encodeURIComponent(person.id)}/like`, {
         method: "POST", credentials: "include",
       });
-      const result = await response.json();
+      const result = await response.json().catch(() => null);
       if (response.status === 401) { router.replace("/login"); return; }
-      if (!response.ok) throw new Error(result.message ?? "Could not send your like.");
+      if (!response.ok) throw new Error(result?.message ?? "Could not send your like.");
       setPeople((current) => current.map((item) => item.id === person.id ? { ...item, liked: true } : item));
       if (result.matched) setMatchedName(person.displayName);
       setDragX(0);
@@ -74,16 +75,30 @@ export default function FlatmatesPage() {
     } finally { setBusyId(""); }
   }
 
-  function pass(person: Person) {
-    setPassedIds((current) => [...current, person.id]);
-    setDragX(0);
+  async function pass(person: Person) {
+    if (busyId) return;
+    setBusyId(person.id);
+    setError("");
+    try {
+      const response = await fetch(`${getApiUrl()}/flatmates/${encodeURIComponent(person.id)}/pass`, {
+        method: "POST", credentials: "include",
+      });
+      const result = await response.json().catch(() => null);
+      if (response.status === 401) { router.replace("/login"); return; }
+      if (!response.ok) throw new Error(result?.message ?? "Could not pass this profile.");
+      setPassedIds((current) => current.includes(person.id) ? current : [...current, person.id]);
+      setDragX(0);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not connect to the API.");
+    } finally { setBusyId(""); }
   }
 
   function finishSwipe(person: Person, direction: "like" | "pass") {
     setDragging(false);
+    if (busyId) { setDragX(0); return; }
     if (Math.abs(dragX) < 90) { setDragX(0); return; }
     if (direction === "like") void like(person);
-    else pass(person);
+    else void pass(person);
   }
 
   return (
@@ -101,7 +116,7 @@ export default function FlatmatesPage() {
           <article
             className={`swipe-card${dragging ? " is-dragging" : ""}`}
             style={{ transform: `translateX(${dragX}px) rotate(${dragX / 18}deg)` }}
-            onPointerDown={(event) => { if (event.button !== 0) return; event.currentTarget.setPointerCapture(event.pointerId); dragStartX.current = event.clientX; setDragging(true); setDragX(0); }}
+            onPointerDown={(event) => { if (event.button !== 0 || busyId) return; event.currentTarget.setPointerCapture(event.pointerId); dragStartX.current = event.clientX; setDragging(true); setDragX(0); }}
             onPointerMove={(event) => { if (dragging) setDragX(event.clientX - dragStartX.current); }}
             onPointerUp={() => finishSwipe(currentPerson, dragX >= 0 ? "like" : "pass")}
             onPointerCancel={() => { setDragging(false); setDragX(0); }}
@@ -110,7 +125,7 @@ export default function FlatmatesPage() {
             <div className="swipe-card-visual"><span className="swipe-avatar" aria-hidden="true">{currentPerson.displayName.trim().charAt(0).toUpperCase()}</span><span className={`swipe-stamp${dragX >= 0 ? " like-stamp" : " pass-stamp"}`} style={{ opacity: dragging ? Math.min(1, Math.abs(dragX) / 90) : 0 }} aria-hidden="true">{dragX >= 0 ? "LIKE" : "PASS"}</span><p>{currentPerson.profile?.city || "City not added"}</p></div>
             <div className="swipe-card-info"><div className="swipe-person-heading"><h2>{currentPerson.displayName}</h2><span>Flatmate profile</span></div><p className="person-bio">{currentPerson.profile?.bio || "This person hasn’t added a bio yet."}</p><div className="home-meta">{currentPerson.profile?.budgetMin !== null && currentPerson.profile?.budgetMin !== undefined && <span>From {rupees.format(currentPerson.profile.budgetMin)}</span>}{currentPerson.profile?.budgetMax !== null && currentPerson.profile?.budgetMax !== undefined && <span>Up to {rupees.format(currentPerson.profile.budgetMax)}</span>}</div></div>
           </article>
-          <div className="swipe-controls" aria-label="Choose your response"><button className="swipe-pass" onClick={() => pass(currentPerson)} aria-label="Pass this profile">×</button><span>Pass</span><button className="swipe-like" onClick={() => void like(currentPerson)} disabled={busyId === currentPerson.id} aria-label="Like this profile">{busyId === currentPerson.id ? "…" : "♥"}</button><span>Like</span></div>
+          <div className="swipe-controls" aria-label="Choose your response"><button className="swipe-pass" onClick={() => void pass(currentPerson)} disabled={busyId === currentPerson.id} aria-label="Pass this profile">{busyId === currentPerson.id ? "…" : "×"}</button><span>Pass</span><button className="swipe-like" onClick={() => void like(currentPerson)} disabled={busyId === currentPerson.id} aria-label="Like this profile">{busyId === currentPerson.id ? "…" : "♥"}</button><span>Like</span></div>
         </div>}
       </section>
       <footer className="shell footer"><a className="logo" href="/">avenli<span>.</span></a><p>Find your people. Find your place.</p><span>© {new Date().getFullYear()} Avenli · Early concept</span></footer>
