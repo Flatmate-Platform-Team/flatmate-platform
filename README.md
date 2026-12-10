@@ -93,7 +93,7 @@ Do not commit or share `.env`; each developer must use their own database creden
 ## Local swipe testing
 After PostgreSQL is set up and migrations have run, execute `npm run seed:test-accounts` from the project root to create 12 fake, clearly marked local test profiles and a sample mutual match. The script only allows the local `flatmate_platform` database and prints a temporary shared password for these fake accounts. Sign in to `/admin/login`, open the saved member profiles page, and use **Remove test account** after testing. That action permanently deletes the selected test account and its related profile, likes, and matches.
 
-This is an early-stage application, not a production service. Chat, verification, moderation, payments and deployment remain TODOs. `Avenli` is a temporary visual placeholder only; it is not trademark-cleared. No domain is purchased.
+This is an early-stage application, not a production service. Mutual-match text messaging is implemented; verification, broader moderation, payments and deployment remain TODOs. `Avenli` is a temporary visual placeholder only; it is not trademark-cleared. No domain is purchased.
 
 ## Flatmate Moments (Expo mobile)
 

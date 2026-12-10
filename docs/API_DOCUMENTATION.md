@@ -13,11 +13,14 @@ Implemented endpoints:
 - `GET /flatmates` returns public profile details for discovery; optional query parameter: `city`.
 - `POST /flatmates/:targetUserId/like` records a like and reports when it creates a mutual match.
 - `GET /matches` returns the signed-in user's mutual matches.
+- `GET /messages` returns the signed-in user's mutual matches as private conversations, including the latest message when one exists.
+- `GET /messages/:matchId` returns up to the latest 100 messages for a match the signed-in user belongs to.
+- `POST /messages/:matchId` sends a text message (up to 2,000 characters) to a mutual match. Sending is rate limited to 60 messages per account per minute and 300 per IP per minute in one API process. A block or suspended match member disables the conversation.
 - `GET /admin/profiles` returns saved member profiles to users with the `ADMIN` role.
 
 Auth registration returns the same generic `202 Accepted` message for new and existing email addresses. Invalid credentials use a generic response. Authentication endpoints are rate limited by IP and, where available, normalized account identifier; exceeded limits return HTTP `429 Too Many Requests`. Limits are process-local. See the README's Step 3 section for provider configuration, callback requirements, limits, and trusted proxy setup.
 
-Planned: listing management, conversations/messages, reports and blocks. Define validation, authorization and rate limits before each feature is released.
+Planned: listing management, broader reporting and moderation workflows. Direct messages are restricted to mutual matches and use persisted conversation history.
 
 To grant an administrator after applying the role migration, run this SQL as a database administrator and replace the email with the intended account:
 

@@ -42,7 +42,7 @@ export default function MatchesPage() {
           {matches.map((match) => (
             <article className="person-card match-card" key={match.id}>
               <div className="person-avatar match-avatar" aria-hidden="true">{match.person.displayName.trim().charAt(0).toUpperCase()}</div>
-              <div className="person-main"><p className="person-city">{match.person.profile?.city || "City not added"}</p><h3>{match.person.displayName}</h3><p className="person-bio">{match.person.profile?.bio || "This person hasn’t added a bio yet."}</p><span className="match-date">Matched {new Date(match.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span></div>
+              <div className="person-main"><p className="person-city">{match.person.profile?.city || "City not added"}</p><h3>{match.person.displayName}</h3><p className="person-bio">{match.person.profile?.bio || "This person hasn’t added a bio yet."}</p><span className="match-date">Matched {new Date(match.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span><a className="dashboard-primary" href={`/messages?matchId=${encodeURIComponent(match.id)}`}>Message {match.person.displayName.split(" ")[0]} ↗</a></div>
             </article>
           ))}
         </div>
