@@ -6,9 +6,19 @@ import { PrismaService } from "../prisma/prisma.service";
 
 @Controller("profiles/me")
 export class ProfilesController {
-  constructor(private readonly auth: AuthService, private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  private readonly preferenceKeys = ["cleanliness", "sleep", "guests", "food", "noise", "personalSpace"] as const;
+  private readonly preferenceKeys = [
+    "cleanliness",
+    "sleep",
+    "guests",
+    "food",
+    "noise",
+    "personalSpace",
+  ] as const;
 
   @Get()
   async getProfile(@Req() req: Request) {
@@ -35,7 +45,8 @@ export class ProfilesController {
       if (value === null || value === "") return null;
       if (typeof value !== "string") throw new BadRequestException(`${label} must be text.`);
       const normalized = value.trim();
-      if (normalized.length > maximum) throw new BadRequestException(`${label} must be ${maximum} characters or fewer.`);
+      if (normalized.length > maximum)
+        throw new BadRequestException(`${label} must be ${maximum} characters or fewer.`);
       return normalized || null;
     };
     const budgetField = (field: "budgetMin" | "budgetMax") => {
@@ -60,7 +71,10 @@ export class ProfilesController {
         throw new BadRequestException("Answer all lifestyle questions before saving.");
       }
       const answers = value as Record<string, unknown>;
-      if (Object.keys(answers).length !== this.preferenceKeys.length || this.preferenceKeys.some((key) => !Object.prototype.hasOwnProperty.call(answers, key))) {
+      if (
+        Object.keys(answers).length !== this.preferenceKeys.length ||
+        this.preferenceKeys.some((key) => !Object.prototype.hasOwnProperty.call(answers, key))
+      ) {
         throw new BadRequestException("Answer all lifestyle questions before saving.");
       }
       for (const key of this.preferenceKeys) {
@@ -78,8 +92,8 @@ export class ProfilesController {
     const budgetMax = budgetField("budgetMax");
     const preferences = preferencesField();
     const existing = await this.prisma.profile.findUnique({ where: { userId: user.id } });
-    const nextBudgetMin = budgetMin === undefined ? existing?.budgetMin ?? null : budgetMin;
-    const nextBudgetMax = budgetMax === undefined ? existing?.budgetMax ?? null : budgetMax;
+    const nextBudgetMin = budgetMin === undefined ? (existing?.budgetMin ?? null) : budgetMin;
+    const nextBudgetMax = budgetMax === undefined ? (existing?.budgetMax ?? null) : budgetMax;
     if (nextBudgetMin !== null && nextBudgetMax !== null && nextBudgetMin > nextBudgetMax) {
       throw new BadRequestException("Minimum budget cannot exceed maximum budget.");
     }

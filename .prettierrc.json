@@ -1,0 +1,11 @@
+{
+  "plugins": ["prettier-plugin-prisma"],
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "all",
+  "endOfLine": "auto",
+  "proseWrap": "always"
+}

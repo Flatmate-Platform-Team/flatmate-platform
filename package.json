@@ -21,6 +21,12 @@
     "db:generate": "npm run prisma:generate --workspace backend",
     "db:migrate": "npm run prisma:deploy --workspace backend",
     "db:migrate:dev": "npm run prisma:migrate --workspace backend",
-    "seed:test-accounts": "node backend/scripts/seed-test-accounts.cjs"
+    "seed:test-accounts": "node backend/scripts/seed-test-accounts.cjs",
+    "format": "prettier --write \"**/*.{cjs,mjs,js,jsx,ts,tsx,json,jsonc,md,mdx,css,scss,yml,yaml,html,prisma}\"",
+    "format:check": "prettier --check \"**/*.{cjs,mjs,js,jsx,ts,tsx,json,jsonc,md,mdx,css,scss,yml,yaml,html,prisma}\""
+  },
+  "devDependencies": {
+    "prettier": "3.10.3",
+    "prettier-plugin-prisma": "5.0.0"
   }
 }

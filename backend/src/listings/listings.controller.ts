@@ -1,4 +1,14 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, Req } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Query,
+  Req,
+} from "@nestjs/common";
 import type { Request } from "express";
 import { Prisma } from "@prisma/client";
 import { AuthService } from "../auth/auth.service";
@@ -6,13 +16,24 @@ import { PrismaService } from "../prisma/prisma.service";
 
 @Controller("listings")
 export class ListingsController {
-  constructor(private readonly auth: AuthService, private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   private listingSummary = {
-    id: true, title: true, description: true, city: true,
-    neighborhood: true, monthlyRent: true, deposit: true,
-    bedrooms: true, furnished: true, availableFrom: true,
-    createdAt: true, owner: { select: { displayName: true } },
+    id: true,
+    title: true,
+    description: true,
+    city: true,
+    neighborhood: true,
+    monthlyRent: true,
+    deposit: true,
+    bedrooms: true,
+    furnished: true,
+    availableFrom: true,
+    createdAt: true,
+    owner: { select: { displayName: true } },
   } as const;
 
   @Get()
@@ -23,7 +44,10 @@ export class ListingsController {
     if (city) where.city = { contains: city, mode: "insensitive" };
     const rentFilter: { gte?: number; lte?: number } = {};
 
-    for (const [key, field] of [["minRent", "gte"], ["maxRent", "lte"]] as const) {
+    for (const [key, field] of [
+      ["minRent", "gte"],
+      ["maxRent", "lte"],
+    ] as const) {
       const raw = query[key];
       if (typeof raw !== "string" || raw.trim() === "") continue;
       const amount = Number(raw);
@@ -58,7 +82,10 @@ export class ListingsController {
   @Post(":id/save")
   async save(@Req() req: Request, @Param("id") listingId: string) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    const listing = await this.prisma.listing.findFirst({ where: { id: listingId, status: "ACTIVE" }, select: { id: true } });
+    const listing = await this.prisma.listing.findFirst({
+      where: { id: listingId, status: "ACTIVE" },
+      select: { id: true },
+    });
     if (!listing) throw new BadRequestException("This listing is no longer available.");
 
     const db = this.prisma as any;
@@ -88,22 +115,37 @@ export class ListingsController {
     const monthlyRent = Number(body.monthlyRent);
     const deposit = body.deposit === undefined || body.deposit === "" ? null : Number(body.deposit);
     const bedrooms = Number(body.bedrooms ?? 1);
-    const availableFrom = typeof body.availableFrom === "string" ? new Date(body.availableFrom) : new Date("");
+    const availableFrom =
+      typeof body.availableFrom === "string" ? new Date(body.availableFrom) : new Date("");
 
-    if (title.length < 8 || title.length > 100) throw new BadRequestException("Title must be 8 to 100 characters.");
-    if (description.length < 20 || description.length > 1600) throw new BadRequestException("Description must be 20 to 1,600 characters.");
+    if (title.length < 8 || title.length > 100)
+      throw new BadRequestException("Title must be 8 to 100 characters.");
+    if (description.length < 20 || description.length > 1600)
+      throw new BadRequestException("Description must be 20 to 1,600 characters.");
     if (city.length < 2 || city.length > 80) throw new BadRequestException("Enter a city name.");
-    if (neighborhood.length > 100) throw new BadRequestException("Neighborhood must be 100 characters or fewer.");
-    if (!Number.isInteger(monthlyRent) || monthlyRent < 1 || monthlyRent > 1000000) throw new BadRequestException("Enter a valid monthly rent.");
-    if (deposit !== null && (!Number.isInteger(deposit) || deposit < 0 || deposit > 1000000)) throw new BadRequestException("Enter a valid deposit amount.");
-    if (!Number.isInteger(bedrooms) || bedrooms < 1 || bedrooms > 20) throw new BadRequestException("Bedrooms must be between 1 and 20.");
-    if (Number.isNaN(availableFrom.getTime())) throw new BadRequestException("Choose a valid available date.");
+    if (neighborhood.length > 100)
+      throw new BadRequestException("Neighborhood must be 100 characters or fewer.");
+    if (!Number.isInteger(monthlyRent) || monthlyRent < 1 || monthlyRent > 1000000)
+      throw new BadRequestException("Enter a valid monthly rent.");
+    if (deposit !== null && (!Number.isInteger(deposit) || deposit < 0 || deposit > 1000000))
+      throw new BadRequestException("Enter a valid deposit amount.");
+    if (!Number.isInteger(bedrooms) || bedrooms < 1 || bedrooms > 20)
+      throw new BadRequestException("Bedrooms must be between 1 and 20.");
+    if (Number.isNaN(availableFrom.getTime()))
+      throw new BadRequestException("Choose a valid available date.");
 
     const listing = await this.prisma.listing.create({
       data: {
-        title, description, city, neighborhood: neighborhood || null,
-        monthlyRent, deposit, bedrooms, furnished: body.furnished === true || body.furnished === "true",
-        availableFrom, ownerId: owner.id,
+        title,
+        description,
+        city,
+        neighborhood: neighborhood || null,
+        monthlyRent,
+        deposit,
+        bedrooms,
+        furnished: body.furnished === true || body.furnished === "true",
+        availableFrom,
+        ownerId: owner.id,
       },
       select: { id: true, title: true, city: true, monthlyRent: true },
     });

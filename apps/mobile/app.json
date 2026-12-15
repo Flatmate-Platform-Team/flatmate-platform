@@ -10,7 +10,14 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-video",
-      ["expo-camera", { "cameraPermission": "Allow Find My FlatMate to capture Moments.", "microphonePermission": "Allow short videos to include sound.", "recordAudioAndroid": true }],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Find My FlatMate to capture Moments.",
+          "microphonePermission": "Allow short videos to include sound.",
+          "recordAudioAndroid": true
+        }
+      ],
       ["expo-image-picker", { "photosPermission": "Choose a photo or video for your Moment." }]
     ]
   }

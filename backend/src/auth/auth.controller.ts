@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req, Res } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Req,
+  Res,
+} from "@nestjs/common";
 import type { Request, Response } from "express";
 import { AuthRateLimitService } from "./auth-rate-limit.service";
 import { AuthService } from "./auth.service";
@@ -22,28 +33,59 @@ export class AuthController {
 
   private setSessionCookie(res: Response, token: string) {
     const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-    res.setHeader("Set-Cookie", `${COOKIE}=${encodeURIComponent(token)}; ${cookieOptions}${secure}`);
+    res.setHeader(
+      "Set-Cookie",
+      `${COOKIE}=${encodeURIComponent(token)}; ${cookieOptions}${secure}`,
+    );
   }
 
   @Post("register")
   @HttpCode(HttpStatus.ACCEPTED)
   async register(@Body() body: Record<string, unknown>, @Req() req: Request) {
-    this.rateLimits.consume({ scope: "registration", ip: req.ip ?? "unknown", identifier: body.email as string, ipLimit: 20, accountLimit: 6, windowMs: 60 * 60 * 1000 });
+    this.rateLimits.consume({
+      scope: "registration",
+      ip: req.ip ?? "unknown",
+      identifier: body.email as string,
+      ipLimit: 20,
+      accountLimit: 6,
+      windowMs: 60 * 60 * 1000,
+    });
     await this.auth.register(body);
-    return { message: "If this address is eligible, the account is ready. Try signing in to continue." };
+    return {
+      message: "If this address is eligible, the account is ready. Try signing in to continue.",
+    };
   }
 
   @Post("mobile/register")
   @HttpCode(HttpStatus.ACCEPTED)
   async mobileRegister(@Body() body: Record<string, unknown>, @Req() req: Request) {
-    this.rateLimits.consume({ scope: "registration", ip: req.ip ?? "unknown", identifier: body.email as string, ipLimit: 20, accountLimit: 6, windowMs: 60 * 60 * 1000 });
+    this.rateLimits.consume({
+      scope: "registration",
+      ip: req.ip ?? "unknown",
+      identifier: body.email as string,
+      ipLimit: 20,
+      accountLimit: 6,
+      windowMs: 60 * 60 * 1000,
+    });
     await this.auth.register(body);
-    return { message: "If this address is eligible, the account is ready. Try signing in to continue." };
+    return {
+      message: "If this address is eligible, the account is ready. Try signing in to continue.",
+    };
   }
 
   @Post("login")
-  async login(@Body() body: Record<string, unknown>, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    this.rateLimits.consume({ scope: "password-login", ip: req.ip ?? "unknown", identifier: body.email as string, ipLimit: 60, accountLimit: 12 });
+  async login(
+    @Body() body: Record<string, unknown>,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.rateLimits.consume({
+      scope: "password-login",
+      ip: req.ip ?? "unknown",
+      identifier: body.email as string,
+      ipLimit: 60,
+      accountLimit: 12,
+    });
     const result = await this.auth.login(body);
     this.setSessionCookie(res, result.token);
     return { user: result.user };
@@ -51,7 +93,13 @@ export class AuthController {
 
   @Post("mobile/login")
   async mobileLogin(@Body() body: Record<string, unknown>, @Req() req: Request) {
-    this.rateLimits.consume({ scope: "password-login", ip: req.ip ?? "unknown", identifier: body.email as string, ipLimit: 60, accountLimit: 12 });
+    this.rateLimits.consume({
+      scope: "password-login",
+      ip: req.ip ?? "unknown",
+      identifier: body.email as string,
+      ipLimit: 60,
+      accountLimit: 12,
+    });
     return this.auth.login(body);
   }
 
@@ -63,12 +111,20 @@ export class AuthController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const result = await this.oauth.start(provider, platform, req.ip ?? "unknown", handoffChallenge);
+    const result = await this.oauth.start(
+      provider,
+      platform,
+      req.ip ?? "unknown",
+      handoffChallenge,
+    );
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Referrer-Policy", "no-referrer");
     if (result.verifierCookie) {
       const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-      res.setHeader("Set-Cookie", `${result.verifierCookie.name}=${result.verifierCookie.value}; HttpOnly; Path=${result.verifierCookie.path}; SameSite=Lax; Max-Age=600${secure}`);
+      res.setHeader(
+        "Set-Cookie",
+        `${result.verifierCookie.name}=${result.verifierCookie.value}; HttpOnly; Path=${result.verifierCookie.path}; SameSite=Lax; Max-Age=600${secure}`,
+      );
     }
     return res.redirect(302, result.authorizationUrl);
   }
@@ -80,11 +136,18 @@ export class AuthController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const result = await this.oauth.callback(provider, query, req.headers.cookie, req.ip ?? "unknown");
+    const result = await this.oauth.callback(
+      provider,
+      query,
+      req.headers.cookie,
+      req.ip ?? "unknown",
+    );
     const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
     const cookies: string[] = [];
     if (result.clearVerifierCookie) {
-      cookies.push(`${result.clearVerifierCookie}=; HttpOnly; Path=${result.verifierCookiePath}; SameSite=Lax; Max-Age=0${secure}`);
+      cookies.push(
+        `${result.clearVerifierCookie}=; HttpOnly; Path=${result.verifierCookiePath}; SameSite=Lax; Max-Age=0${secure}`,
+      );
     }
     if (result.token) {
       cookies.push(`${COOKIE}=${encodeURIComponent(result.token)}; ${cookieOptions}${secure}`);
@@ -97,7 +160,10 @@ export class AuthController {
 
   @Post("oauth/mobile/complete")
   async completeMobileOAuth(@Body() body: Record<string, unknown>, @Req() req: Request) {
-    return this.oauth.completeMobile({ handoff: body.handoff, verifier: body.verifier }, req.ip ?? "unknown");
+    return this.oauth.completeMobile(
+      { handoff: body.handoff, verifier: body.verifier },
+      req.ip ?? "unknown",
+    );
   }
 
   @Get("mobile/me")
@@ -113,8 +179,18 @@ export class AuthController {
   }
 
   @Post("admin/login")
-  async adminLogin(@Body() body: Record<string, unknown>, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    this.rateLimits.consume({ scope: "password-login", ip: req.ip ?? "unknown", identifier: body.email as string, ipLimit: 60, accountLimit: 12 });
+  async adminLogin(
+    @Body() body: Record<string, unknown>,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.rateLimits.consume({
+      scope: "password-login",
+      ip: req.ip ?? "unknown",
+      identifier: body.email as string,
+      ipLimit: 60,
+      accountLimit: 12,
+    });
     const result = await this.auth.login(body, true);
     this.setSessionCookie(res, result.token);
     return { user: result.user };

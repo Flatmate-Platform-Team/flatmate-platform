@@ -1,5 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Post, Req } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Post,
+  Req,
+} from "@nestjs/common";
 import type { Request } from "express";
 import { AuthRateLimitService } from "../auth/auth-rate-limit.service";
 import { AuthService } from "../auth/auth.service";
@@ -61,10 +70,16 @@ export class MessagesController {
     return {
       conversations: rows.map((row) => ({
         matchId: row.matchId,
-        person: { id: row.personId, displayName: row.displayName, city: row.city, avatarUrl: row.avatarUrl },
-        lastMessage: row.lastMessage && row.lastMessageAt
-          ? { body: row.lastMessage, createdAt: row.lastMessageAt }
-          : null,
+        person: {
+          id: row.personId,
+          displayName: row.displayName,
+          city: row.city,
+          avatarUrl: row.avatarUrl,
+        },
+        lastMessage:
+          row.lastMessage && row.lastMessageAt
+            ? { body: row.lastMessage, createdAt: row.lastMessageAt }
+            : null,
       })),
     };
   }
@@ -82,16 +97,32 @@ export class MessagesController {
       ORDER BY msg."createdAt" DESC, msg."id" DESC
       LIMIT 100
     `;
-    return { messages: messages.reverse().map((message) => ({ ...message, isMine: message.senderId === user.id })) };
+    return {
+      messages: messages
+        .reverse()
+        .map((message) => ({ ...message, isMine: message.senderId === user.id })),
+    };
   }
 
   @Post(":matchId")
-  async send(@Req() req: Request, @Param("matchId") matchId: string, @Body() input: Record<string, unknown>) {
+  async send(
+    @Req() req: Request,
+    @Param("matchId") matchId: string,
+    @Body() input: Record<string, unknown>,
+  ) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
     const body = typeof input?.body === "string" ? input.body.trim() : "";
-    if (!body || body.length > 2000) throw new BadRequestException("Write a message up to 2,000 characters long.");
+    if (!body || body.length > 2000)
+      throw new BadRequestException("Write a message up to 2,000 characters long.");
     await this.assertAvailableMatch(matchId, user.id);
-    this.rateLimits.consume({ scope: "messages", ip: req.ip ?? "unknown", identifier: user.id, ipLimit: 300, accountLimit: 60, windowMs: 60_000 });
+    this.rateLimits.consume({
+      scope: "messages",
+      ip: req.ip ?? "unknown",
+      identifier: user.id,
+      ipLimit: 300,
+      accountLimit: 60,
+      windowMs: 60_000,
+    });
 
     const id = randomUUID();
     const rows = await this.prisma.$queryRaw<MessageRow[]>`

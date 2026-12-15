@@ -1,0 +1,19 @@
+# Local secrets and private files
+**/.env
+**/.env.*
+**/*password*/**
+**/*secret*/**
+
+# Dependencies and generated output
+**/node_modules/**
+**/.next/**
+**/dist/**
+**/build/**
+**/coverage/**
+**/output/**
+**/tmp/**
+**/assets/**
+package-lock.json
+
+# Applied migration history must keep its original checksums
+backend/prisma/migrations/**

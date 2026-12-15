@@ -1,17 +1,24 @@
-import {
-  Injectable,
-  UnauthorizedException,
-  BadRequestException,
-} from "@nestjs/common";
+import { Injectable, UnauthorizedException, BadRequestException } from "@nestjs/common";
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 
 const SESSION_DAYS = 14;
 
-function deriveKey(password: string, salt: Buffer, length: number, options: { N: number; r: number; p: number }) {
+function deriveKey(
+  password: string,
+  salt: Buffer,
+  length: number,
+  options: { N: number; r: number; p: number },
+) {
   return new Promise<Buffer>((resolve, reject) => {
-    scryptCallback(password, salt, length, { ...options, maxmem: 64 * 1024 * 1024 }, (error, key) => error ? reject(error) : resolve(key as Buffer));
+    scryptCallback(
+      password,
+      salt,
+      length,
+      { ...options, maxmem: 64 * 1024 * 1024 },
+      (error, key) => (error ? reject(error) : resolve(key as Buffer)),
+    );
   });
 }
 
@@ -32,7 +39,9 @@ async function verifyPassword(password: string, stored: string) {
   if (algorithm !== "scrypt" || !n || !r || !p || !saltHex || !keyHex) return false;
   const expected = Buffer.from(keyHex, "hex");
   const actual = await deriveKey(password, Buffer.from(saltHex, "hex"), expected.length, {
-    N: Number(n), r: Number(r), p: Number(p),
+    N: Number(n),
+    r: Number(r),
+    p: Number(p),
   });
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
@@ -53,9 +62,12 @@ export class AuthService {
     const displayName = typeof input.displayName === "string" ? input.displayName.trim() : "";
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
     const password = typeof input.password === "string" ? input.password : "";
-    if (displayName.length < 2 || displayName.length > 80) throw new BadRequestException("Enter a name between 2 and 80 characters.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new BadRequestException("Enter a valid email address.");
-    if (password.length < 12 || password.length > 128) throw new BadRequestException("Password must be 12 to 128 characters.");
+    if (displayName.length < 2 || displayName.length > 80)
+      throw new BadRequestException("Enter a name between 2 and 80 characters.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
+      throw new BadRequestException("Enter a valid email address.");
+    if (password.length < 12 || password.length > 128)
+      throw new BadRequestException("Password must be 12 to 128 characters.");
     const passwordHash = await hashPassword(password);
     if (await this.prisma.user.findUnique({ where: { email }, select: { id: true } })) return;
 
@@ -74,12 +86,13 @@ export class AuthService {
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
     const password = typeof input.password === "string" ? input.password : "";
     const user = await this.prisma.user.findUnique({ where: { email } });
-    const passwordHash = user?.passwordHash ?? await DUMMY_PASSWORD_HASH;
+    const passwordHash = user?.passwordHash ?? (await DUMMY_PASSWORD_HASH);
     const passwordIsValid = await verifyPassword(password, passwordHash);
     if (!user?.passwordHash || !passwordIsValid || user.status === "SUSPENDED") {
       throw new UnauthorizedException("Email or password is incorrect.");
     }
-    if (adminOnly && user.role !== "ADMIN") throw new UnauthorizedException("Email or password is incorrect.");
+    if (adminOnly && user.role !== "ADMIN")
+      throw new UnauthorizedException("Email or password is incorrect.");
     const token = await this.createSession(user.id);
     return { user: { id: user.id, email: user.email, displayName: user.displayName }, token };
   }
@@ -92,22 +105,32 @@ export class AuthService {
     displayName?: string;
   }) {
     const identity = await this.prisma.oAuthIdentity.findUnique({
-      where: { provider_providerUserId: { provider: input.provider, providerUserId: input.providerUserId } },
+      where: {
+        provider_providerUserId: { provider: input.provider, providerUserId: input.providerUserId },
+      },
       include: { user: { select: { id: true, email: true, displayName: true, status: true } } },
     });
     if (identity) {
-      if (identity.user.status === "SUSPENDED") throw new UnauthorizedException("Unable to complete social sign-in. Try your existing sign-in method.");
+      if (identity.user.status === "SUSPENDED")
+        throw new UnauthorizedException(
+          "Unable to complete social sign-in. Try your existing sign-in method.",
+        );
       return identity.user;
     }
 
     const email = input.email?.trim().toLowerCase() ?? "";
-    const displayName = input.displayName?.trim().slice(0, 80) || email.split("@")[0] || "Flatmate member";
+    const displayName =
+      input.displayName?.trim().slice(0, 80) || email.split("@")[0] || "Flatmate member";
     if (!input.emailVerified || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-      throw new UnauthorizedException("Unable to complete social sign-in. Try another sign-in method.");
+      throw new UnauthorizedException(
+        "Unable to complete social sign-in. Try another sign-in method.",
+      );
     }
 
     if (await this.prisma.user.findUnique({ where: { email }, select: { id: true } })) {
-      throw new UnauthorizedException("Unable to complete social sign-in. Try your existing sign-in method.");
+      throw new UnauthorizedException(
+        "Unable to complete social sign-in. Try your existing sign-in method.",
+      );
     }
 
     try {
@@ -117,18 +140,27 @@ export class AuthService {
           displayName,
           status: "ACTIVE",
           profile: { create: {} },
-          oauthIdentities: { create: { provider: input.provider, providerUserId: input.providerUserId } },
+          oauthIdentities: {
+            create: { provider: input.provider, providerUserId: input.providerUserId },
+          },
         },
         select: { id: true, email: true, displayName: true, status: true },
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const racedIdentity = await this.prisma.oAuthIdentity.findUnique({
-          where: { provider_providerUserId: { provider: input.provider, providerUserId: input.providerUserId } },
+          where: {
+            provider_providerUserId: {
+              provider: input.provider,
+              providerUserId: input.providerUserId,
+            },
+          },
           include: { user: { select: { id: true, email: true, displayName: true, status: true } } },
         });
         if (racedIdentity && racedIdentity.user.status !== "SUSPENDED") return racedIdentity.user;
-        throw new UnauthorizedException("Unable to complete social sign-in. Try your existing sign-in method.");
+        throw new UnauthorizedException(
+          "Unable to complete social sign-in. Try your existing sign-in method.",
+        );
       }
       throw error;
     }
@@ -157,7 +189,9 @@ export class AuthService {
     if (!token) throw new UnauthorizedException("Please sign in to continue.");
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: hashToken(token) },
-      include: { user: { select: { id: true, email: true, displayName: true, status: true, role: true } } },
+      include: {
+        user: { select: { id: true, email: true, displayName: true, status: true, role: true } },
+      },
     });
     if (!session || session.expiresAt <= new Date() || session.user.status === "SUSPENDED") {
       if (session) await this.prisma.session.delete({ where: { id: session.id } });

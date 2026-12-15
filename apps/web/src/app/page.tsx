@@ -77,8 +77,8 @@ export default function Home() {
             that feels like <em>you.</em>
           </h1>
           <p className="hero-description">
-            A thoughtful way to find a home and people to share it with. Start
-            with what matters to you, and take your next move one step at a time.
+            A thoughtful way to find a home and people to share it with. Start with what matters to
+            you, and take your next move one step at a time.
           </p>
           <div className="hero-actions">
             <a className="btn" href="/discover">
@@ -125,7 +125,9 @@ export default function Home() {
           </div>
 
           <div className="floating-note">
-            <span className="note-icon" aria-hidden="true">✳</span>
+            <span className="note-icon" aria-hidden="true">
+              ✳
+            </span>
             <span>
               <strong>Good living starts here</strong>
               <small>Make room for what matters</small>
@@ -135,7 +137,9 @@ export default function Home() {
           <article className="listing-card">
             <div className="listing-topline">
               <span className="listing-location">SAMPLE HOME · BENGALURU</span>
-              <span className="listing-heart" aria-label="Featured home">♡</span>
+              <span className="listing-heart" aria-label="Featured home">
+                ♡
+              </span>
             </div>
             <h2>A bright room, with room to breathe.</h2>
             <div className="listing-details">
@@ -148,7 +152,9 @@ export default function Home() {
                 <strong>₹14,500</strong>
                 <small>/ month</small>
               </span>
-              <span className="listing-arrow" aria-hidden="true">↗</span>
+              <span className="listing-arrow" aria-hidden="true">
+                ↗
+              </span>
             </div>
           </article>
           <div className="showcase-caption">ILLUSTRATIVE LISTING · A PLACE TO LAND</div>
@@ -162,8 +168,8 @@ export default function Home() {
             <h2>A move is about more than an address.</h2>
           </div>
           <p>
-            The right home is a feeling, a routine, and the people around your
-            table. Find the pieces that fit you.
+            The right home is a feeling, a routine, and the people around your table. Find the
+            pieces that fit you.
           </p>
         </div>
 
@@ -211,13 +217,15 @@ export default function Home() {
 
       <section className="shell closing-section">
         <div className="closing-card">
-          <div className="closing-spark" aria-hidden="true">✳</div>
+          <div className="closing-spark" aria-hidden="true">
+            ✳
+          </div>
           <div>
             <div className="eyebrow eyebrow-light">A GOOD PLACE TO BEGIN</div>
             <h2>Make space for what’s next.</h2>
             <p>Start exploring homes and people who could make a new city feel familiar.</p>
           </div>
-            <a className="btn btn-light" href="/discover">
+          <a className="btn btn-light" href="/discover">
             Explore homes <span aria-hidden="true">↗</span>
           </a>
         </div>

@@ -24,23 +24,73 @@ try {
 
 const localHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 if (!localHosts.has(parsedUrl.hostname) || parsedUrl.pathname !== "/flatmate_platform") {
-  console.error("Safety stop: test accounts can only be seeded into the local flatmate_platform database.");
+  console.error(
+    "Safety stop: test accounts can only be seeded into the local flatmate_platform database.",
+  );
   process.exit(1);
 }
 
 const samples = [
-  ["Aarav Mehta", "Bengaluru", "Product designer who loves morning runs and a tidy shared kitchen.", 18000, 30000],
-  ["Mira Shah", "Bengaluru", "Working in tech, usually out exploring cafes on weekends.", 20000, 32000],
+  [
+    "Aarav Mehta",
+    "Bengaluru",
+    "Product designer who loves morning runs and a tidy shared kitchen.",
+    18000,
+    30000,
+  ],
+  [
+    "Mira Shah",
+    "Bengaluru",
+    "Working in tech, usually out exploring cafes on weekends.",
+    20000,
+    32000,
+  ],
   ["Kabir Nair", "Mumbai", "Easygoing, considerate, and happiest near the sea.", 22000, 36000],
-  ["Ananya Rao", "Mumbai", "Marketing professional who enjoys cooking for housemates.", 20000, 35000],
+  [
+    "Ananya Rao",
+    "Mumbai",
+    "Marketing professional who enjoys cooking for housemates.",
+    20000,
+    35000,
+  ],
   ["Rehan Khan", "Hyderabad", "Quiet on weekdays, up for board games on weekends.", 14000, 24000],
-  ["Isha Menon", "Hyderabad", "Healthcare researcher looking for a calm, friendly home.", 15000, 25000],
-  ["Dev Patel", "Pune", "Cyclist and software engineer; clean, relaxed shared spaces matter.", 12000, 22000],
-  ["Tara Iyer", "Pune", "Artist who likes plants, good playlists, and clear communication.", 13000, 23000],
+  [
+    "Isha Menon",
+    "Hyderabad",
+    "Healthcare researcher looking for a calm, friendly home.",
+    15000,
+    25000,
+  ],
+  [
+    "Dev Patel",
+    "Pune",
+    "Cyclist and software engineer; clean, relaxed shared spaces matter.",
+    12000,
+    22000,
+  ],
+  [
+    "Tara Iyer",
+    "Pune",
+    "Artist who likes plants, good playlists, and clear communication.",
+    13000,
+    23000,
+  ],
   ["Zoya Ali", "Delhi", "Graduate student who enjoys museums and shared dinners.", 16000, 28000],
-  ["Neil D'Souza", "Delhi", "Early riser, works in finance, and values a peaceful home.", 18000, 30000],
+  [
+    "Neil D'Souza",
+    "Delhi",
+    "Early riser, works in finance, and values a peaceful home.",
+    18000,
+    30000,
+  ],
   ["Sana Thomas", "Chennai", "Remote worker who loves films and a sunny balcony.", 14000, 24000],
-  ["Rohan Das", "Chennai", "Friendly cook and music fan; big on respectful house rules.", 15000, 26000],
+  [
+    "Rohan Das",
+    "Chennai",
+    "Friendly cook and music fan; big on respectful house rules.",
+    15000,
+    26000,
+  ],
 ];
 
 function hashPassword(password) {
@@ -98,7 +148,9 @@ async function main() {
       create: { firstUserId, secondUserId },
     });
 
-    console.log(`Created or refreshed ${users.length} local test accounts and one sample mutual match.`);
+    console.log(
+      `Created or refreshed ${users.length} local test accounts and one sample mutual match.`,
+    );
     console.log(`Shared test password for these fake accounts: ${password}`);
     console.log("Test account emails:");
     for (const user of users) console.log(`  ${user.email}`);
@@ -109,6 +161,9 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error("Could not seed local test accounts.", error instanceof Error ? error.message : "Unknown error");
+  console.error(
+    "Could not seed local test accounts.",
+    error instanceof Error ? error.message : "Unknown error",
+  );
   process.exitCode = 1;
 });

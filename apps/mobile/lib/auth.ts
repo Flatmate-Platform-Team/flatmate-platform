@@ -25,7 +25,10 @@ type ErrorResponse = {
 };
 
 export class MobileApiError extends Error {
-  constructor(message: string, public readonly status?: number) {
+  constructor(
+    message: string,
+    public readonly status?: number,
+  ) {
     super(message);
     this.name = "MobileApiError";
   }
@@ -34,7 +37,9 @@ export class MobileApiError extends Error {
 function apiBaseUrl() {
   const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (!configured) {
-    throw new MobileApiError("Set EXPO_PUBLIC_API_URL before starting Expo. See the mobile sign-in section in README.md.");
+    throw new MobileApiError(
+      "Set EXPO_PUBLIC_API_URL before starting Expo. See the mobile sign-in section in README.md.",
+    );
   }
   const url = configured.replace(/\/+$/, "");
   if (!/^https?:\/\//i.test(url)) {
@@ -57,7 +62,8 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
     Accept: "application/json",
     ...(init.headers as Record<string, string> | undefined),
   };
-  if (init.body && !(typeof FormData !== "undefined" && init.body instanceof FormData)) headers["Content-Type"] = "application/json";
+  if (init.body && !(typeof FormData !== "undefined" && init.body instanceof FormData))
+    headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = "Bearer " + token;
 
   let response: Response;
@@ -65,7 +71,9 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
     response = await fetch(baseUrl + path, { ...init, headers });
   } catch {
     throw new MobileApiError(
-      "Cannot reach the Flatmate API at " + baseUrl + ". Confirm the API is running and that your phone and computer can reach this address.",
+      "Cannot reach the Flatmate API at " +
+        baseUrl +
+        ". Confirm the API is running and that your phone and computer can reach this address.",
     );
   }
 
@@ -87,7 +95,12 @@ export async function mobileApiUpload<T>(path: string, body: FormData): Promise<
 export async function connectNotifications(): Promise<Socket> {
   const token = await SecureStore.getItemAsync(SESSION_KEY);
   if (!token) throw new MobileApiError("Please sign in to receive notifications.", 401);
-  return io(`${apiBaseUrl()}/moments`, { auth: { token }, transports: ["websocket"], reconnection: true, timeout: 10_000 });
+  return io(`${apiBaseUrl()}/moments`, {
+    auth: { token },
+    transports: ["websocket"],
+    reconnection: true,
+    timeout: 10_000,
+  });
 }
 
 export async function mobileApiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -95,7 +108,9 @@ export async function mobileApiRequest<T>(path: string, init: RequestInit = {}):
   try {
     token = await SecureStore.getItemAsync(SESSION_KEY);
   } catch {
-    throw new MobileApiError("Could not read the secure sign-in on this device. Please sign in again.");
+    throw new MobileApiError(
+      "Could not read the secure sign-in on this device. Please sign in again.",
+    );
   }
   if (!token) throw new MobileApiError("Please sign in to continue.", 401);
 
@@ -119,7 +134,9 @@ export async function signIn(email: string, password: string) {
     await SecureStore.setItemAsync(SESSION_KEY, result.token);
   } catch {
     await request("/auth/mobile/logout", { method: "POST" }, result.token).catch(() => undefined);
-    throw new MobileApiError("Sign-in succeeded, but the device could not save the session securely. Please try again.");
+    throw new MobileApiError(
+      "Sign-in succeeded, but the device could not save the session securely. Please try again.",
+    );
   }
 
   return result.user;
@@ -132,7 +149,10 @@ export async function registerMobile(displayName: string, email: string, passwor
   });
 }
 
-export function mobileOAuthStartUrl(provider: "google" | "facebook" | "apple", handoffChallenge: string) {
+export function mobileOAuthStartUrl(
+  provider: "google" | "facebook" | "apple",
+  handoffChallenge: string,
+) {
   const query = new URLSearchParams({ platform: "mobile", handoff_challenge: handoffChallenge });
   return `${apiBaseUrl()}/auth/oauth/${provider}/start?${query.toString()}`;
 }
@@ -149,7 +169,9 @@ export async function completeMobileOAuth(handoff: string, verifier: string) {
     await SecureStore.setItemAsync(SESSION_KEY, result.token);
   } catch {
     await request("/auth/mobile/logout", { method: "POST" }, result.token).catch(() => undefined);
-    throw new MobileApiError("Sign-in succeeded, but the device could not save the session securely. Please try again.");
+    throw new MobileApiError(
+      "Sign-in succeeded, but the device could not save the session securely. Please try again.",
+    );
   }
 
   return result.user;

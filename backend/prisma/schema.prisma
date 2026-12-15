@@ -74,47 +74,47 @@ enum MomentReportStatus {
 }
 
 model User {
-  id                    String             @id @default(cuid())
-  email                 String             @unique
-  displayName           String
-  passwordHash          String?
-  role                  UserRole           @default(USER)
-  status                UserStatus         @default(PENDING)
-  isTestAccount         Boolean            @default(false)
-  createdAt             DateTime           @default(now())
-  updatedAt             DateTime           @updatedAt
-  profile               Profile?
-  sessions              Session[]
-  listings              Listing[]
-  savedListings         SavedListing[]
-  likesSent             Like[]             @relation("LikeSender")
-  likesReceived         Like[]             @relation("LikeReceiver")
-  passesSent            Pass[]             @relation("PassSender")
-  passesReceived        Pass[]             @relation("PassReceiver")
-  matchesAsFirst        Match[]            @relation("MatchFirstUser")
-  matchesAsSecond       Match[]            @relation("MatchSecondUser")
-  messagesSent          Message[]          @relation("MessageSender")
-  expensesEntered       HouseholdExpense[] @relation("ExpenseEnteredBy")
-  expensesPaid          HouseholdExpense[] @relation("ExpensePaidBy")
-  choresCreated         HouseholdChore[]   @relation("ChoreCreatedBy")
-  choresAssigned        HouseholdChore[]   @relation("ChoreAssignedTo")
+  id                        String                              @id @default(cuid())
+  email                     String                              @unique
+  displayName               String
+  passwordHash              String?
+  role                      UserRole                            @default(USER)
+  status                    UserStatus                          @default(PENDING)
+  isTestAccount             Boolean                             @default(false)
+  createdAt                 DateTime                            @default(now())
+  updatedAt                 DateTime                            @updatedAt
+  profile                   Profile?
+  sessions                  Session[]
+  listings                  Listing[]
+  savedListings             SavedListing[]
+  likesSent                 Like[]                              @relation("LikeSender")
+  likesReceived             Like[]                              @relation("LikeReceiver")
+  passesSent                Pass[]                              @relation("PassSender")
+  passesReceived            Pass[]                              @relation("PassReceiver")
+  matchesAsFirst            Match[]                             @relation("MatchFirstUser")
+  matchesAsSecond           Match[]                             @relation("MatchSecondUser")
+  messagesSent              Message[]                           @relation("MessageSender")
+  expensesEntered           HouseholdExpense[]                  @relation("ExpenseEnteredBy")
+  expensesPaid              HouseholdExpense[]                  @relation("ExpensePaidBy")
+  choresCreated             HouseholdChore[]                    @relation("ChoreCreatedBy")
+  choresAssigned            HouseholdChore[]                    @relation("ChoreAssignedTo")
   agreementAcknowledgements HouseholdAgreementAcknowledgement[]
-  oauthIdentities       OAuthIdentity[]
-  oauthTransactions     OAuthTransaction[]
-  moments               Moment[]
-  momentMemories        MomentMemory[]
-  momentViews           MomentView[]
-  momentReactions       MomentReaction[]
-  momentReplies         MomentReply[]      @relation("MomentReplySender")
-  momentReports         MomentReport[]
-  friendshipsSent       Friendship[]       @relation("FriendshipRequester")
-  friendshipsReceived   Friendship[]       @relation("FriendshipRecipient")
-  householdMemberships  HouseholdMember[]
-  ownedHouseholds       Household[]        @relation("HouseholdCreator")
-  notificationsReceived Notification[]     @relation("NotificationRecipient")
-  notificationsSent     Notification[]     @relation("NotificationActor")
-  blocksSent            Block[]            @relation("Blocker")
-  blocksReceived        Block[]            @relation("BlockedUser")
+  oauthIdentities           OAuthIdentity[]
+  oauthTransactions         OAuthTransaction[]
+  moments                   Moment[]
+  momentMemories            MomentMemory[]
+  momentViews               MomentView[]
+  momentReactions           MomentReaction[]
+  momentReplies             MomentReply[]                       @relation("MomentReplySender")
+  momentReports             MomentReport[]
+  friendshipsSent           Friendship[]                        @relation("FriendshipRequester")
+  friendshipsReceived       Friendship[]                        @relation("FriendshipRecipient")
+  householdMemberships      HouseholdMember[]
+  ownedHouseholds           Household[]                         @relation("HouseholdCreator")
+  notificationsReceived     Notification[]                      @relation("NotificationRecipient")
+  notificationsSent         Notification[]                      @relation("NotificationActor")
+  blocksSent                Block[]                             @relation("Blocker")
+  blocksReceived            Block[]                             @relation("BlockedUser")
 }
 
 model Session {
@@ -182,21 +182,21 @@ enum ListingStatus {
 }
 
 model Listing {
-  id            String        @id @default(cuid())
+  id            String         @id @default(cuid())
   title         String
   description   String
   city          String
   neighborhood  String?
   monthlyRent   Int
   deposit       Int?
-  bedrooms      Int           @default(1)
-  furnished     Boolean       @default(false)
+  bedrooms      Int            @default(1)
+  furnished     Boolean        @default(false)
   availableFrom DateTime
-  status        ListingStatus @default(ACTIVE)
+  status        ListingStatus  @default(ACTIVE)
   ownerId       String
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  owner         User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   savedBy       SavedListing[]
 
   @@index([status, city])
@@ -241,12 +241,12 @@ model Pass {
 }
 
 model Match {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   firstUserId  String
   secondUserId String
-  createdAt    DateTime @default(now())
-  firstUser    User     @relation("MatchFirstUser", fields: [firstUserId], references: [id], onDelete: Cascade)
-  secondUser   User     @relation("MatchSecondUser", fields: [secondUserId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  firstUser    User      @relation("MatchFirstUser", fields: [firstUserId], references: [id], onDelete: Cascade)
+  secondUser   User      @relation("MatchSecondUser", fields: [secondUserId], references: [id], onDelete: Cascade)
   messages     Message[]
 
   @@unique([firstUserId, secondUserId])
@@ -282,11 +282,11 @@ model Friendship {
 }
 
 model Household {
-  id        String            @id @default(cuid())
+  id        String              @id @default(cuid())
   name      String
   creatorId String
-  createdAt DateTime          @default(now())
-  creator   User              @relation("HouseholdCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  createdAt DateTime            @default(now())
+  creator   User                @relation("HouseholdCreator", fields: [creatorId], references: [id], onDelete: Cascade)
   members   HouseholdMember[]
   expenses  HouseholdExpense[]
   chores    HouseholdChore[]
@@ -346,27 +346,27 @@ model HouseholdChore {
 }
 
 model HouseholdAgreement {
-  id                String                             @id @default(cuid())
-  householdId       String                             @unique
-  monthlyRent       Int?
-  moveInDate        DateTime?
-  moveOutDate       DateTime?
-  cleaningPlan      String?                            @db.VarChar(2000)
-  guestPolicy       String?                            @db.VarChar(2000)
-  quietHours        String?                            @db.VarChar(200)
-  sharedExpenseNotes String?                           @db.VarChar(2000)
-  createdAt         DateTime                           @default(now())
-  updatedAt         DateTime                           @updatedAt
-  household         Household                          @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  acknowledgements HouseholdAgreementAcknowledgement[]
+  id                 String                              @id @default(cuid())
+  householdId        String                              @unique
+  monthlyRent        Int?
+  moveInDate         DateTime?
+  moveOutDate        DateTime?
+  cleaningPlan       String?                             @db.VarChar(2000)
+  guestPolicy        String?                             @db.VarChar(2000)
+  quietHours         String?                             @db.VarChar(200)
+  sharedExpenseNotes String?                             @db.VarChar(2000)
+  createdAt          DateTime                            @default(now())
+  updatedAt          DateTime                            @updatedAt
+  household          Household                           @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  acknowledgements   HouseholdAgreementAcknowledgement[]
 }
 
 model HouseholdAgreementAcknowledgement {
-  agreementId String
-  userId      String
-  acknowledgedAt DateTime @default(now())
-  agreement   HouseholdAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
-  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agreementId    String
+  userId         String
+  acknowledgedAt DateTime           @default(now())
+  agreement      HouseholdAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([agreementId, userId])
   @@index([userId, acknowledgedAt])

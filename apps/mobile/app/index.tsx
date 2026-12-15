@@ -42,7 +42,10 @@ export default function SignIn() {
         if (active && user) router.replace("/home");
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : "Could not check your saved sign-in.");
+        if (active)
+          setError(
+            reason instanceof Error ? reason.message : "Could not check your saved sign-in.",
+          );
       })
       .finally(() => {
         if (active) setCheckingSession(false);
@@ -55,7 +58,11 @@ export default function SignIn() {
 
   async function submit() {
     if ((mode === "register" && displayName.trim().length < 2) || !email.trim() || !password) {
-      setError(mode === "register" ? "Enter your name, email address, and password." : "Enter your email address and password.");
+      setError(
+        mode === "register"
+          ? "Enter your name, email address, and password."
+          : "Enter your email address and password.",
+      );
       return;
     }
 
@@ -95,17 +102,34 @@ export default function SignIn() {
     >
       <View pointerEvents="none" style={styles.glowTop} />
       <View pointerEvents="none" style={styles.glowBottom} />
-      <Animated.ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" style={{ opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
-        <Text style={styles.brand}>avenli<Text style={styles.brandDot}>.</Text></Text>
+      <Animated.ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        style={{
+          opacity: entrance,
+          transform: [
+            { translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+          ],
+        }}
+      >
+        <Text style={styles.brand}>
+          avenli<Text style={styles.brandDot}>.</Text>
+        </Text>
         <Text style={styles.eyebrow}>YOUR NEXT CHAPTER STARTS HERE</Text>
         <Text style={styles.title}>Welcome{"\n"}back.</Text>
         <Text style={styles.description}>
-          {mode === "sign-in" ? "Sign in to find homes and flatmates that fit your life." : "Create an account to meet flatmates and find a place that fits."}
+          {mode === "sign-in"
+            ? "Sign in to find homes and flatmates that fit your life."
+            : "Create an account to meet flatmates and find a place that fits."}
         </Text>
 
         <View style={styles.socialSection}>
           <OAuthButtons onSignedIn={() => router.replace("/home")} />
-          <View style={styles.divider}><View style={styles.dividerLine} /><Text style={styles.dividerText}>or use email</Text><View style={styles.dividerLine} /></View>
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or use email</Text>
+            <View style={styles.dividerLine} />
+          </View>
         </View>
 
         <View style={styles.form}>
@@ -161,27 +185,53 @@ export default function SignIn() {
             value={password}
           />
 
-          {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-          {notice ? <Text accessibilityRole="status" style={styles.notice}>{notice}</Text> : null}
+          {error ? (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {error}
+            </Text>
+          ) : null}
+          {notice ? (
+            <Text accessibilityRole="status" style={styles.notice}>
+              {notice}
+            </Text>
+          ) : null}
 
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={submit}
-            style={({ pressed }) => [styles.button, pressed && !busy ? styles.buttonPressed : null, busy ? styles.buttonBusy : null]}
+            style={({ pressed }) => [
+              styles.button,
+              pressed && !busy ? styles.buttonPressed : null,
+              busy ? styles.buttonBusy : null,
+            ]}
           >
-            {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{mode === "sign-in" ? "Sign in" : "Create account"}</Text>}
+            {busy ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>
+                {mode === "sign-in" ? "Sign in" : "Create account"}
+              </Text>
+            )}
           </Pressable>
         </View>
 
         <Pressable
           accessibilityRole="button"
           disabled={busy}
-          onPress={() => { setError(""); setNotice(""); setMode(mode === "sign-in" ? "register" : "sign-in"); }}
+          onPress={() => {
+            setError("");
+            setNotice("");
+            setMode(mode === "sign-in" ? "register" : "sign-in");
+          }}
           style={styles.switchMode}
         >
-          <Text style={styles.switchModeText}>{mode === "sign-in" ? "New here? Create an account" : "Already have an account? Sign in"}</Text>
+          <Text style={styles.switchModeText}>
+            {mode === "sign-in"
+              ? "New here? Create an account"
+              : "Already have an account? Sign in"}
+          </Text>
         </Pressable>
         <Text style={styles.footer}>Your sign-in session is stored securely on this device.</Text>
       </Animated.ScrollView>
@@ -191,26 +241,101 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#080808" },
-  glowTop: { position: "absolute", top: -135, right: -100, width: 300, height: 300, borderRadius: 150, backgroundColor: "rgba(48,79,254,0.17)" },
-  glowBottom: { position: "absolute", bottom: 70, left: -180, width: 300, height: 300, borderRadius: 150, backgroundColor: "rgba(232,255,0,0.05)" },
-  content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 28, paddingTop: 58, paddingBottom: 42 },
-  loadingPage: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#080808" },
+  glowTop: {
+    position: "absolute",
+    top: -135,
+    right: -100,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    backgroundColor: "rgba(48,79,254,0.17)",
+  },
+  glowBottom: {
+    position: "absolute",
+    bottom: 70,
+    left: -180,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    backgroundColor: "rgba(232,255,0,0.05)",
+  },
+  content: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: 28,
+    paddingTop: 58,
+    paddingBottom: 42,
+  },
+  loadingPage: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    backgroundColor: "#080808",
+  },
   loadingText: { color: "#A1A1AA", fontSize: 14 },
   brand: { marginBottom: 42, color: "#FFFFFF", fontSize: 28, fontWeight: "900", letterSpacing: -1 },
   brandDot: { color: "#526DFF" },
   eyebrow: { color: "#8798FF", fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
-  title: { marginTop: 14, color: "#FFFFFF", fontSize: 47, fontWeight: "900", lineHeight: 52, letterSpacing: -2 },
+  title: {
+    marginTop: 14,
+    color: "#FFFFFF",
+    fontSize: 47,
+    fontWeight: "900",
+    lineHeight: 52,
+    letterSpacing: -2,
+  },
   description: { marginTop: 12, color: "#A1A1AA", fontSize: 15, lineHeight: 23 },
-  form: { marginTop: 22, padding: 18, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", borderRadius: 22, backgroundColor: "rgba(255,255,255,0.045)", shadowColor: "#304FFE", shadowOpacity: 0.1, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 3 },
-  socialSection: { marginTop: 27, padding: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", borderRadius: 22, backgroundColor: "rgba(255,255,255,0.035)" },
+  form: {
+    marginTop: 22,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.045)",
+    shadowColor: "#304FFE",
+    shadowOpacity: 0.1,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 3,
+  },
+  socialSection: {
+    marginTop: 27,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.035)",
+  },
   divider: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 19 },
   dividerLine: { flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.14)" },
   dividerText: { color: "#A1A1AA", fontSize: 11 },
   label: { marginBottom: 8, color: "#F4F4F5", fontSize: 13, fontWeight: "700" },
-  input: { minHeight: 52, marginBottom: 19, paddingHorizontal: 15, borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", borderRadius: 15, color: "#FFFFFF", fontSize: 15, backgroundColor: "#101011" },
+  input: {
+    minHeight: 52,
+    marginBottom: 19,
+    paddingHorizontal: 15,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.16)",
+    borderRadius: 15,
+    color: "#FFFFFF",
+    fontSize: 15,
+    backgroundColor: "#101011",
+  },
   error: { marginBottom: 14, color: "#FF9E96", fontSize: 13, lineHeight: 19 },
   notice: { marginBottom: 14, color: "#8FE3B0", fontSize: 13, lineHeight: 19 },
-  button: { minHeight: 54, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: "#304FFE", shadowColor: "#304FFE", shadowOpacity: 0.32, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  button: {
+    minHeight: 54,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: "#304FFE",
+    shadowColor: "#304FFE",
+    shadowOpacity: 0.32,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
   buttonPressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
   buttonBusy: { opacity: 0.7 },
   buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },

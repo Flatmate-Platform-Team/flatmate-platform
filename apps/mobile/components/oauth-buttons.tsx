@@ -41,18 +41,33 @@ export default function OAuthButtons({ onSignedIn }: { onSignedIn: () => void })
       if (result.type !== "success" || !result.url) return;
 
       const callback = new URL(result.url);
-      if (callback.protocol !== "flatmate:" || callback.hostname !== "auth" || callback.pathname !== "/callback") {
-        throw new MobileApiError("The sign-in provider returned to an unexpected address. Please try again.");
+      if (
+        callback.protocol !== "flatmate:" ||
+        callback.hostname !== "auth" ||
+        callback.pathname !== "/callback"
+      ) {
+        throw new MobileApiError(
+          "The sign-in provider returned to an unexpected address. Please try again.",
+        );
       }
       if (callback.searchParams.has("error")) {
-        throw new MobileApiError("Sign-in was not completed. You can try again or use email and password.");
+        throw new MobileApiError(
+          "Sign-in was not completed. You can try again or use email and password.",
+        );
       }
       const handoff = callback.searchParams.get("handoff");
-      if (!handoff) throw new MobileApiError("The sign-in provider did not finish the secure handoff. Please try again.");
+      if (!handoff)
+        throw new MobileApiError(
+          "The sign-in provider did not finish the secure handoff. Please try again.",
+        );
       await completeMobileOAuth(handoff, verifier);
       onSignedIn();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not sign in with that provider. Please try again.");
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Could not sign in with that provider. Please try again.",
+      );
     } finally {
       setBusyProvider(null);
     }
@@ -67,20 +82,46 @@ export default function OAuthButtons({ onSignedIn }: { onSignedIn: () => void })
           disabled={busyProvider !== null}
           key={provider.id}
           onPress={() => void start(provider.id)}
-          style={({ pressed }) => [styles.button, pressed && !busyProvider ? styles.pressed : null, busyProvider ? styles.disabled : null]}
+          style={({ pressed }) => [
+            styles.button,
+            pressed && !busyProvider ? styles.pressed : null,
+            busyProvider ? styles.disabled : null,
+          ]}
         >
-          {busyProvider === provider.id ? <ActivityIndicator color="#FFFFFF" /> : <Text style={[styles.symbol, provider.id === "facebook" ? styles.facebook : null]}>{provider.symbol}</Text>}
-          <Text style={styles.label}>{busyProvider === provider.id ? "Opening secure sign-in…" : provider.label}</Text>
+          {busyProvider === provider.id ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={[styles.symbol, provider.id === "facebook" ? styles.facebook : null]}>
+              {provider.symbol}
+            </Text>
+          )}
+          <Text style={styles.label}>
+            {busyProvider === provider.id ? "Opening secure sign-in…" : provider.label}
+          </Text>
         </Pressable>
       ))}
-      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: 9 },
-  button: { minHeight: 49, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 11, borderWidth: 1, borderColor: "rgba(255,255,255,0.17)", borderRadius: 15, backgroundColor: "#151515" },
+  button: {
+    minHeight: 49,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 11,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.17)",
+    borderRadius: 15,
+    backgroundColor: "#151515",
+  },
   symbol: { width: 20, color: "#4285f4", fontSize: 15, fontWeight: "900", textAlign: "center" },
   facebook: { color: "#1877f2", fontSize: 20 },
   label: { color: "#F4F4F5", fontSize: 13, fontWeight: "700" },

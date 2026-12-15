@@ -9,7 +9,10 @@ const providers: Provider[] = [
 ];
 
 function getApiUrl() {
-  return process.env.NEXT_PUBLIC_API_URL ?? `${window.location.protocol}//${window.location.hostname}:4000`;
+  return (
+    process.env.NEXT_PUBLIC_API_URL ??
+    `${window.location.protocol}//${window.location.hostname}:4000`
+  );
 }
 
 export default function SocialAuthButtons() {
@@ -19,10 +22,14 @@ export default function SocialAuthButtons() {
         <button
           className="social-auth-button"
           key={provider.id}
-          onClick={() => window.location.assign(`${getApiUrl()}/auth/oauth/${provider.id}/start?platform=web`)}
+          onClick={() =>
+            window.location.assign(`${getApiUrl()}/auth/oauth/${provider.id}/start?platform=web`)
+          }
           type="button"
         >
-          <span aria-hidden="true" className={`social-auth-symbol social-auth-${provider.id}`}>{provider.symbol}</span>
+          <span aria-hidden="true" className={`social-auth-symbol social-auth-${provider.id}`}>
+            {provider.symbol}
+          </span>
           {provider.label}
         </button>
       ))}

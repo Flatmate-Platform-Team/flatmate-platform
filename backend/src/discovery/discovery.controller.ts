@@ -6,17 +6,31 @@ import { PrismaService } from "../prisma/prisma.service";
 
 @Controller("flatmates")
 export class DiscoveryController {
-  constructor(private readonly auth: AuthService, private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Get()
   async discover(@Req() req: Request, @Query("city") cityQuery?: string) {
-    const currentUser = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
+    const currentUser = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
     const city = typeof cityQuery === "string" ? cityQuery.trim().slice(0, 80) : "";
     const [passes, blocks] = await Promise.all([
-      this.prisma.pass.findMany({ where: { fromUserId: currentUser.id }, select: { toUserId: true } }),
-      this.prisma.block.findMany({ where: { OR: [{ blockerId: currentUser.id }, { blockedUserId: currentUser.id }] }, select: { blockerId: true, blockedUserId: true } }),
+      this.prisma.pass.findMany({
+        where: { fromUserId: currentUser.id },
+        select: { toUserId: true },
+      }),
+      this.prisma.block.findMany({
+        where: { OR: [{ blockerId: currentUser.id }, { blockedUserId: currentUser.id }] },
+        select: { blockerId: true, blockedUserId: true },
+      }),
     ]);
-    const blockedIds = blocks.map((block) => block.blockerId === currentUser.id ? block.blockedUserId : block.blockerId);
+    const blockedIds = blocks.map((block) =>
+      block.blockerId === currentUser.id ? block.blockedUserId : block.blockerId,
+    );
     const where: Prisma.UserWhereInput = {
       id: { notIn: [currentUser.id, ...passes.map((pass) => pass.toUserId), ...blockedIds] },
       status: { not: "SUSPENDED" },
@@ -31,7 +45,9 @@ export class DiscoveryController {
       select: {
         id: true,
         displayName: true,
-        profile: { select: { bio: true, city: true, budgetMin: true, budgetMax: true, preferences: true } },
+        profile: {
+          select: { bio: true, city: true, budgetMin: true, budgetMax: true, preferences: true },
+        },
       },
     });
     const sentLikes = await this.prisma.like.findMany({
@@ -44,9 +60,14 @@ export class DiscoveryController {
 
   @Post(":targetUserId/like")
   async like(@Req() req: Request, @Param("targetUserId") targetUserId: string) {
-    const currentUser = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    if (!targetUserId || targetUserId === currentUser.id) throw new BadRequestException("You can’t like your own profile.");
-    if (await this.isBlockedEitherWay(currentUser.id, targetUserId)) throw new BadRequestException("This profile is unavailable.");
+    const currentUser = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    if (!targetUserId || targetUserId === currentUser.id)
+      throw new BadRequestException("You can’t like your own profile.");
+    if (await this.isBlockedEitherWay(currentUser.id, targetUserId))
+      throw new BadRequestException("This profile is unavailable.");
 
     const target = await this.prisma.user.findFirst({
       where: { id: targetUserId, status: { not: "SUSPENDED" } },
@@ -78,9 +99,14 @@ export class DiscoveryController {
 
   @Post(":targetUserId/pass")
   async pass(@Req() req: Request, @Param("targetUserId") targetUserId: string) {
-    const currentUser = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    if (!targetUserId || targetUserId === currentUser.id) throw new BadRequestException("You can’t pass your own profile.");
-    if (await this.isBlockedEitherWay(currentUser.id, targetUserId)) throw new BadRequestException("This profile is unavailable.");
+    const currentUser = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    if (!targetUserId || targetUserId === currentUser.id)
+      throw new BadRequestException("You can’t pass your own profile.");
+    if (await this.isBlockedEitherWay(currentUser.id, targetUserId))
+      throw new BadRequestException("This profile is unavailable.");
 
     const target = await this.prisma.user.findFirst({
       where: { id: targetUserId, status: { not: "SUSPENDED" }, profile: { isNot: null } },
@@ -97,34 +123,63 @@ export class DiscoveryController {
   }
 
   private async isBlockedEitherWay(userId: string, targetUserId: string) {
-    return Boolean(await this.prisma.block.findFirst({
-      where: { OR: [{ blockerId: userId, blockedUserId: targetUserId }, { blockerId: targetUserId, blockedUserId: userId }] },
-      select: { id: true },
-    }));
+    return Boolean(
+      await this.prisma.block.findFirst({
+        where: {
+          OR: [
+            { blockerId: userId, blockedUserId: targetUserId },
+            { blockerId: targetUserId, blockedUserId: userId },
+          ],
+        },
+        select: { id: true },
+      }),
+    );
   }
 }
 
 @Controller("matches")
 export class MatchesController {
-  constructor(private readonly auth: AuthService, private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Get()
   async list(@Req() req: Request) {
-    const currentUser = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
+    const currentUser = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
     const blocks = await this.prisma.block.findMany({
       where: { OR: [{ blockerId: currentUser.id }, { blockedUserId: currentUser.id }] },
       select: { blockerId: true, blockedUserId: true },
     });
-    const blockedIds = blocks.map((block) => block.blockerId === currentUser.id ? block.blockedUserId : block.blockerId);
+    const blockedIds = blocks.map((block) =>
+      block.blockerId === currentUser.id ? block.blockedUserId : block.blockerId,
+    );
     const matches = await this.prisma.match.findMany({
-      where: { OR: [
-        { firstUserId: currentUser.id, secondUserId: { notIn: blockedIds } },
-        { secondUserId: currentUser.id, firstUserId: { notIn: blockedIds } },
-      ] },
+      where: {
+        OR: [
+          { firstUserId: currentUser.id, secondUserId: { notIn: blockedIds } },
+          { secondUserId: currentUser.id, firstUserId: { notIn: blockedIds } },
+        ],
+      },
       orderBy: { createdAt: "desc" },
       include: {
-        firstUser: { select: { id: true, displayName: true, profile: { select: { bio: true, city: true, budgetMin: true, budgetMax: true } } } },
-        secondUser: { select: { id: true, displayName: true, profile: { select: { bio: true, city: true, budgetMin: true, budgetMax: true } } } },
+        firstUser: {
+          select: {
+            id: true,
+            displayName: true,
+            profile: { select: { bio: true, city: true, budgetMin: true, budgetMax: true } },
+          },
+        },
+        secondUser: {
+          select: {
+            id: true,
+            displayName: true,
+            profile: { select: { bio: true, city: true, budgetMin: true, budgetMax: true } },
+          },
+        },
       },
     });
     return {

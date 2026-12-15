@@ -75,8 +75,10 @@ export class OAuthService {
   }
 
   async start(providerName: string, platformName: string, ip: string, handoffChallenge?: string) {
-    if (!this.supports(providerName)) throw new BadRequestException("This sign-in provider is not supported.");
-    if (platformName !== "web" && platformName !== "mobile") throw new BadRequestException("Choose a supported sign-in platform.");
+    if (!this.supports(providerName))
+      throw new BadRequestException("This sign-in provider is not supported.");
+    if (platformName !== "web" && platformName !== "mobile")
+      throw new BadRequestException("Choose a supported sign-in platform.");
     const platform = platformName === "web" ? OAuthPlatform.WEB : OAuthPlatform.MOBILE;
     if (platform === OAuthPlatform.MOBILE) this.mobileCallbackUrl();
     else {
@@ -94,7 +96,9 @@ export class OAuthService {
     const state = randomBytes(32).toString("base64url");
     const nonce = provider === "apple" ? randomBytes(32).toString("base64url") : null;
     const verifier = provider === "google" ? randomBytes(32).toString("base64url") : null;
-    const codeChallenge = verifier ? base64Url(createHash("sha256").update(verifier).digest()) : null;
+    const codeChallenge = verifier
+      ? base64Url(createHash("sha256").update(verifier).digest())
+      : null;
 
     await this.prisma.oAuthTransaction.create({
       data: {
@@ -104,12 +108,20 @@ export class OAuthService {
         redirectUri: callbackUri,
         codeChallenge,
         nonce,
-        handoffChallenge: platform === OAuthPlatform.MOBILE ? handoffChallenge!.toLowerCase() : null,
+        handoffChallenge:
+          platform === OAuthPlatform.MOBILE ? handoffChallenge!.toLowerCase() : null,
         expiresAt: new Date(Date.now() + 10 * 60 * 1000),
       },
     });
 
-    const authorizationUrl = this.authorizationUrl(provider, config, callbackUri, state, codeChallenge, nonce);
+    const authorizationUrl = this.authorizationUrl(
+      provider,
+      config,
+      callbackUri,
+      state,
+      codeChallenge,
+      nonce,
+    );
     return {
       authorizationUrl,
       verifierCookie: verifier
@@ -122,16 +134,27 @@ export class OAuthService {
     };
   }
 
-  async callback(providerName: string, query: JsonRecord, cookieHeader: string | undefined, ip: string) {
-    if (!this.supports(providerName)) throw new BadRequestException("This sign-in provider is not supported.");
+  async callback(
+    providerName: string,
+    query: JsonRecord,
+    cookieHeader: string | undefined,
+    ip: string,
+  ) {
+    if (!this.supports(providerName))
+      throw new BadRequestException("This sign-in provider is not supported.");
     this.rateLimits.consume({ scope: "oauth-callback", ip, ipLimit: 80, windowMs: 15 * 60 * 1000 });
 
     const state = readString(query.state);
-    if (!state || state.length > 256) throw new UnauthorizedException("Unable to complete social sign-in. Please try again.");
+    if (!state || state.length > 256)
+      throw new UnauthorizedException("Unable to complete social sign-in. Please try again.");
     const provider = providerName as ProviderKey;
-    const transaction = await this.prisma.oAuthTransaction.findUnique({ where: { stateHash: sha256(state) } });
+    const transaction = await this.prisma.oAuthTransaction.findUnique({
+      where: { stateHash: sha256(state) },
+    });
     if (
-      !transaction || transaction.provider !== PROVIDERS[provider] || transaction.consumedAt ||
+      !transaction ||
+      transaction.provider !== PROVIDERS[provider] ||
+      transaction.consumedAt ||
       transaction.expiresAt <= new Date()
     ) {
       throw new UnauthorizedException("Unable to complete social sign-in. Please try again.");
@@ -146,27 +169,60 @@ export class OAuthService {
     const cookieName = transaction.codeChallenge ? this.verifierCookieName(state) : undefined;
     const verifierCookiePath = new URL(transaction.redirectUri).pathname;
     const verifier = cookieName ? this.cookieValue(cookieHeader, cookieName) : undefined;
-    if (transaction.codeChallenge && (!verifier || !this.sameHash(transaction.codeChallenge, base64Url(createHash("sha256").update(verifier).digest())))) {
+    if (
+      transaction.codeChallenge &&
+      (!verifier ||
+        !this.sameHash(
+          transaction.codeChallenge,
+          base64Url(createHash("sha256").update(verifier).digest()),
+        ))
+    ) {
       await this.consumeTransaction(transaction.id);
-      return { platform: transaction.platform, redirectUrl: callbackUrl, clearVerifierCookie: cookieName, verifierCookiePath };
+      return {
+        platform: transaction.platform,
+        redirectUrl: callbackUrl,
+        clearVerifierCookie: cookieName,
+        verifierCookiePath,
+      };
     }
 
     if (readString(query.error)) {
       await this.consumeTransaction(transaction.id);
-      return { platform: transaction.platform, redirectUrl: callbackUrl, clearVerifierCookie: cookieName, verifierCookiePath };
+      return {
+        platform: transaction.platform,
+        redirectUrl: callbackUrl,
+        clearVerifierCookie: cookieName,
+        verifierCookiePath,
+      };
     }
     const code = readString(query.code);
     if (!code || code.length > 2048) {
       await this.consumeTransaction(transaction.id);
-      return { platform: transaction.platform, redirectUrl: callbackUrl, clearVerifierCookie: cookieName, verifierCookiePath };
+      return {
+        platform: transaction.platform,
+        redirectUrl: callbackUrl,
+        clearVerifierCookie: cookieName,
+        verifierCookiePath,
+      };
     }
 
     let identity: OAuthIdentity;
     try {
-      identity = await this.exchangeAndVerify(provider, code, transaction.redirectUri, verifier, transaction.nonce ?? undefined);
+      identity = await this.exchangeAndVerify(
+        provider,
+        code,
+        transaction.redirectUri,
+        verifier,
+        transaction.nonce ?? undefined,
+      );
     } catch {
       await this.consumeTransaction(transaction.id);
-      return { platform: transaction.platform, redirectUrl: callbackUrl, clearVerifierCookie: cookieName, verifierCookiePath };
+      return {
+        platform: transaction.platform,
+        redirectUrl: callbackUrl,
+        clearVerifierCookie: cookieName,
+        verifierCookiePath,
+      };
     }
 
     this.rateLimits.consume({
@@ -179,14 +235,24 @@ export class OAuthService {
     });
 
     if (!(await this.consumeTransaction(transaction.id))) {
-      return { platform: transaction.platform, redirectUrl: callbackUrl, clearVerifierCookie: cookieName, verifierCookiePath };
+      return {
+        platform: transaction.platform,
+        redirectUrl: callbackUrl,
+        clearVerifierCookie: cookieName,
+        verifierCookiePath,
+      };
     }
 
     let user;
     try {
       user = await this.auth.resolveOAuthUser({ provider: PROVIDERS[provider], ...identity });
     } catch {
-      return { platform: transaction.platform, redirectUrl: callbackUrl, clearVerifierCookie: cookieName, verifierCookiePath };
+      return {
+        platform: transaction.platform,
+        redirectUrl: callbackUrl,
+        clearVerifierCookie: cookieName,
+        verifierCookiePath,
+      };
     }
 
     if (transaction.platform === OAuthPlatform.WEB) {
@@ -209,7 +275,13 @@ export class OAuthService {
         handoffExpiresAt: new Date(Date.now() + 2 * 60 * 1000),
       },
     });
-    if (updated.count !== 1) return { platform: transaction.platform, redirectUrl: callbackUrl, clearVerifierCookie: cookieName, verifierCookiePath };
+    if (updated.count !== 1)
+      return {
+        platform: transaction.platform,
+        redirectUrl: callbackUrl,
+        clearVerifierCookie: cookieName,
+        verifierCookiePath,
+      };
     const redirectUrl = new URL(this.mobileCallbackUrl());
     redirectUrl.searchParams.set("handoff", handoff);
     return {
@@ -221,7 +293,12 @@ export class OAuthService {
   }
 
   async completeMobile(input: { handoff?: unknown; verifier?: unknown }, ip: string) {
-    this.rateLimits.consume({ scope: "oauth-mobile-complete", ip, ipLimit: 40, windowMs: 15 * 60 * 1000 });
+    this.rateLimits.consume({
+      scope: "oauth-mobile-complete",
+      ip,
+      ipLimit: 40,
+      windowMs: 15 * 60 * 1000,
+    });
     const handoff = readString(input.handoff);
     const verifier = readString(input.verifier);
     if (!handoff || handoff.length > 256 || !verifier || !/^[a-f0-9]{64}$/i.test(verifier)) {
@@ -234,9 +311,15 @@ export class OAuthService {
       include: { user: { select: { id: true, email: true, displayName: true, status: true } } },
     });
     if (
-      !transaction || transaction.platform !== OAuthPlatform.MOBILE || transaction.handoffConsumedAt ||
-      !transaction.handoffExpiresAt || transaction.handoffExpiresAt <= new Date() || !transaction.handoffChallenge ||
-      !this.sameHash(transaction.handoffChallenge, sha256(verifier)) || !transaction.user || transaction.user.status === "SUSPENDED"
+      !transaction ||
+      transaction.platform !== OAuthPlatform.MOBILE ||
+      transaction.handoffConsumedAt ||
+      !transaction.handoffExpiresAt ||
+      transaction.handoffExpiresAt <= new Date() ||
+      !transaction.handoffChallenge ||
+      !this.sameHash(transaction.handoffChallenge, sha256(verifier)) ||
+      !transaction.user ||
+      transaction.user.status === "SUSPENDED"
     ) {
       throw new UnauthorizedException("Unable to complete social sign-in. Please try again.");
     }
@@ -254,7 +337,8 @@ export class OAuthService {
       where: { id: transaction.id, handoffConsumedAt: null, handoffExpiresAt: { gt: new Date() } },
       data: { handoffConsumedAt: new Date() },
     });
-    if (consumed.count !== 1) throw new UnauthorizedException("Unable to complete social sign-in. Please try again.");
+    if (consumed.count !== 1)
+      throw new UnauthorizedException("Unable to complete social sign-in. Please try again.");
 
     const token = await this.auth.createSession(transaction.user.id);
     return { user: transaction.user, token };
@@ -276,22 +360,47 @@ export class OAuthService {
   }
 
   private providerConfig(provider: ProviderKey): ProviderConfig {
-    const required = (...values: Array<string | undefined>) => values.every((value) => value?.trim());
+    const required = (...values: Array<string | undefined>) =>
+      values.every((value) => value?.trim());
     if (provider === "google") {
-      if (!required(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET)) throw new ServiceUnavailableException("Google sign-in is not configured on the API yet.");
-      return { provider: OAuthProvider.GOOGLE, clientId: process.env.GOOGLE_CLIENT_ID!.trim(), clientSecret: process.env.GOOGLE_CLIENT_SECRET!.trim() };
+      if (!required(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET))
+        throw new ServiceUnavailableException("Google sign-in is not configured on the API yet.");
+      return {
+        provider: OAuthProvider.GOOGLE,
+        clientId: process.env.GOOGLE_CLIENT_ID!.trim(),
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET!.trim(),
+      };
     }
     if (provider === "facebook") {
-      if (!required(process.env.FACEBOOK_APP_ID, process.env.FACEBOOK_APP_SECRET)) throw new ServiceUnavailableException("Facebook sign-in is not configured on the API yet.");
-      return { provider: OAuthProvider.FACEBOOK, clientId: process.env.FACEBOOK_APP_ID!.trim(), clientSecret: process.env.FACEBOOK_APP_SECRET!.trim() };
+      if (!required(process.env.FACEBOOK_APP_ID, process.env.FACEBOOK_APP_SECRET))
+        throw new ServiceUnavailableException("Facebook sign-in is not configured on the API yet.");
+      return {
+        provider: OAuthProvider.FACEBOOK,
+        clientId: process.env.FACEBOOK_APP_ID!.trim(),
+        clientSecret: process.env.FACEBOOK_APP_SECRET!.trim(),
+      };
     }
-    if (!required(process.env.APPLE_SERVICE_ID, process.env.APPLE_TEAM_ID, process.env.APPLE_KEY_ID, process.env.APPLE_PRIVATE_KEY)) {
+    if (
+      !required(
+        process.env.APPLE_SERVICE_ID,
+        process.env.APPLE_TEAM_ID,
+        process.env.APPLE_KEY_ID,
+        process.env.APPLE_PRIVATE_KEY,
+      )
+    ) {
       throw new ServiceUnavailableException("Apple sign-in is not configured on the API yet.");
     }
     return { provider: OAuthProvider.APPLE, clientId: process.env.APPLE_SERVICE_ID!.trim() };
   }
 
-  private authorizationUrl(provider: ProviderKey, config: ProviderConfig, redirectUri: string, state: string, challenge: string | null, nonce: string | null) {
+  private authorizationUrl(
+    provider: ProviderKey,
+    config: ProviderConfig,
+    redirectUri: string,
+    state: string,
+    challenge: string | null,
+    nonce: string | null,
+  ) {
     const endpoints: Record<ProviderKey, string> = {
       google: "https://accounts.google.com/o/oauth2/v2/auth",
       facebook: "https://www.facebook.com/dialog/oauth",
@@ -316,9 +425,17 @@ export class OAuthService {
     return url.toString();
   }
 
-  private async exchangeAndVerify(provider: ProviderKey, code: string, redirectUri: string, verifier?: string, nonce?: string): Promise<OAuthIdentity> {
-    if (provider === "google") return this.googleIdentity(await this.exchangeGoogle(code, redirectUri, verifier));
-    if (provider === "facebook") return this.facebookIdentity(await this.exchangeFacebook(code, redirectUri));
+  private async exchangeAndVerify(
+    provider: ProviderKey,
+    code: string,
+    redirectUri: string,
+    verifier?: string,
+    nonce?: string,
+  ): Promise<OAuthIdentity> {
+    if (provider === "google")
+      return this.googleIdentity(await this.exchangeGoogle(code, redirectUri, verifier));
+    if (provider === "facebook")
+      return this.facebookIdentity(await this.exchangeFacebook(code, redirectUri));
     return this.appleIdentity(await this.exchangeApple(code, redirectUri), nonce);
   }
 
@@ -363,11 +480,21 @@ export class OAuthService {
     const idToken = readString(tokenResponse.id_token);
     if (!idToken) throw new UnauthorizedException();
     const config = this.providerConfig("google");
-    const claims = await this.verifyJwt(idToken, GOOGLE_KEYS_URL, ["accounts.google.com", "https://accounts.google.com"], config.clientId);
+    const claims = await this.verifyJwt(
+      idToken,
+      GOOGLE_KEYS_URL,
+      ["accounts.google.com", "https://accounts.google.com"],
+      config.clientId,
+    );
     const providerUserId = readString(claims.sub);
     const email = readString(claims.email);
     if (!providerUserId) throw new UnauthorizedException();
-    return { providerUserId, email, emailVerified: isVerified(claims.email_verified), displayName: readString(claims.name) };
+    return {
+      providerUserId,
+      email,
+      emailVerified: isVerified(claims.email_verified),
+      displayName: readString(claims.name),
+    };
   }
 
   private async facebookIdentity(tokenResponse: JsonRecord): Promise<OAuthIdentity> {
@@ -382,27 +509,48 @@ export class OAuthService {
     const debugResponse = await this.getJson(debugUrl);
     const data = debugResponse.data as JsonRecord | undefined;
     const providerUserId = readString(data?.user_id);
-    if (data?.is_valid !== true || readString(data.app_id) !== config.clientId || !providerUserId) throw new UnauthorizedException();
+    if (data?.is_valid !== true || readString(data.app_id) !== config.clientId || !providerUserId)
+      throw new UnauthorizedException();
 
-    const profileResponse = await this.getJson(new URL("https://graph.facebook.com/me?fields=id,name,email"), accessToken);
+    const profileResponse = await this.getJson(
+      new URL("https://graph.facebook.com/me?fields=id,name,email"),
+      accessToken,
+    );
     const profileId = readString(profileResponse.id);
     if (!profileId || profileId !== providerUserId) throw new UnauthorizedException();
     const email = readString(profileResponse.email);
-    return { providerUserId, email, emailVerified: Boolean(email), displayName: readString(profileResponse.name) };
+    return {
+      providerUserId,
+      email,
+      emailVerified: Boolean(email),
+      displayName: readString(profileResponse.name),
+    };
   }
 
   private async appleIdentity(tokenResponse: JsonRecord, nonce?: string): Promise<OAuthIdentity> {
     const idToken = readString(tokenResponse.id_token);
     if (!idToken || !nonce) throw new UnauthorizedException();
     const config = this.providerConfig("apple");
-    const claims = await this.verifyJwt(idToken, APPLE_KEYS_URL, ["https://appleid.apple.com"], config.clientId, nonce);
+    const claims = await this.verifyJwt(
+      idToken,
+      APPLE_KEYS_URL,
+      ["https://appleid.apple.com"],
+      config.clientId,
+      nonce,
+    );
     const providerUserId = readString(claims.sub);
     const email = readString(claims.email);
     if (!providerUserId) throw new UnauthorizedException();
     return { providerUserId, email, emailVerified: isVerified(claims.email_verified) };
   }
 
-  private async verifyJwt(token: string, keysUrl: string, issuers: string[], audience: string, expectedNonce?: string) {
+  private async verifyJwt(
+    token: string,
+    keysUrl: string,
+    issuers: string[],
+    audience: string,
+    expectedNonce?: string,
+  ) {
     const parts = token.split(".");
     if (parts.length !== 3) throw new UnauthorizedException();
     const header = readJson(Buffer.from(parts[0], "base64url").toString("utf8"));
@@ -412,15 +560,19 @@ export class OAuthService {
     const publicKey = createPublicKey({ key: jwk, format: "jwk" });
     const signature = Buffer.from(parts[2], "base64url");
     const signedData = Buffer.from(`${parts[0]}.${parts[1]}`);
-    if (!verifyJwt("RSA-SHA256", signedData, publicKey, signature)) throw new UnauthorizedException();
+    if (!verifyJwt("RSA-SHA256", signedData, publicKey, signature))
+      throw new UnauthorizedException();
 
     const now = Math.floor(Date.now() / 1000);
     const exp = typeof claims.exp === "number" ? claims.exp : 0;
     const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
     const authorizedParty = readString(claims.azp);
     if (
-      !issuers.includes(String(claims.iss)) || !aud.includes(audience) || exp <= now ||
-      (typeof claims.nbf === "number" && claims.nbf > now) || !readString(claims.sub) ||
+      !issuers.includes(String(claims.iss)) ||
+      !aud.includes(audience) ||
+      exp <= now ||
+      (typeof claims.nbf === "number" && claims.nbf > now) ||
+      !readString(claims.sub) ||
       (aud.length > 1 && authorizedParty !== audience) ||
       (expectedNonce !== undefined && claims.nonce !== expectedNonce)
     ) {
@@ -438,7 +590,7 @@ export class OAuthService {
 
     const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
     if (!response.ok) throw new UnauthorizedException();
-    const payload = await response.json() as { keys?: JsonRecord[] };
+    const payload = (await response.json()) as { keys?: JsonRecord[] };
     if (!Array.isArray(payload.keys)) throw new UnauthorizedException();
     this.cachedJwks.set(url, { keys: payload.keys, expiresAt: Date.now() + 60 * 60 * 1000 });
     const key = payload.keys.find((candidate) => candidate.kid === kid && candidate.kty === "RSA");
@@ -450,18 +602,35 @@ export class OAuthService {
     const privateKeyPem = process.env.APPLE_PRIVATE_KEY?.replace(/\\n/g, "\n").trim();
     const teamId = process.env.APPLE_TEAM_ID?.trim();
     const keyId = process.env.APPLE_KEY_ID?.trim();
-    if (!privateKeyPem || !teamId || !keyId) throw new ServiceUnavailableException("Apple sign-in is not configured on the API yet.");
+    if (!privateKeyPem || !teamId || !keyId)
+      throw new ServiceUnavailableException("Apple sign-in is not configured on the API yet.");
     const now = Math.floor(Date.now() / 1000);
     const header = base64Url(Buffer.from(JSON.stringify({ alg: "ES256", kid: keyId, typ: "JWT" })));
-    const payload = base64Url(Buffer.from(JSON.stringify({ iss: teamId, iat: now, exp: now + 5 * 60, aud: "https://appleid.apple.com", sub: serviceId })));
+    const payload = base64Url(
+      Buffer.from(
+        JSON.stringify({
+          iss: teamId,
+          iat: now,
+          exp: now + 5 * 60,
+          aud: "https://appleid.apple.com",
+          sub: serviceId,
+        }),
+      ),
+    );
     const unsigned = `${header}.${payload}`;
-    const signature = signJwt("sha256", Buffer.from(unsigned), { key: createPrivateKey(privateKeyPem), dsaEncoding: "ieee-p1363" });
+    const signature = signJwt("sha256", Buffer.from(unsigned), {
+      key: createPrivateKey(privateKeyPem),
+      dsaEncoding: "ieee-p1363",
+    });
     return `${unsigned}.${base64Url(signature)}`;
   }
 
   private async getJson(url: URL, bearerToken?: string): Promise<JsonRecord> {
     const response = await fetch(url, {
-      headers: { Accept: "application/json", ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}) },
+      headers: {
+        Accept: "application/json",
+        ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
+      },
       signal: AbortSignal.timeout(10_000),
     });
     return this.parseProviderResponse(response);
@@ -480,7 +649,7 @@ export class OAuthService {
   private async parseProviderResponse(response: Response): Promise<JsonRecord> {
     let payload: JsonRecord;
     try {
-      payload = await response.json() as JsonRecord;
+      payload = (await response.json()) as JsonRecord;
     } catch {
       throw new UnauthorizedException();
     }
@@ -502,15 +671,28 @@ export class OAuthService {
 
   private mobileCallbackUrl() {
     const value = process.env.MOBILE_OAUTH_CALLBACK_URL;
-    if (!value) throw new ServiceUnavailableException("Mobile social sign-in is not configured on the API yet.");
+    if (!value)
+      throw new ServiceUnavailableException(
+        "Mobile social sign-in is not configured on the API yet.",
+      );
     let url: URL;
     try {
       url = new URL(value);
     } catch {
       throw new ServiceUnavailableException("Mobile social sign-in callback URL is not valid.");
     }
-    if (url.protocol !== "flatmate:" || url.hostname !== "auth" || url.pathname !== "/callback" || url.search || url.hash || url.username || url.password) {
-      throw new ServiceUnavailableException("Mobile social sign-in callback URL must match flatmate://auth/callback.");
+    if (
+      url.protocol !== "flatmate:" ||
+      url.hostname !== "auth" ||
+      url.pathname !== "/callback" ||
+      url.search ||
+      url.hash ||
+      url.username ||
+      url.password
+    ) {
+      throw new ServiceUnavailableException(
+        "Mobile social sign-in callback URL must match flatmate://auth/callback.",
+      );
     }
     return url.toString();
   }
@@ -524,12 +706,20 @@ export class OAuthService {
       throw new ServiceUnavailableException(`${label} is not a valid URL.`);
     }
     const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    const allowedProtocol = url.protocol === "https:" || (process.env.NODE_ENV !== "production" && url.protocol === "http:" && loopback);
+    const allowedProtocol =
+      url.protocol === "https:" ||
+      (process.env.NODE_ENV !== "production" && url.protocol === "http:" && loopback);
     if (
-      !allowedProtocol || url.username || url.password || url.hash || (!allowPath && (url.pathname !== "/" || url.search)) ||
+      !allowedProtocol ||
+      url.username ||
+      url.password ||
+      url.hash ||
+      (!allowPath && (url.pathname !== "/" || url.search)) ||
       (allowPath && url.pathname === "/")
     ) {
-      throw new ServiceUnavailableException(`${label} must use HTTPS, or localhost HTTP during development, with a fixed path.`);
+      throw new ServiceUnavailableException(
+        `${label} must use HTTPS, or localhost HTTP during development, with a fixed path.`,
+      );
     }
     return url;
   }

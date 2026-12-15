@@ -4,7 +4,10 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
 function getApiUrl() {
-  return process.env.NEXT_PUBLIC_API_URL ?? `${window.location.protocol}//${window.location.hostname}:4000`;
+  return (
+    process.env.NEXT_PUBLIC_API_URL ??
+    `${window.location.protocol}//${window.location.hostname}:4000`
+  );
 }
 
 export default function AdminLoginPage() {
@@ -17,7 +20,8 @@ export default function AdminLoginPage() {
     setError("");
     setBusy(true);
     const form = new FormData(event.currentTarget);
-    const passwordInput = event.currentTarget.querySelector<HTMLInputElement>('input[name="password"]');
+    const passwordInput =
+      event.currentTarget.querySelector<HTMLInputElement>('input[name="password"]');
     try {
       const response = await fetch(`${getApiUrl()}/auth/admin/login`, {
         method: "POST",
@@ -29,7 +33,11 @@ export default function AdminLoginPage() {
       if (!response.ok) throw new Error(result.message ?? "Administrator sign-in failed.");
       router.replace("/admin/profiles");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not connect to the API. Check that it is running.");
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Could not connect to the API. Check that it is running.",
+      );
     } finally {
       if (passwordInput) passwordInput.value = "";
       setBusy(false);
@@ -38,18 +46,39 @@ export default function AdminLoginPage() {
 
   return (
     <main className="auth-shell">
-      <a className="logo" href="/">avenli<span>.</span></a>
+      <a className="logo" href="/">
+        avenli<span>.</span>
+      </a>
       <section className="auth-card">
-        <p className="eyebrow"><span className="eyebrow-dot" /> SECURE ADMIN ACCESS</p>
+        <p className="eyebrow">
+          <span className="eyebrow-dot" /> SECURE ADMIN ACCESS
+        </p>
         <h1>Administrator sign in.</h1>
-        <p className="copy">Use your Avenli account credentials. Only accounts granted the admin role can continue.</p>
+        <p className="copy">
+          Use your Avenli account credentials. Only accounts granted the admin role can continue.
+        </p>
         <form className="auth-form" onSubmit={submit}>
-          <label>Email address<input name="email" type="email" autoComplete="username" required /></label>
-          <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
-          {error && <p className="form-message" role="alert">{error}</p>}
-          <button className="btn auth-submit" disabled={busy}>{busy ? "Verifying access…" : "Sign in as administrator"}<span>→</span></button>
+          <label>
+            Email address
+            <input name="email" type="email" autoComplete="username" required />
+          </label>
+          <label>
+            Password
+            <input name="password" type="password" autoComplete="current-password" required />
+          </label>
+          {error && (
+            <p className="form-message" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="btn auth-submit" disabled={busy}>
+            {busy ? "Verifying access…" : "Sign in as administrator"}
+            <span>→</span>
+          </button>
         </form>
-        <p className="auth-switch"><a href="/login">Return to member sign in</a></p>
+        <p className="auth-switch">
+          <a href="/login">Return to member sign in</a>
+        </p>
       </section>
     </main>
   );

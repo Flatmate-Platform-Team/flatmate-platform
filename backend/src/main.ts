@@ -19,8 +19,7 @@ async function bootstrap() {
   // Express ignores forwarded IP headers unless an explicitly configured proxy hop count is trusted.
   app.getHttpAdapter().getInstance().set("trust proxy", Number(proxyHopsSetting));
   const allowedOrigins = (
-    process.env.CORS_ORIGIN ??
-    "http://localhost:3000,http://localhost:8081,http://localhost:19006"
+    process.env.CORS_ORIGIN ?? "http://localhost:3000,http://localhost:8081,http://localhost:19006"
   )
     .split(",")
     .map((origin) => origin.trim())
@@ -31,7 +30,9 @@ async function bootstrap() {
     origin: (origin, callback) => {
       const isLocalDevelopmentOrigin =
         isDevelopment &&
-        /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(:\d+)?$/.test(origin ?? "");
+        /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(:\d+)?$/.test(
+          origin ?? "",
+        );
       if (!origin || allowedOrigins.includes(origin) || isLocalDevelopmentOrigin) {
         callback(null, true);
         return;

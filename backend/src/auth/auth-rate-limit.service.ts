@@ -25,7 +25,10 @@ export class AuthRateLimitService {
     this.checks += 1;
     if (this.checks % 128 === 0 || this.buckets.size > 10_000) this.removeExpired(now);
 
-    const limits = [input.ipLimit, ...(identifier && input.accountLimit ? [input.accountLimit] : [])];
+    const limits = [
+      input.ipLimit,
+      ...(identifier && input.accountLimit ? [input.accountLimit] : []),
+    ];
     const current = keys.map((key, index) => {
       const bucket = this.buckets.get(key);
       return bucket && bucket.resetAt > now
@@ -34,7 +37,10 @@ export class AuthRateLimitService {
     });
 
     if (current.some(({ bucket, limit }) => bucket.attempts >= limit)) {
-      throw new HttpException("Too many authentication attempts. Please wait before trying again.", HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(
+        "Too many authentication attempts. Please wait before trying again.",
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
     for (const { key, bucket } of current) {
