@@ -113,6 +113,7 @@ export default function AdminReportsPage() {
           <a href="/admin/reports" aria-current="page">
             Moment reports
           </a>
+          <a href="/admin/member-reports">Profile reports</a>
         </nav>
         <span className="admin-label">Admin</span>
       </header>

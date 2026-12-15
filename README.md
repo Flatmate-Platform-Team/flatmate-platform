@@ -181,10 +181,11 @@ these fake accounts. Sign in to `/admin/login`, open the saved member profiles p
 its related profile, likes, and matches.
 
 This is an early-stage application, not a production service. Mutual-match text messaging and basic
-Moment report review are implemented; identity verification, broader moderation, payments and
-deployment remain TODOs. Admins can review or dismiss submitted Moment reports at `/admin/reports`;
-status changes do not remove reported content or suspend an account. `Avenli` is a temporary visual
-placeholder only; it is not trademark-cleared. No domain is purchased.
+Moment and member-profile report review are implemented; identity verification, broader moderation,
+payments and deployment remain TODOs. Admins can review or dismiss Moment reports at
+`/admin/reports` and profile reports at `/admin/member-reports`; status changes do not remove
+content or suspend an account. `Avenli` is a temporary visual placeholder only; it is not
+trademark-cleared. No domain is purchased.
 
 The six lifestyle questionnaire answers are saved in each member profile and included with signed-in
 flatmate discovery details. The home-style label is a conversation starter only; the app does not

@@ -73,6 +73,12 @@ enum MomentReportStatus {
   DISMISSED
 }
 
+enum UserReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+}
+
 model User {
   id                        String                              @id @default(cuid())
   email                     String                              @unique
@@ -107,6 +113,8 @@ model User {
   momentReactions           MomentReaction[]
   momentReplies             MomentReply[]                       @relation("MomentReplySender")
   momentReports             MomentReport[]
+  reportsFiled              UserReport[]                        @relation("UserReportReporter")
+  reportsReceived           UserReport[]                        @relation("UserReportTarget")
   friendshipsSent           Friendship[]                        @relation("FriendshipRequester")
   friendshipsReceived       Friendship[]                        @relation("FriendshipRecipient")
   householdMemberships      HouseholdMember[]
@@ -462,6 +470,21 @@ model MomentReport {
 
   @@unique([momentId, reporterId])
   @@index([status, createdAt])
+}
+
+model UserReport {
+  id         String           @id @default(cuid())
+  reporterId String
+  targetId   String
+  reason     String
+  status     UserReportStatus @default(OPEN)
+  createdAt  DateTime         @default(now())
+  reporter   User             @relation("UserReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  target     User             @relation("UserReportTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, targetId])
+  @@index([status, createdAt])
+  @@index([targetId, createdAt])
 }
 
 model Block {

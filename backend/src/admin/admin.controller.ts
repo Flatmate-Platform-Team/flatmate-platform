@@ -118,6 +118,49 @@ export class AdminController {
     });
   }
 
+  @Get("user-reports")
+  async userReports(@Req() req: Request, @Query("status") status?: string) {
+    await this.requireAdmin(req);
+    const statuses = ["OPEN", "REVIEWED", "DISMISSED"];
+    if (status && !statuses.includes(status)) {
+      throw new NotFoundException("Choose a valid report status.");
+    }
+    const db = this.prisma as any;
+    const reports = await db.userReport.findMany({
+      ...(status ? { where: { status } } : {}),
+      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      take: 200,
+      select: {
+        id: true,
+        reason: true,
+        status: true,
+        createdAt: true,
+        reporter: { select: { id: true, displayName: true } },
+        target: { select: { id: true, displayName: true, status: true } },
+      },
+    });
+    return { reports };
+  }
+
+  @Patch("user-reports/:reportId")
+  async updateUserReport(
+    @Req() req: Request,
+    @Param("reportId") reportId: string,
+    @Body() body: { status?: unknown },
+  ) {
+    await this.requireAdmin(req);
+    if (body.status !== "REVIEWED" && body.status !== "DISMISSED" && body.status !== "OPEN") {
+      throw new NotFoundException("Choose Open, Reviewed, or Dismissed.");
+    }
+    const db = this.prisma as any;
+    const report = await db.userReport.findUnique({
+      where: { id: reportId },
+      select: { id: true },
+    });
+    if (!report) throw new NotFoundException("This report is no longer available.");
+    return db.userReport.update({ where: { id: reportId }, data: { status: body.status } });
+  }
+
   @Delete("test-accounts/:userId")
   async removeTestAccount(@Req() req: Request, @Param("userId") userId: string) {
     await this.requireAdmin(req);

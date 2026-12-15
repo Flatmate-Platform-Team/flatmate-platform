@@ -2709,6 +2709,31 @@ label,
   display: grid;
   gap: 18px;
 }
+.admin-user-report-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+}
+.admin-user-report-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(25, 25, 27, 0.97), rgba(18, 18, 20, 0.98));
+  box-shadow: 0 20px 65px rgba(0, 0, 0, 0.3);
+}
+.admin-user-report-card p {
+  margin: 0;
+  color: #d4d4d8;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.admin-user-report-card p strong {
+  color: #a1a1aa;
+  font-size: 12px;
+}
 .admin-report-card {
   display: grid;
   grid-template-columns: minmax(220px, 0.8fr) minmax(280px, 1.2fr);
@@ -2813,6 +2838,48 @@ label,
   background: rgba(255, 90, 80, 0.14);
 }
 .profile-block-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.profile-report-toggle {
+  display: block;
+  margin: 8px auto 0;
+  padding: 8px 12px;
+  border: 0;
+  color: #b7bdff;
+  background: transparent;
+  cursor: pointer;
+}
+.profile-report-form {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 480px);
+  margin: 12px auto 0;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  color: #e4e7ff;
+  background: rgba(21, 21, 24, 0.94);
+}
+.profile-report-form textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  padding: 12px;
+  color: #fff;
+  background: #101014;
+}
+.profile-report-form button {
+  justify-self: start;
+  border: 1px solid rgba(82, 109, 255, 0.45);
+  border-radius: 999px;
+  padding: 10px 15px;
+  color: #fff;
+  background: #304ffe;
+  cursor: pointer;
+}
+.profile-report-form button:disabled {
   opacity: 0.55;
   cursor: wait;
 }

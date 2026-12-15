@@ -1,5 +1,6 @@
 import {
   Body,
+  BadRequestException,
   Controller,
   Delete,
   Get,
@@ -16,6 +17,7 @@ import type { Request } from "express";
 import { memoryStorage } from "multer";
 import { AuthService } from "../auth/auth.service";
 import { MomentsService } from "./moments.service";
+import { PrismaService } from "../prisma/prisma.service";
 import { MomentUploadGuard } from "./moment-upload.guard";
 
 @Controller("moments")
@@ -130,6 +132,7 @@ export class UserBlocksController {
   constructor(
     private readonly auth: AuthService,
     private readonly moments: MomentsService,
+    private readonly prisma: PrismaService,
   ) {}
   @Get("blocks") async list(@Req() req: Request) {
     return this.moments.listBlocked(
@@ -147,5 +150,38 @@ export class UserBlocksController {
       (await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization)).id,
       id,
     );
+  }
+
+  @Post(":userId/report") async report(
+    @Req() req: Request,
+    @Param("userId") targetId: string,
+    @Body() body: { reason?: unknown },
+  ) {
+    const reporter = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+    if (reason.length < 3 || reason.length > 300) {
+      throw new BadRequestException("Explain the issue in 3 to 300 characters.");
+    }
+    if (reporter.id === targetId) {
+      throw new BadRequestException("You can’t report your own profile.");
+    }
+
+    const target = await this.prisma.user.findUnique({
+      where: { id: targetId },
+      select: { id: true },
+    });
+    if (!target) throw new BadRequestException("This profile is no longer available.");
+
+    const db = this.prisma as any;
+    const report = await db.userReport.upsert({
+      where: { reporterId_targetId: { reporterId: reporter.id, targetId } },
+      create: { reporterId: reporter.id, targetId, reason },
+      update: { reason, status: "OPEN" },
+      select: { id: true, status: true, createdAt: true },
+    });
+    return { success: true, report };
   }
 }

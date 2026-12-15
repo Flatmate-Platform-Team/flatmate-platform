@@ -99,6 +99,7 @@ export default function AdminProfilesPage() {
         <nav className="links" aria-label="Admin navigation">
           <a href="/admin/profiles">Member profiles</a>
           <a href="/admin/reports">Moment reports</a>
+          <a href="/admin/member-reports">Profile reports</a>
         </nav>
         <span className="admin-label">Admin</span>
       </header>

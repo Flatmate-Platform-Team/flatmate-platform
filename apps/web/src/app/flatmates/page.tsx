@@ -38,6 +38,9 @@ export default function FlatmatesPage() {
   const [error, setError] = useState("");
   const [matchedName, setMatchedName] = useState("");
   const [blockNotice, setBlockNotice] = useState("");
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [reportNotice, setReportNotice] = useState("");
   const [passedIds, setPassedIds] = useState<string[]>([]);
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -171,6 +174,35 @@ export default function FlatmatesPage() {
     }
   }
 
+  async function report(event: FormEvent<HTMLFormElement>, person: Person) {
+    event.preventDefault();
+    if (busyId || reportReason.trim().length < 3) return;
+    setBusyId(person.id);
+    setError("");
+    setReportNotice("");
+    try {
+      const response = await fetch(`${getApiUrl()}/users/${encodeURIComponent(person.id)}/report`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: reportReason.trim() }),
+      });
+      const result = await response.json().catch(() => null);
+      if (response.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      if (!response.ok) throw new Error(result?.message ?? "Could not submit this report.");
+      setReportReason("");
+      setReportOpen(false);
+      setReportNotice("Thanks. Your report was sent to the moderation team.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not connect to the API.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
   function finishSwipe(person: Person, direction: "like" | "pass") {
     setDragging(false);
     if (busyId) {
@@ -222,6 +254,11 @@ export default function FlatmatesPage() {
         {blockNotice && (
           <p className="listing-state" role="status">
             {blockNotice}
+          </p>
+        )}
+        {reportNotice && (
+          <p className="listing-state" role="status">
+            {reportNotice}
           </p>
         )}
         <form className="people-search" onSubmit={search}>
@@ -348,6 +385,37 @@ export default function FlatmatesPage() {
             >
               Block this profile
             </button>
+            <button
+              className="profile-report-toggle"
+              type="button"
+              aria-expanded={reportOpen}
+              onClick={() => setReportOpen((open) => !open)}
+            >
+              {reportOpen ? "Cancel report" : "Report this profile"}
+            </button>
+            {reportOpen && (
+              <form
+                className="profile-report-form"
+                onSubmit={(event) => void report(event, currentPerson)}
+              >
+                <label htmlFor="profile-report-reason">What should our team know?</label>
+                <textarea
+                  id="profile-report-reason"
+                  value={reportReason}
+                  onChange={(event) => setReportReason(event.target.value)}
+                  minLength={3}
+                  maxLength={300}
+                  required
+                  rows={3}
+                />
+                <button
+                  type="submit"
+                  disabled={busyId === currentPerson.id || reportReason.trim().length < 3}
+                >
+                  {busyId === currentPerson.id ? "Sending…" : "Send report"}
+                </button>
+              </form>
+            )}
           </div>
         )}
       </section>

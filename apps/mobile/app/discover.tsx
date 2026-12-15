@@ -7,6 +7,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -48,6 +49,9 @@ export default function Discover() {
   const [error, setError] = useState("");
   const [matchNotice, setMatchNotice] = useState("");
   const [showProfile, setShowProfile] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [reporting, setReporting] = useState(false);
   const translateX = useRef(new Animated.Value(0)).current;
   const person = people[0] ?? null;
 
@@ -164,6 +168,25 @@ export default function Discover() {
         { text: "Block", style: "destructive", onPress: () => void blockCurrent() },
       ],
     );
+  }
+
+  async function submitProfileReport() {
+    if (!person || reporting || reportReason.trim().length < 3) return;
+    setReporting(true);
+    setError("");
+    try {
+      await mobileApiRequest(`/users/${encodeURIComponent(person.id)}/report`, {
+        method: "POST",
+        body: JSON.stringify({ reason: reportReason.trim() }),
+      });
+      setReportReason("");
+      setReportOpen(false);
+      setMatchNotice("Thanks. Your report was sent to the moderation team.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not submit this report.");
+    } finally {
+      setReporting(false);
+    }
   }
 
   const panResponder = useMemo(
@@ -346,6 +369,41 @@ export default function Discover() {
             >
               <Text style={styles.blockProfileText}>Block this profile</Text>
             </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: reportOpen }}
+              onPress={() => setReportOpen((open) => !open)}
+              style={styles.reportToggle}
+            >
+              <Text style={styles.reportToggleText}>
+                {reportOpen ? "Cancel report" : "Report this profile"}
+              </Text>
+            </Pressable>
+            {reportOpen ? (
+              <View style={styles.reportCard}>
+                <Text style={styles.reportLabel}>What should our team know?</Text>
+                <TextInput
+                  accessibilityLabel="Reason for reporting this profile"
+                  multiline
+                  maxLength={300}
+                  onChangeText={setReportReason}
+                  placeholder="Describe the issue"
+                  placeholderTextColor="#A1A1AA"
+                  style={styles.reportInput}
+                  value={reportReason}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={reporting || reportReason.trim().length < 3}
+                  onPress={() => void submitProfileReport()}
+                  style={[styles.reportButton, reporting ? styles.disabled : null]}
+                >
+                  <Text style={styles.reportButtonText}>
+                    {reporting ? "Sending…" : "Send report"}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
             {showProfile ? (
               <View style={styles.detailsCard}>
                 <Text style={styles.detailsTitle}>Profile details</Text>
@@ -556,6 +614,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   blockProfileText: { color: palette.danger, fontSize: 11, fontWeight: "800" },
+  reportToggle: {
+    alignSelf: "center",
+    minHeight: 38,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+  },
+  reportToggleText: { color: "#B7BDFF", fontSize: 11, fontWeight: "800" },
+  reportCard: {
+    gap: 10,
+    marginTop: 6,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
+    borderRadius: 17,
+    backgroundColor: "rgba(21,21,24,0.96)",
+  },
+  reportLabel: { color: "#E4E7FF", fontSize: 13, fontWeight: "700" },
+  reportInput: {
+    minHeight: 88,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+    borderRadius: 12,
+    color: "#FFFFFF",
+    backgroundColor: "#101014",
+    textAlignVertical: "top",
+  },
+  reportButton: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: "#304FFE",
+  },
+  reportButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
   detailsCard: {
     gap: 8,
     marginTop: 6,
