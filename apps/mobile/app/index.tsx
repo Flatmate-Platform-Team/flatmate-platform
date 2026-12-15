@@ -67,7 +67,6 @@ export default function SignIn() {
         const result = await registerMobile(displayName, email, password);
         setNotice(result.message);
         setMode("sign-in");
-        setPassword("");
       } else {
         await signIn(email, password);
         router.replace("/home");
@@ -75,6 +74,7 @@ export default function SignIn() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not sign in. Please try again.");
     } finally {
+      setPassword("");
       setBusy(false);
     }
   }

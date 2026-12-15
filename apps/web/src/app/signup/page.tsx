@@ -17,6 +17,7 @@ export default function Signup() {
     setError("");
     setBusy(true);
     const form = new FormData(event.currentTarget);
+    const passwordInput = event.currentTarget.querySelector<HTMLInputElement>('input[name="password"]');
     try {
       const response = await fetch(`${getApiUrl()}/auth/register`, {
         method: "POST",
@@ -30,6 +31,7 @@ export default function Signup() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not connect to the server. Make sure the API is running.");
     } finally {
+      if (passwordInput) passwordInput.value = "";
       setBusy(false);
     }
   }

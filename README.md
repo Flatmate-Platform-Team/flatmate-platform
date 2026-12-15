@@ -78,6 +78,10 @@ Forwarded IP headers are ignored by default. `TRUST_PROXY_HOPS` defaults to `0` 
 
 Password recovery and email verification are not configured in this project; no recovery endpoint is exposed until a delivery and verification flow is designed.
 
+### Password handling
+
+Passwords are never hard-coded in the web or mobile app, written to application logs, or returned by the API. The API stores a salted scrypt hash (N=32768, r=8, p=1, with a fresh random salt per password), and the apps clear the password input after each sign-in or registration request finishes. Web inputs use `type="password"`; the mobile input uses `secureTextEntry`. A person with access to their own browser's developer tools can still inspect values they enter and their own sign-in request; a web app cannot hide a user's input from that same device owner. Local development uses HTTP, so keep it on a trusted private network. Any hosted environment must use HTTPS; production session cookies are marked Secure.
+
 ## Build the website
 Run `npm run build:web` from the project root. This creates a production build locally; it does not deploy the app.
 

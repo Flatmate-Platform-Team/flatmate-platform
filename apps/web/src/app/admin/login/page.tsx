@@ -17,6 +17,7 @@ export default function AdminLoginPage() {
     setError("");
     setBusy(true);
     const form = new FormData(event.currentTarget);
+    const passwordInput = event.currentTarget.querySelector<HTMLInputElement>('input[name="password"]');
     try {
       const response = await fetch(`${getApiUrl()}/auth/admin/login`, {
         method: "POST",
@@ -30,6 +31,7 @@ export default function AdminLoginPage() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not connect to the API. Check that it is running.");
     } finally {
+      if (passwordInput) passwordInput.value = "";
       setBusy(false);
     }
   }
