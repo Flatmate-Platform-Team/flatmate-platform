@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Alert,
   ActivityIndicator,
   Animated,
   PanResponder,
@@ -121,6 +122,30 @@ export default function Discover() {
     }
   }, [finishCard, person, working]);
 
+  const blockCurrent = useCallback(async () => {
+    if (!person || working) return;
+    setWorking(true);
+    setError("");
+    setMatchNotice("");
+    try {
+      await mobileApiRequest(`/users/${encodeURIComponent(person.id)}/block`, { method: "POST" });
+      setMatchNotice(`${person.displayName} is blocked. You can unblock them from your profile.`);
+      finishCard();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not block this profile. Please try again.");
+    } finally {
+      setWorking(false);
+    }
+  }, [finishCard, person, working]);
+
+  function confirmBlock() {
+    if (!person || working) return;
+    Alert.alert("Block this profile?", `${person.displayName} and their messages will be hidden from you. You can unblock them from your profile.`, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Block", style: "destructive", onPress: () => void blockCurrent() },
+    ]);
+  }
+
   const panResponder = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dx) > 12 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
     onPanResponderMove: (_event, gesture) => translateX.setValue(gesture.dx),
@@ -206,6 +231,7 @@ export default function Discover() {
           </View>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showProfile }} onPress={() => setShowProfile((value) => !value)} style={styles.viewProfile}><Text style={styles.viewProfileText}>{showProfile ? "Hide profile details" : "View profile details  ↓"}</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.push(`/member/${encodeURIComponent(person.id)}?name=${encodeURIComponent(person.displayName)}`)} style={styles.viewProfile}><Text style={[styles.viewProfileText,{color:palette.yellow}]}>See shared Moments  ↗</Text></Pressable>
+          <Pressable accessibilityRole="button" disabled={working} onPress={confirmBlock} style={styles.blockProfile}><Text style={styles.blockProfileText}>Block this profile</Text></Pressable>
           {showProfile ? <View style={styles.detailsCard}><Text style={styles.detailsTitle}>Profile details</Text><Text style={styles.detailsText}>{person.profile?.bio || "Bio not added yet."}</Text><Text style={styles.detailsMeta}>Preferred location · {person.profile?.city || "Not added"}</Text><Text style={styles.detailsMeta}>Monthly budget · {budgetLabel(person)}</Text><Text style={styles.detailsMeta}>Age and profession · Not shared</Text><Text style={styles.detailsMeta}>Lifestyle preferences · {person.profile?.preferences ? "See profile answers" : "Not added"}</Text></View> : null}
           <Text style={styles.remaining}>{people.length} {people.length === 1 ? "profile" : "profiles"} remaining</Text>
         </>
@@ -266,6 +292,8 @@ const styles = StyleSheet.create({
   emptyCopy: { marginTop: 9, color: "#A1A1AA", fontSize: 14, lineHeight: 21, textAlign: "center" },
   viewProfile: { alignItems: "center", padding: 11 },
   viewProfileText: { color: "#A1A1AA", fontSize: 11, fontWeight: "800" },
+  blockProfile: { alignSelf: "center", minHeight: 40, justifyContent: "center", paddingHorizontal: 14 },
+  blockProfileText: { color: palette.danger, fontSize: 11, fontWeight: "800" },
   detailsCard: { gap: 8, marginTop: 6, padding: 15, borderWidth: 1, borderColor: palette.line, borderRadius: 17, backgroundColor: palette.card },
   detailsTitle: { color: palette.white, fontSize: 13, fontWeight: "900" },
   detailsText: { color: "#D4D4D8", fontSize: 12, lineHeight: 18 },

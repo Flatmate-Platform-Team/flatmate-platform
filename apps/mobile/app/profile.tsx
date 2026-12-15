@@ -9,6 +9,7 @@ import MomentRail from "../components/moment-rail";
 
 type FlatmateProfile = { city: string | null; bio: string | null; budgetMin: number | null; budgetMax: number | null };
 type ProfileResponse = { user: MobileUser; profile: FlatmateProfile | null };
+type BlockedMember = { id: string; displayName: string; city: string | null; blockedAt: string };
 
 export default function Profile() {
   const router = useRouter();
@@ -27,6 +28,10 @@ export default function Profile() {
   const [momentsPublic, setMomentsPublic] = useState(false);
   const [privacyError, setPrivacyError] = useState("");
   const [savingPrivacy, setSavingPrivacy] = useState(false);
+  const [blockedMembers, setBlockedMembers] = useState<BlockedMember[]>([]);
+  const [blocksLoading, setBlocksLoading] = useState(true);
+  const [blocksError, setBlocksError] = useState("");
+  const [unblockingId, setUnblockingId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -45,6 +50,10 @@ export default function Profile() {
     mobileApiRequest<{ momentsPublic: boolean }>("/moments/settings")
       .then((result) => { if (active) setMomentsPublic(result.momentsPublic); })
       .catch(() => undefined);
+    mobileApiRequest<{ blocks: BlockedMember[] }>("/users/blocks")
+      .then((result) => { if (active) setBlockedMembers(result.blocks); })
+      .catch((reason: unknown) => { if (active) setBlocksError(reason instanceof Error ? reason.message : "Could not load blocked profiles."); })
+      .finally(() => { if (active) setBlocksLoading(false); });
     return () => { active = false; };
   }, []);
   const name = user?.displayName ?? "Your profile";
@@ -98,6 +107,17 @@ export default function Profile() {
     } finally { setSavingProfile(false); }
   }
 
+  async function unblockMember(member: BlockedMember) {
+    setUnblockingId(member.id);
+    setBlocksError("");
+    try {
+      await mobileApiRequest(`/users/${encodeURIComponent(member.id)}/block`, { method: "DELETE" });
+      setBlockedMembers((current) => current.filter((item) => item.id !== member.id));
+    } catch (reason) {
+      setBlocksError(reason instanceof Error ? reason.message : "Could not unblock this profile.");
+    } finally { setUnblockingId(""); }
+  }
+
   return (
     <AppFrame active="Profile">
       <View style={styles.heading}><Eyebrow>YOUR AVENLI PROFILE</Eyebrow><Text style={ui.heading}>A little more{ "\n" }about you.</Text><Text style={ui.subheading}>Help future flatmates understand what living together could feel like.</Text></View>
@@ -138,6 +158,14 @@ export default function Profile() {
         <Pressable accessibilityRole="button" onPress={() => router.push("/personality")} style={styles.linkCard}><Text style={styles.linkIcon}>✦</Text><View style={{ flex: 1 }}><Text style={styles.linkTitle}>Lifestyle compatibility</Text><Text style={ui.muted}>Share what matters in a home</Text></View><Text style={styles.arrow}>↗</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.push("/trustscore")} style={styles.linkCard}><Text style={styles.linkIcon}>◈</Text><View style={{ flex: 1 }}><Text style={styles.linkTitle}>Trust & verification</Text><Text style={ui.muted}>See current verification status</Text></View><Text style={styles.arrow}>↗</Text></Pressable>
       </View>
+      <View style={styles.blockedCard}>
+        <SectionTitle title="Blocked profiles" />
+        <Text style={ui.muted}>Blocked people are hidden from your flatmate discovery and messages.</Text>
+        {blocksLoading ? <ActivityIndicator color={palette.blueLight} /> : null}
+        {blocksError ? <Text accessibilityRole="alert" style={styles.profileError}>{blocksError}</Text> : null}
+        {!blocksLoading && !blocksError && blockedMembers.length === 0 ? <Text style={ui.muted}>You haven’t blocked anyone.</Text> : null}
+        {blockedMembers.map((member) => <View key={member.id} style={styles.blockedRow}><View style={{ flex: 1 }}><Text style={styles.linkTitle}>{member.displayName}</Text><Text style={ui.muted}>{member.city || "City not added"}</Text></View><Pressable accessibilityRole="button" disabled={unblockingId === member.id} onPress={() => void unblockMember(member)}><Text style={styles.editText}>{unblockingId === member.id ? "Saving…" : "Unblock"}</Text></Pressable></View>)}
+      </View>
       <Pressable accessibilityRole="button" disabled={signingOut} onPress={() => void leave()} style={styles.signOut}><Text style={styles.signOutText}>{signingOut ? "Signing out…" : "Sign out"}</Text></Pressable>
       <Text style={styles.disclaimer}>We only show a verified badge when verification has actually been completed and recorded.</Text>
     </AppFrame>
@@ -150,6 +178,8 @@ const styles = StyleSheet.create({
   heading: { gap: 5 }, syncLabel: { color: palette.blueLight, fontSize: 9, fontWeight: "900", letterSpacing: 0.8 }, profileError: { color: palette.danger, fontSize: 10, lineHeight: 15 }, profileCard: { alignItems: "center", padding: 22, borderWidth: 1, borderColor: palette.line, borderRadius: 23, backgroundColor: palette.card }, avatar: { position: "relative", width: 84, height: 84, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: palette.blueLight, borderRadius: 44, backgroundColor: "#20243A" }, avatarText: { color: palette.white, fontSize: 33, fontWeight: "900" }, avatarEdit: { position: "absolute", right: -4, bottom: -2, width: 25, height: 25, overflow: "hidden", borderWidth: 2, borderColor: palette.card, borderRadius: 14, backgroundColor: palette.blue, color: palette.white, textAlign: "center", textAlignVertical: "center", fontSize: 17 }, name: { marginTop: 14, color: palette.white, fontSize: 22, fontWeight: "900" }, email: { marginTop: 4, color: palette.muted, fontSize: 12 }, badges: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 7, marginTop: 14 }, badge: { paddingHorizontal: 9, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", borderRadius: 99, backgroundColor: "#202020" }, badgeText: { color: palette.muted, fontSize: 7, fontWeight: "900", letterSpacing: 0.5 }, detailCard: { padding: 17, borderWidth: 1, borderColor: palette.line, borderRadius: 21, backgroundColor: palette.card }, detailHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, editText: { color: palette.yellow, fontSize: 11, fontWeight: "800" }, details: { gap: 14 }, detail: { gap: 4 }, label: { color: palette.muted, fontSize: 10, fontWeight: "800", letterSpacing: 0.5 }, detailValue: { color: palette.white, fontSize: 13, lineHeight: 19 }, form: { gap: 10 }, budgetFields: { flexDirection: "row", gap: 9 }, budgetInput: { flex: 1 }, input: { minHeight: 45, paddingHorizontal: 12, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)", borderRadius: 13, backgroundColor: "#0D0D0E", color: palette.white, fontSize: 13 }, multiline: { minHeight: 90, paddingTop: 12, textAlignVertical: "top" }, saveButton: { minHeight: 47, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: palette.blue }, saveButtonDisabled: { opacity: 0.55 }, saveButtonText: { color: palette.white, fontSize: 12, fontWeight: "900" }, savedNotice: { color: palette.yellow, fontSize: 10, lineHeight: 15 }, nextSteps: { gap: 8, padding: 16, borderWidth: 1, borderColor: "rgba(82,109,255,0.35)", borderRadius: 18, backgroundColor: "#171A2B" }, nextTitle: { color: palette.white, fontSize: 15, fontWeight: "900" }, nextActions: { flexDirection: "row", gap: 8, marginTop: 5 }, nextButton: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, borderRadius: 12, backgroundColor: palette.blue }, nextButtonSecondary: { backgroundColor: "#24242A", borderWidth: 1, borderColor: palette.line }, nextButtonText: { color: palette.white, fontSize: 10, fontWeight: "900" }, linkCard: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 9, padding: 14, borderWidth: 1, borderColor: palette.line, borderRadius: 17, backgroundColor: palette.card }, linkIcon: { color: palette.blueLight, fontSize: 23 }, linkTitle: { marginBottom: 3, color: palette.white, fontSize: 12, fontWeight: "800" }, arrow: { color: palette.yellow, fontSize: 18 }, signOut: { minHeight: 46, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,138,128,0.28)", borderRadius: 15, backgroundColor: "rgba(255,138,128,0.055)" }, signOutText: { color: palette.danger, fontSize: 12, fontWeight: "800" }, disclaimer: { color: "#85858D", fontSize: 9, lineHeight: 14, textAlign: "center" },
   momentsCard: { gap: 13, padding: 15, borderWidth: 1, borderColor: palette.line, borderRadius: 20, backgroundColor: palette.card },
   momentsHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  blockedCard: { gap: 10, padding: 15, borderWidth: 1, borderColor: palette.line, borderRadius: 20, backgroundColor: palette.card },
+  blockedRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: palette.line },
   privacyRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: palette.line },
   memoryLink: { minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 11, borderWidth: 1, borderColor: palette.line, borderRadius: 12 },
 });

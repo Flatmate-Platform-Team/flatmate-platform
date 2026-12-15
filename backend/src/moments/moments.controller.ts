@@ -43,6 +43,7 @@ export class NotificationsController {
 @Controller("users")
 export class UserBlocksController {
   constructor(private readonly auth: AuthService, private readonly moments: MomentsService) {}
+  @Get("blocks") async list(@Req() req: Request) { return this.moments.listBlocked((await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization)).id); }
   @Post(":userId/block") async block(@Req() req: Request, @Param("userId") id: string) { return this.moments.block((await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization)).id, id); }
   @Delete(":userId/block") async unblock(@Req() req: Request, @Param("userId") id: string) { return this.moments.unblock((await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization)).id, id); }
 }
