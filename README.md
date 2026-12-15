@@ -187,6 +187,10 @@ payments and deployment remain TODOs. Admins can review or dismiss Moment report
 content or suspend an account. `Avenli` is a temporary visual placeholder only; it is not
 trademark-cleared. No domain is purchased.
 
+Trust & verification reads linked Google and Apple sign-ins from the API and only labels an email
+identity verified when one of those providers confirms it. Password-only and Facebook-only accounts
+remain unverified. Phone, government identity, and property checks are not implemented.
+
 The six lifestyle questionnaire answers are saved in each member profile and included with signed-in
 flatmate discovery details. The home-style label is a conversation starter only; the app does not
 calculate a compatibility score or rank people from these answers.

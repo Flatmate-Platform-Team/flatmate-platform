@@ -27,6 +27,30 @@ export class ProfilesController {
     return { user, profile };
   }
 
+  @Get("verification")
+  async getVerification(@Req() req: Request) {
+    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
+    const identities = await this.prisma.oAuthIdentity.findMany({
+      where: { userId: user.id },
+      select: { provider: true },
+      orderBy: { provider: "asc" },
+    });
+    const verifiedEmail = identities.some(
+      (identity) => identity.provider === "GOOGLE" || identity.provider === "APPLE",
+    );
+    return {
+      email: {
+        status: verifiedEmail ? "VERIFIED" : "NOT_VERIFIED",
+        providers: identities
+          .filter((identity) => identity.provider === "GOOGLE" || identity.provider === "APPLE")
+          .map((identity) => identity.provider),
+      },
+      phone: { status: "NOT_AVAILABLE" },
+      identity: { status: "NOT_AVAILABLE" },
+      listings: { status: "NOT_AVAILABLE" },
+    };
+  }
+
   @Patch()
   async updateProfile(@Req() req: Request, @Body() body: Record<string, unknown>) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);

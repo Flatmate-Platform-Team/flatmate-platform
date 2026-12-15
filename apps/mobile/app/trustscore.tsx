@@ -1,36 +1,84 @@
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppFrame, Eyebrow, PreviewTag, SectionTitle, palette, ui } from "../components/app-ui";
+import { MobileApiError, mobileApiRequest } from "../lib/auth";
 
-const checks = [
-  {
-    title: "Email address",
-    status: "Status unavailable",
-    detail: "Account email is present; confirmation data is not exposed to the app.",
-    symbol: "@",
-  },
-  {
-    title: "Phone number",
-    status: "Not connected",
-    detail: "No phone verification flow is currently available.",
-    symbol: "⌕",
-  },
-  {
-    title: "Identity",
-    status: "Not started",
-    detail: "Identity documents are not collected or checked by this prototype.",
-    symbol: "◈",
-  },
-  {
-    title: "Property listings",
-    status: "Not verified",
-    detail: "Listing verification is not implemented yet.",
-    symbol: "⌂",
-  },
-];
+type Verification = {
+  email: { status: "VERIFIED" | "NOT_VERIFIED"; providers: string[] };
+};
+
+const providerNames: Record<string, string> = {
+  GOOGLE: "Google",
+  FACEBOOK: "Facebook",
+  APPLE: "Apple",
+};
 
 export default function TrustScore() {
   const router = useRouter();
+  const [verification, setVerification] = useState<Verification | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadVerification = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await mobileApiRequest<Verification>("/profiles/me/verification");
+      setVerification(result);
+    } catch (reason) {
+      if (reason instanceof MobileApiError && reason.status === 401) {
+        router.replace("/");
+        return;
+      }
+      setError(reason instanceof Error ? reason.message : "Could not load verification status.");
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    void loadVerification();
+  }, [loadVerification]);
+
+  const emailVerified = verification?.email.status === "VERIFIED";
+  const checks = [
+    {
+      title: "Email via social sign-in",
+      status: emailVerified
+        ? "Verified with " +
+          verification.email.providers
+            .map((provider) => providerNames[provider] ?? provider)
+            .join(", ")
+        : "Not verified",
+      detail: emailVerified
+        ? "A connected sign-in provider confirmed the email identity."
+        : "Password sign-in does not confirm an email address.",
+      symbol: "@",
+      verified: emailVerified,
+    },
+    {
+      title: "Phone number",
+      status: "Not available",
+      detail: "Phone verification is not available in this version.",
+      symbol: "⌕",
+      verified: false,
+    },
+    {
+      title: "Identity",
+      status: "Not available",
+      detail: "Identity documents are not collected or checked.",
+      symbol: "◈",
+      verified: false,
+    },
+    {
+      title: "Property listings",
+      status: "Not verified",
+      detail: "Listing verification is not available in this version.",
+      symbol: "⌂",
+      verified: false,
+    },
+  ];
   return (
     <AppFrame active="Household">
       <View style={styles.heading}>
@@ -47,10 +95,25 @@ export default function TrustScore() {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.summaryTitle}>Your verification status</Text>
-          <Text style={ui.muted}>No completed verification is recorded here.</Text>
+          <Text style={ui.muted}>
+            {loading
+              ? "Checking your account…"
+              : emailVerified
+                ? "Your social sign-in confirmed an email identity."
+                : "No verified details are recorded yet."}
+          </Text>
         </View>
       </View>
       <SectionTitle title="Verification checklist" />
+      {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
+      {error ? (
+        <View style={styles.errorCard}>
+          <Text style={styles.errorText}>{error}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void loadVerification()}>
+            <Text style={styles.controlText}>Try again</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <View style={styles.checkCard}>
         {checks.map((item, index) => (
           <View
@@ -62,7 +125,9 @@ export default function TrustScore() {
             </View>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.checkTitle}>{item.title}</Text>
-              <Text style={styles.status}>{item.status}</Text>
+              <Text style={[styles.status, item.verified ? styles.verifiedStatus : null]}>
+                {item.status}
+              </Text>
               <Text style={styles.detail}>{item.detail}</Text>
             </View>
           </View>
@@ -71,7 +136,7 @@ export default function TrustScore() {
       <View style={styles.safety}>
         <Text style={styles.safetyTitle}>Stay in control</Text>
         <Text style={ui.muted}>
-          Report and block actions will be shown here when they are connected to the safety tools.
+          You can report a profile from Discover and manage blocked profiles from your Profile page.
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -131,6 +196,16 @@ const styles = StyleSheet.create({
   checkSymbol: { color: palette.muted, fontSize: 17, fontWeight: "800" },
   checkTitle: { color: palette.white, fontSize: 12, fontWeight: "800" },
   status: { alignSelf: "flex-start", color: palette.yellow, fontSize: 9, fontWeight: "900" },
+  verifiedStatus: { color: "#75E5A2" },
+  errorCard: {
+    gap: 7,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(255,158,150,0.28)",
+    borderRadius: 15,
+    backgroundColor: "rgba(255,90,80,0.08)",
+  },
+  errorText: { color: "#FF9E96", fontSize: 12, lineHeight: 18 },
   detail: { color: palette.muted, fontSize: 10, lineHeight: 15 },
   safety: {
     gap: 7,
