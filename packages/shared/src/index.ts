@@ -85,3 +85,65 @@ export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): 
     (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
   );
 }
+
+export type ListingDetails = {
+  id: string;
+  title: string;
+  description: string;
+  city: string;
+  neighborhood: string | null;
+  monthlyRent: number;
+  deposit: number | null;
+  bedrooms: number;
+  furnished: boolean;
+  availableFrom: string;
+  photoUrls: string[];
+  amenities: string[];
+  status?: "ACTIVE" | "RENTED" | "ARCHIVED";
+  owner: { displayName: string };
+};
+
+export type ListingDraft = {
+  title: string;
+  description: string;
+  city: string;
+  neighborhood: string;
+  monthlyRent: string;
+  deposit: string;
+  bedrooms: string;
+  furnished: boolean;
+  availableFrom: string;
+  photos: string;
+  amenities: string;
+};
+
+export function listingDraft(listing?: ListingDetails): ListingDraft {
+  return {
+    title: listing?.title ?? "",
+    description: listing?.description ?? "",
+    city: listing?.city ?? "",
+    neighborhood: listing?.neighborhood ?? "",
+    monthlyRent: listing ? String(listing.monthlyRent) : "",
+    deposit: listing?.deposit == null ? "" : String(listing.deposit),
+    bedrooms: String(listing?.bedrooms ?? 1),
+    furnished: listing?.furnished ?? false,
+    availableFrom: listing?.availableFrom.slice(0, 10) ?? "",
+    photos: listing?.photoUrls?.join("\n") ?? "",
+    amenities: listing?.amenities?.join(", ") ?? "",
+  };
+}
+
+export function listingPayload(draft: ListingDraft) {
+  const { photos, amenities, ...details } = draft;
+  return {
+    ...details,
+    photoUrls: photos
+      .split(/\r?\n/)
+      .map((value) => value.trim())
+      .filter(Boolean),
+    amenities: amenities
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean),
+  };
+}

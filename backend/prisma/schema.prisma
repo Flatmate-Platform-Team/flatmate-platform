@@ -199,6 +199,8 @@ model Listing {
   deposit       Int?
   bedrooms      Int            @default(1)
   furnished     Boolean        @default(false)
+  photoUrls     String[]       @default([])
+  amenities     String[]       @default([])
   availableFrom DateTime
   status        ListingStatus  @default(ACTIVE)
   ownerId       String

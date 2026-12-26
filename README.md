@@ -288,3 +288,18 @@ required.
 
 After building the API with `npm run build:api`, run the automated tests with
 `node --test backend/test/*.test.cjs`.
+
+## Property listing details and management
+
+Apply the additive listing-details migration to your own local database with `npm run db:migrate`,
+then run `npm run db:generate` and restart the API. Existing listings remain available with empty
+photo and amenity lists.
+
+Start the web and mobile apps as described above. On web, open **Explore**, then **List a room** or
+**My listings**. On mobile, open **Explore** for the same actions. Add up to eight HTTPS image
+links, one per line, and comma-separated amenities. Use only photos you have permission to share.
+Open a listing to browse its photos and details or save it. Owners can edit, mark a listing rented,
+archive it, or reactivate it from **My listings**.
+
+Photo links are displayed directly from their hosting service. File uploads and live maps are not
+included in this milestone. Test with a local account and database after applying the migration.

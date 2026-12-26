@@ -1426,6 +1426,51 @@ h1 em {
   border-radius: 50%;
   content: "";
 }
+.home-card-art.has-listing-photo {
+  background-size: cover;
+  background-position: center;
+}
+.home-card-art.has-listing-photo::before,
+.home-card-art.has-listing-photo::after {
+  content: none;
+}
+.listing-detail {
+  max-width: 850px;
+  margin: 24px auto;
+  padding: clamp(18px, 4vw, 36px);
+  border: 1px solid #303036;
+  border-radius: 24px;
+  background: #151515;
+  color: #fff;
+}
+.listing-detail h1 {
+  font-size: clamp(30px, 5vw, 54px);
+  letter-spacing: -0.04em;
+}
+.listing-detail p {
+  color: #a1a1aa;
+  margin-block: 12px;
+}
+.listing-gallery img {
+  width: 100%;
+  height: clamp(220px, 38vw, 420px);
+  object-fit: cover;
+  border-radius: 18px;
+}
+.listing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block: 12px;
+}
+.listing-chip {
+  padding: 7px 12px;
+  border: 1px solid #39394a;
+  border-radius: 20px;
+  color: #d4d4d8;
+  background: #20202a;
+}
 .home-card-art::before {
   width: 220px;
   height: 220px;

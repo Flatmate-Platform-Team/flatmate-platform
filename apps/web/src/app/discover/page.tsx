@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { ProductNav } from "../../components/product-nav";
+import type { ListingDetails } from "@flatmate/shared";
 
 function getApiUrl() {
   return (
@@ -10,7 +11,7 @@ function getApiUrl() {
   );
 }
 
-type Listing = {
+type Listing = ListingDetails & {
   id: string;
   title: string;
   description: string;
@@ -175,6 +176,9 @@ export default function DiscoverPage() {
           <a className="text-link" href="/listings/new">
             Have a room to share? <span>↗</span>
           </a>
+          <a className="text-link" href="/listings/manage">
+            My listings ↗
+          </a>
         </div>
         <div className="listing-view-tabs" role="group" aria-label="Listing filter">
           <button
@@ -217,10 +221,21 @@ export default function DiscoverPage() {
         <div className="listing-grid">
           {visibleListings.map((listing) => (
             <article className="home-card" key={listing.id}>
-              <div className="home-card-art">
-                <span aria-hidden="true">⌂</span>
-                <i aria-hidden="true" />
-                <b aria-hidden="true" />
+              <div
+                className={"home-card-art" + (listing.photoUrls?.[0] ? " has-listing-photo" : "")}
+                style={
+                  listing.photoUrls?.[0]
+                    ? { backgroundImage: "url(" + JSON.stringify(listing.photoUrls[0]) + ")" }
+                    : undefined
+                }
+              >
+                {!listing.photoUrls?.[0] && (
+                  <>
+                    <span aria-hidden="true">⌂</span>
+                    <i aria-hidden="true" />
+                    <b aria-hidden="true" />
+                  </>
+                )}
                 <button
                   type="button"
                   className="save-listing"
@@ -237,7 +252,9 @@ export default function DiscoverPage() {
                   {listing.neighborhood ? `${listing.neighborhood} · ` : ""}
                   {listing.city}
                 </p>
-                <h3>{listing.title}</h3>
+                <h3>
+                  <a href={"/listings/" + encodeURIComponent(listing.id)}>{listing.title}</a>
+                </h3>
                 <p className="home-description">{listing.description}</p>
                 <div className="home-meta">
                   <span>
@@ -259,6 +276,9 @@ export default function DiscoverPage() {
                   </span>
                   <span className="home-owner">Hosted by {listing.owner.displayName}</span>
                 </div>
+                <a className="text-link" href={"/listings/" + encodeURIComponent(listing.id)}>
+                  View details ↗
+                </a>
               </div>
             </article>
           ))}

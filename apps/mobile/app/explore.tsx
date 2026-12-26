@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  ImageBackground,
   Pressable,
   Share,
   StyleSheet,
@@ -8,10 +9,12 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useRouter } from "expo-router";
+import type { ListingDetails } from "@flatmate/shared";
 import { AppFrame, Eyebrow, SectionTitle, palette, ui } from "../components/app-ui";
 import { mobileApiRequest } from "../lib/auth";
 
-type Listing = {
+type Listing = ListingDetails & {
   id: string;
   title: string;
   description: string;
@@ -27,6 +30,7 @@ type Listing = {
 const money = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
 export default function Explore() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [properties, setProperties] = useState<Listing[]>([]);
   const [savedProperties, setSavedProperties] = useState<Listing[]>([]);
@@ -34,7 +38,6 @@ export default function Explore() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
-  const [mapView, setMapView] = useState(false);
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const shown = useMemo(
     () =>
@@ -91,6 +94,22 @@ export default function Explore() {
         <Text style={ui.subheading}>Thoughtful spaces, clear details, and room to settle in.</Text>
       </View>
       <Text style={styles.communityNote}>Community listings · saved to your account</Text>
+      <View style={styles.viewToggle}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/listing-editor")}
+          style={styles.toggleButton}
+        >
+          <Text style={styles.toggleText}>List a room ↗</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/my-listings")}
+          style={styles.toggleButton}
+        >
+          <Text style={styles.toggleText}>My listings ↗</Text>
+        </Pressable>
+      </View>
       <View style={styles.search}>
         <Text style={styles.searchIcon}>⌕</Text>
         <TextInput
@@ -122,35 +141,6 @@ export default function Explore() {
           <Text style={[styles.toggleText, showSavedOnly && styles.toggleSelected]}>Saved</Text>
         </Pressable>
       </View>
-      <View style={styles.viewToggle}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: !mapView }}
-          onPress={() => setMapView(false)}
-          style={[styles.toggleButton, !mapView && styles.toggleActive]}
-        >
-          <Text style={[styles.toggleText, !mapView && styles.toggleSelected]}>☷ List</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: mapView }}
-          onPress={() => setMapView(true)}
-          style={[styles.toggleButton, mapView && styles.toggleActive]}
-        >
-          <Text style={[styles.toggleText, mapView && styles.toggleSelected]}>⌖ Map</Text>
-        </Pressable>
-      </View>
-      {mapView ? (
-        <View style={styles.mapPreview}>
-          <View style={styles.mapGrid} />
-          <Text style={styles.mapPin}>₹18k</Text>
-          <Text style={styles.mapPinTwo}>₹14.5k</Text>
-          <Text style={styles.mapTitle}>Map preview</Text>
-          <Text style={styles.mapHint}>
-            Live maps will appear when a map provider is connected.
-          </Text>
-        </View>
-      ) : null}
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}
@@ -174,11 +164,17 @@ export default function Explore() {
       ) : null}
       {shown.map((home) => (
         <View key={home.id} style={styles.propertyCard}>
-          <View style={styles.photoArea}>
+          <ImageBackground
+            source={home.photoUrls?.[0] ? { uri: home.photoUrls[0] } : undefined}
+            style={styles.photoArea}
+            imageStyle={{ borderRadius: 20 }}
+          >
             <View style={styles.photoShade} />
-            <Text accessibilityElementsHidden style={styles.houseIcon}>
-              ⌂
-            </Text>
+            {!home.photoUrls?.[0] && (
+              <Text accessibilityElementsHidden style={styles.houseIcon}>
+                ⌂
+              </Text>
+            )}
             <View style={styles.badge}>
               <Text style={styles.badgeText}>COMMUNITY LISTING</Text>
             </View>
@@ -214,7 +210,7 @@ export default function Explore() {
               </Pressable>
             </View>
             <Text style={styles.photoTitle}>{home.title}</Text>
-          </View>
+          </ImageBackground>
           <View style={styles.propertyBody}>
             <Text style={styles.location}>
               {home.neighborhood ? `${home.neighborhood.toUpperCase()} · ` : ""}
@@ -244,17 +240,21 @@ export default function Explore() {
             </View>
             <Text style={styles.host}>Hosted by {home.owner.displayName}</Text>
             <Text style={styles.description}>{home.description}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: "/listing", params: { id: home.id } })}
+            >
+              <Text style={styles.cityLink}>View listing details ↗</Text>
+            </Pressable>
           </View>
         </View>
       ))}
-      <Text style={styles.disclaimer}>
-        Listing photos are not available yet. Saved homes sync with your account.
-      </Text>
     </AppFrame>
   );
 }
 
 const styles = StyleSheet.create({
+  cityLink: { color: palette.blueLight, fontWeight: "800", paddingVertical: 10 },
   heading: { gap: 5, marginBottom: 4 },
   communityNote: { color: palette.blueLight, fontSize: 10, fontWeight: "800" },
   error: { color: palette.danger, fontSize: 11, lineHeight: 16 },

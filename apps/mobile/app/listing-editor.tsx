@@ -1,0 +1,161 @@
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import {
+  listingDraft,
+  listingPayload,
+  type ListingDetails,
+  type ListingDraft,
+} from "@flatmate/shared";
+import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
+import { mobileApiRequest } from "../lib/auth";
+
+const fields: {
+  key: Exclude<keyof ListingDraft, "furnished">;
+  label: string;
+  hint?: string;
+  numeric?: boolean;
+  multiline?: boolean;
+}[] = [
+  { key: "title", label: "Listing title" },
+  { key: "description", label: "Description", multiline: true },
+  { key: "city", label: "City" },
+  { key: "neighborhood", label: "Neighborhood (optional)" },
+  { key: "monthlyRent", label: "Monthly rent (₹)", numeric: true },
+  { key: "deposit", label: "Deposit (₹, optional)", numeric: true },
+  { key: "bedrooms", label: "Bedrooms", numeric: true },
+  { key: "availableFrom", label: "Available from", hint: "YYYY-MM-DD" },
+  {
+    key: "photos",
+    label: "Photo links",
+    hint: "One HTTPS image URL per line, up to 8",
+    multiline: true,
+  },
+  { key: "amenities", label: "Amenities", hint: "Wi-Fi, kitchen, laundry" },
+];
+
+export default function ListingEditor() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const router = useRouter();
+  const [draft, setDraft] = useState<ListingDraft>(() => listingDraft());
+  const [loading, setLoading] = useState(Boolean(id));
+  const [loaded, setLoaded] = useState(!id);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    setLoading(true);
+    setLoaded(false);
+    setError("");
+    mobileApiRequest<{ listings: ListingDetails[] }>("/listings/mine")
+      .then(({ listings }) => {
+        const item = listings.find((listing) => listing.id === id);
+        if (!item) throw new Error("Listing not found.");
+        if (active) {
+          setDraft(listingDraft(item));
+          setLoaded(true);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Could not load listing.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, attempt]);
+
+  async function submit() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await mobileApiRequest(id ? "/listings/" + encodeURIComponent(id) : "/listings", {
+        method: id ? "PATCH" : "POST",
+        body: JSON.stringify(listingPayload(draft)),
+      });
+      router.replace("/my-listings");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not save listing.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <AppFrame active="Explore">
+      <Eyebrow>SHARE A SPACE</Eyebrow>
+      <Text style={ui.heading}>{id ? "Edit your listing" : "List a room"}</Text>
+      {loading ? (
+        <ActivityIndicator color={palette.blueLight} />
+      ) : loaded ? (
+        <View style={styles.card}>
+          {fields.map(({ key, label, hint, numeric, multiline }) => (
+            <View key={key} style={styles.field}>
+              <Text style={styles.label}>{label}</Text>
+              <TextInput
+                accessibilityLabel={label}
+                value={draft[key]}
+                placeholder={hint}
+                placeholderTextColor={palette.muted}
+                multiline={multiline}
+                keyboardType={numeric ? "number-pad" : "default"}
+                autoCapitalize={key === "photos" || key === "availableFrom" ? "none" : "sentences"}
+                onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
+                style={styles.input}
+              />
+            </View>
+          ))}
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: draft.furnished }}
+            onPress={() => setDraft((current) => ({ ...current, furnished: !current.furnished }))}
+          >
+            <Text style={styles.label}>{draft.furnished ? "☑" : "☐"} Furnished</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => void submit()}
+            style={styles.button}
+          >
+            <Text style={styles.buttonText}>
+              {busy ? "Saving…" : id ? "Save changes" : "Publish listing"}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {error ? (
+        <View>
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+          {id && (
+            <Pressable accessibilityRole="button" onPress={() => setAttempt((n) => n + 1)}>
+              <Text style={styles.label}>Reload</Text>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
+    </AppFrame>
+  );
+}
+const styles = StyleSheet.create({
+  card: { gap: 14, padding: 16, backgroundColor: palette.card, borderRadius: 20 },
+  field: { gap: 6 },
+  label: { color: palette.white, fontWeight: "700", fontSize: 14 },
+  input: {
+    padding: 12,
+    color: palette.white,
+    backgroundColor: "#080808",
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: 12,
+  },
+  button: { padding: 15, borderRadius: 14, alignItems: "center", backgroundColor: palette.blue },
+  buttonText: { color: palette.white, fontWeight: "800" },
+  error: { color: palette.danger },
+});
