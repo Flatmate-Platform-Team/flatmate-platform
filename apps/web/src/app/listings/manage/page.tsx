@@ -76,6 +76,8 @@ export default function ManageListings() {
                 </p>
                 <h3>{item.title}</h3>
                 <p>₹{item.monthlyRent.toLocaleString("en-IN")} / month</p>
+                <p>Review: {item.reviewStatus ?? "Unknown"}</p>
+                {item.reviewNote && <p>{item.reviewNote}</p>}
                 <div className="listing-actions">
                   <a
                     className="text-link"
@@ -83,11 +85,12 @@ export default function ManageListings() {
                   >
                     Edit ↗
                   </a>
-                  {item.status === "ACTIVE" && (
-                    <a className="text-link" href={"/listings/" + encodeURIComponent(item.id)}>
-                      View ↗
-                    </a>
-                  )}
+                  {item.status === "ACTIVE" &&
+                    (item.reviewStatus === "APPROVED" || item.reviewStatus === "LEGACY") && (
+                      <a className="text-link" href={"/listings/" + encodeURIComponent(item.id)}>
+                        View ↗
+                      </a>
+                    )}
                   <button
                     className="btn"
                     disabled={busy === item.id}

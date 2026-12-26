@@ -100,6 +100,7 @@ export default function AdminProfilesPage() {
           <a href="/admin/profiles">Member profiles</a>
           <a href="/admin/reports">Moment reports</a>
           <a href="/admin/member-reports">Profile reports</a>
+          <a href="/admin/listing-reviews">Listing reviews</a>
         </nav>
         <span className="admin-label">Admin</span>
       </header>

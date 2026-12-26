@@ -8,7 +8,8 @@ import {
   type ListingDetails,
   type ListingDraft,
 } from "@flatmate/shared";
-import { listingRequest } from "../lib/listings";
+import { listingApiBase, listingRequest, uploadListingPhoto } from "../lib/listings";
+import { listingPhotoUrl } from "@flatmate/shared";
 import { ProductNav } from "./product-nav";
 
 export function ListingForm({ id }: { id?: string }) {
@@ -18,6 +19,7 @@ export function ListingForm({ id }: { id?: string }) {
   const [loaded, setLoaded] = useState(!id);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -48,6 +50,34 @@ export function ListingForm({ id }: { id?: string }) {
 
   function field<K extends keyof ListingDraft>(key: K, value: ListingDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  const photos = draft.photos
+    .split(/\r?\n/)
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  async function upload(files: FileList | null) {
+    if (!files?.length) return;
+    if (files.length + photos.length > 8) {
+      setError("Add up to eight photos.");
+      return;
+    }
+    setUploading(true);
+    setError("");
+    try {
+      for (const file of Array.from(files)) {
+        const url = await uploadListingPhoto(file);
+        setDraft((current) => ({
+          ...current,
+          photos: [current.photos.trim(), url].filter(Boolean).join("\n"),
+        }));
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not upload photo.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -174,7 +204,37 @@ export function ListingForm({ id }: { id?: string }) {
               Furnished
             </label>
             <label>
-              Photo links
+              Upload photos
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                disabled={uploading || photos.length >= 8}
+                onChange={(event) => {
+                  void upload(event.target.files);
+                  event.target.value = "";
+                }}
+              />
+            </label>
+            {uploading && <p role="status">Uploading photos…</p>}
+            <div className="listing-photo-previews">
+              {photos.map((url) => (
+                <div key={url}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={listingPhotoUrl(url, listingApiBase())} alt="Listing photo preview" />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      field("photos", photos.filter((item) => item !== url).join("\n"))
+                    }
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+            <label>
+              Photo links (optional)
               <textarea
                 rows={3}
                 placeholder="One HTTPS image URL per line, up to 8"
@@ -190,7 +250,7 @@ export function ListingForm({ id }: { id?: string }) {
                 onChange={(e) => field("amenities", e.target.value)}
               />
             </label>
-            <button className="btn auth-submit" disabled={busy}>
+            <button className="btn auth-submit" disabled={busy || uploading}>
               {busy ? "Saving…" : id ? "Save changes" : "Publish listing"} →
             </button>
           </form>

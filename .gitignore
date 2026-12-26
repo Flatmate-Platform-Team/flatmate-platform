@@ -19,3 +19,4 @@ build/
 *.key
 *.tsbuildinfo
 *.log
+**/storage/listings/

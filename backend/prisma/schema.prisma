@@ -189,29 +189,40 @@ enum ListingStatus {
   ARCHIVED
 }
 
+enum ListingReviewStatus {
+  LEGACY
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Listing {
-  id            String         @id @default(cuid())
+  id            String              @id @default(cuid())
   title         String
   description   String
   city          String
   neighborhood  String?
   monthlyRent   Int
   deposit       Int?
-  bedrooms      Int            @default(1)
-  furnished     Boolean        @default(false)
-  photoUrls     String[]       @default([])
-  amenities     String[]       @default([])
+  bedrooms      Int                 @default(1)
+  furnished     Boolean             @default(false)
+  photoUrls     String[]            @default([])
+  amenities     String[]            @default([])
   availableFrom DateTime
-  status        ListingStatus  @default(ACTIVE)
+  status        ListingStatus       @default(ACTIVE)
+  reviewStatus  ListingReviewStatus @default(PENDING)
+  reviewNote    String?             @db.VarChar(500)
+  reviewedAt    DateTime?
   ownerId       String
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  owner         User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   savedBy       SavedListing[]
 
   @@index([status, city])
   @@index([monthlyRent])
   @@index([ownerId])
+  @@index([reviewStatus, createdAt])
 }
 
 model SavedListing {

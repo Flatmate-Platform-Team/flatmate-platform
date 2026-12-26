@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ListingDetails } from "@flatmate/shared";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
 import { mobileApiRequest } from "../lib/auth";
+import { mobileListingPhotoUrl } from "../lib/listing-photos";
 
 export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -75,7 +76,7 @@ export default function ListingScreen() {
           {item.photoUrls?.length ? (
             <>
               <Image
-                source={{ uri: item.photoUrls[photo] }}
+                source={{ uri: mobileListingPhotoUrl(item.photoUrls[photo]) }}
                 style={styles.image}
                 accessibilityLabel={item.title + " photo " + (photo + 1)}
               />
@@ -103,6 +104,7 @@ export default function ListingScreen() {
             <Text style={ui.muted}>No photos added.</Text>
           )}
           <Text style={ui.heading}>{item.title}</Text>
+          {item.reviewStatus === "APPROVED" && <Text style={styles.link}>Listing reviewed</Text>}
           <Text style={ui.muted}>{[item.neighborhood, item.city].filter(Boolean).join(" · ")}</Text>
           <Text style={styles.rent}>₹{item.monthlyRent.toLocaleString("en-IN")} / month</Text>
           <Text style={ui.muted}>

@@ -36,6 +36,7 @@ export class ListingsController {
     furnished: true,
     photoUrls: true,
     amenities: true,
+    reviewStatus: true,
     availableFrom: true,
     createdAt: true,
     owner: { select: { displayName: true } },
@@ -45,7 +46,10 @@ export class ListingsController {
   async browse(@Query() query: Record<string, string | string[] | undefined>) {
     const cityValue = query.city;
     const city = typeof cityValue === "string" ? cityValue.trim().slice(0, 80) : "";
-    const where: Prisma.ListingWhereInput = { status: "ACTIVE" };
+    const where: Prisma.ListingWhereInput = {
+      status: "ACTIVE",
+      reviewStatus: { in: ["APPROVED", "LEGACY"] },
+    };
     if (city) where.city = { contains: city, mode: "insensitive" };
     const rentFilter: { gte?: number; lte?: number } = {};
 
@@ -77,7 +81,10 @@ export class ListingsController {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
     const db = this.prisma as any;
     const saves = await db.savedListing.findMany({
-      where: { userId: user.id, listing: { status: "ACTIVE" } },
+      where: {
+        userId: user.id,
+        listing: { status: "ACTIVE", reviewStatus: { in: ["APPROVED", "LEGACY"] } },
+      },
       orderBy: { createdAt: "desc" },
       select: { createdAt: true, listing: { select: this.listingSummary } },
     });
@@ -90,7 +97,7 @@ export class ListingsController {
     const listings = await this.prisma.listing.findMany({
       where: { ownerId: user.id },
       orderBy: { createdAt: "desc" },
-      select: { ...this.listingSummary, status: true },
+      select: { ...this.listingSummary, status: true, reviewNote: true, reviewedAt: true },
     });
     return { listings };
   }
@@ -98,7 +105,7 @@ export class ListingsController {
   @Get(":id")
   async detail(@Param("id") id: string) {
     const listing = await this.prisma.listing.findFirst({
-      where: { id, status: "ACTIVE" },
+      where: { id, status: "ACTIVE", reviewStatus: { in: ["APPROVED", "LEGACY"] } },
       select: this.listingSummary,
     });
     if (!listing) throw new NotFoundException("This listing is no longer available.");
@@ -129,9 +136,12 @@ export class ListingsController {
       where: { id },
       data: {
         ...details,
+        ...(body.title !== undefined
+          ? { reviewStatus: "PENDING" as const, reviewNote: null, reviewedAt: null }
+          : {}),
         ...(body.status ? { status: body.status as "ACTIVE" | "RENTED" | "ARCHIVED" } : {}),
       },
-      select: { ...this.listingSummary, status: true },
+      select: { ...this.listingSummary, status: true, reviewNote: true, reviewedAt: true },
     });
     return { listing };
   }
@@ -140,7 +150,7 @@ export class ListingsController {
   async save(@Req() req: Request, @Param("id") listingId: string) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
     const listing = await this.prisma.listing.findFirst({
-      where: { id: listingId, status: "ACTIVE" },
+      where: { id: listingId, status: "ACTIVE", reviewStatus: { in: ["APPROVED", "LEGACY"] } },
       select: { id: true },
     });
     if (!listing) throw new BadRequestException("This listing is no longer available.");

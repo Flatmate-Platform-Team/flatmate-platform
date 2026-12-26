@@ -100,8 +100,16 @@ export type ListingDetails = {
   photoUrls: string[];
   amenities: string[];
   status?: "ACTIVE" | "RENTED" | "ARCHIVED";
+  reviewStatus?: "LEGACY" | "PENDING" | "APPROVED" | "REJECTED";
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
+  updatedAt?: string;
   owner: { displayName: string };
 };
+
+export function listingPhotoUrl(url: string, apiBase: string) {
+  return url.startsWith("/listing-media/") ? apiBase.replace(/\/+$/, "") + url : url;
+}
 
 export type ListingDraft = {
   title: string;

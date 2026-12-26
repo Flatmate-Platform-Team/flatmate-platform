@@ -301,5 +301,19 @@ links, one per line, and comma-separated amenities. Use only photos you have per
 Open a listing to browse its photos and details or save it. Owners can edit, mark a listing rented,
 archive it, or reactivate it from **My listings**.
 
-Photo links are displayed directly from their hosting service. File uploads and live maps are not
-included in this milestone. Test with a local account and database after applying the migration.
+Photo links are displayed directly from their hosting service. Live maps are not included. Test with
+a local account and database after applying the migration.
+
+### Listing photo uploads and review
+
+Apply the next migration with `npm run db:migrate`, run `npm run db:generate`, and restart the API.
+Web and mobile listing editors can upload JPEG, PNG, or WebP photos up to 6 MB each. Photos are
+stored locally under the API working directory in `storage/listings`. Set `LISTING_MEDIA_DIR` to a
+persistent directory if running the API elsewhere. Back up this directory alongside the database.
+Uploaded photos remain on disk if a draft is abandoned.
+
+New and edited listings enter the review queue. An administrator can open **Listing reviews** in the
+admin dashboard, inspect photos and details, and approve or reject with a reason. Owners see the
+result in **My listings**. Existing listings remain visible as previously published until reviewed.
+Approval records a listing review and does not verify ownership of the property. Test with an
+existing member and administrator account after migrating.

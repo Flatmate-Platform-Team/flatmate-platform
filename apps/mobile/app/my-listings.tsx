@@ -77,6 +77,8 @@ export default function MyListings() {
             {item.status} · {item.city}
           </Text>
           <Text style={styles.title}>{item.title}</Text>
+          <Text style={ui.muted}>Review: {item.reviewStatus ?? "Unknown"}</Text>
+          {item.reviewNote && <Text style={ui.muted}>{item.reviewNote}</Text>}
           <Text style={ui.muted}>₹{item.monthlyRent.toLocaleString("en-IN")} / month</Text>
           <View style={styles.actions}>
             <Pressable
@@ -85,14 +87,15 @@ export default function MyListings() {
             >
               <Text style={styles.link}>Edit</Text>
             </Pressable>
-            {item.status === "ACTIVE" && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push({ pathname: "/listing", params: { id: item.id } })}
-              >
-                <Text style={styles.link}>View</Text>
-              </Pressable>
-            )}
+            {item.status === "ACTIVE" &&
+              (item.reviewStatus === "APPROVED" || item.reviewStatus === "LEGACY") && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: "/listing", params: { id: item.id } })}
+                >
+                  <Text style={styles.link}>View</Text>
+                </Pressable>
+              )}
             <Pressable
               accessibilityRole="button"
               disabled={busy === item.id}

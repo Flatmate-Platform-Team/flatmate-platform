@@ -114,6 +114,7 @@ export default function AdminReportsPage() {
             Moment reports
           </a>
           <a href="/admin/member-reports">Profile reports</a>
+          <a href="/admin/listing-reviews">Listing reviews</a>
         </nav>
         <span className="admin-label">Admin</span>
       </header>

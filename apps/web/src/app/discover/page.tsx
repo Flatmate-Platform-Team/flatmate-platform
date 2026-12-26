@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { ProductNav } from "../../components/product-nav";
-import type { ListingDetails } from "@flatmate/shared";
+import { listingPhotoUrl, type ListingDetails } from "@flatmate/shared";
+import { listingApiBase } from "../../lib/listings";
 
 function getApiUrl() {
   return (
@@ -225,7 +226,12 @@ export default function DiscoverPage() {
                 className={"home-card-art" + (listing.photoUrls?.[0] ? " has-listing-photo" : "")}
                 style={
                   listing.photoUrls?.[0]
-                    ? { backgroundImage: "url(" + JSON.stringify(listing.photoUrls[0]) + ")" }
+                    ? {
+                        backgroundImage:
+                          "url(" +
+                          JSON.stringify(listingPhotoUrl(listing.photoUrls[0], listingApiBase())) +
+                          ")",
+                      }
                     : undefined
                 }
               >

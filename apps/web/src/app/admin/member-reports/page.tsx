@@ -104,6 +104,7 @@ export default function AdminMemberReportsPage() {
         <nav className="links" aria-label="Admin navigation">
           <a href="/admin/profiles">Member profiles</a>
           <a href="/admin/reports">Moment reports</a>
+          <a href="/admin/listing-reviews">Listing reviews</a>
           <a href="/admin/member-reports" aria-current="page">
             Profile reports
           </a>

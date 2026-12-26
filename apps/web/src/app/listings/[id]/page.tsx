@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ListingDetails } from "@flatmate/shared";
+import { listingPhotoUrl, type ListingDetails } from "@flatmate/shared";
 import { ProductNav } from "../../../components/product-nav";
-import { listingRequest } from "../../../lib/listings";
+import { listingApiBase, listingRequest } from "../../../lib/listings";
 
 export default function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
   const [id, setId] = useState("");
@@ -70,7 +70,10 @@ export default function ListingDetail({ params }: { params: Promise<{ id: string
             {item.photoUrls?.length ? (
               <div className="listing-gallery">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.photoUrls[photo]} alt={item.title + " photo " + (photo + 1)} />
+                <img
+                  src={listingPhotoUrl(item.photoUrls[photo], listingApiBase())}
+                  alt={item.title + " photo " + (photo + 1)}
+                />
                 <div className="listing-actions">
                   <button
                     className="btn"
@@ -101,6 +104,7 @@ export default function ListingDetail({ params }: { params: Promise<{ id: string
               {item.city}
             </p>
             <h1>{item.title}</h1>
+            {item.reviewStatus === "APPROVED" && <p className="listing-chip">Listing reviewed</p>}
             <h2>₹{item.monthlyRent.toLocaleString("en-IN")} / month</h2>
             <p>
               {item.deposit != null

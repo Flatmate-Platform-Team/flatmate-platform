@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import type { ListingDetails } from "@flatmate/shared";
+import { mobileListingPhotoUrl } from "../lib/listing-photos";
 import { AppFrame, Eyebrow, SectionTitle, palette, ui } from "../components/app-ui";
 import { mobileApiRequest } from "../lib/auth";
 
@@ -165,7 +166,9 @@ export default function Explore() {
       {shown.map((home) => (
         <View key={home.id} style={styles.propertyCard}>
           <ImageBackground
-            source={home.photoUrls?.[0] ? { uri: home.photoUrls[0] } : undefined}
+            source={
+              home.photoUrls?.[0] ? { uri: mobileListingPhotoUrl(home.photoUrls[0]) } : undefined
+            }
             style={styles.photoArea}
             imageStyle={{ borderRadius: 20 }}
           >

@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   ForbiddenException,
@@ -26,6 +27,50 @@ export class AdminController {
   private async requireAdmin(req: Request) {
     const currentUser = await this.auth.getUserFromCookie(req.headers.cookie);
     if (currentUser.role !== "ADMIN") throw new ForbiddenException("Admin access is required.");
+  }
+
+  @Get("listing-reviews")
+  async listingReviews(@Req() req: Request, @Query("status") status?: string) {
+    await this.requireAdmin(req);
+    if (status && !["LEGACY", "PENDING", "APPROVED", "REJECTED"].includes(status))
+      throw new NotFoundException("Choose a valid review status.");
+    const listings = await this.prisma.listing.findMany({
+      ...(status
+        ? { where: { reviewStatus: status as "LEGACY" | "PENDING" | "APPROVED" | "REJECTED" } }
+        : {}),
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      include: { owner: { select: { displayName: true } } },
+    });
+    return { listings };
+  }
+
+  @Patch("listing-reviews/:id")
+  async reviewListing(
+    @Req() req: Request,
+    @Param("id") id: string,
+    @Body() body: { status?: unknown; note?: unknown; updatedAt?: unknown },
+  ) {
+    await this.requireAdmin(req);
+    if (body.status !== "APPROVED" && body.status !== "REJECTED")
+      throw new NotFoundException("Choose Approve or Reject.");
+    const note = typeof body.note === "string" ? body.note.trim() : "";
+    if (note.length > 500 || (body.status === "REJECTED" && !note))
+      throw new NotFoundException("Add a reason of up to 500 characters when rejecting.");
+    const version = typeof body.updatedAt === "string" ? new Date(body.updatedAt) : new Date("");
+    if (Number.isNaN(version.getTime()))
+      throw new NotFoundException("Reload the listing before reviewing.");
+    const result = await this.prisma.listing.updateMany({
+      where: { id, updatedAt: version },
+      data: { reviewStatus: body.status, reviewNote: note || null, reviewedAt: new Date() },
+    });
+    if (!result.count)
+      throw new ConflictException("This listing changed. Reload it before reviewing.");
+    const updated = await this.prisma.listing.findUnique({
+      where: { id },
+      select: { id: true, reviewStatus: true, reviewNote: true, reviewedAt: true, updatedAt: true },
+    });
+    return { listing: updated };
   }
 
   @Get("profiles")

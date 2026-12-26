@@ -1471,6 +1471,21 @@ h1 em {
   color: #d4d4d8;
   background: #20202a;
 }
+.listing-photo-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.listing-photo-previews > div {
+  display: grid;
+  gap: 6px;
+}
+.listing-photo-previews img {
+  width: 110px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 10px;
+}
 .home-card-art::before {
   width: 220px;
   height: 220px;

@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   listingDraft,
@@ -8,7 +17,8 @@ import {
   type ListingDraft,
 } from "@flatmate/shared";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
-import { mobileApiRequest } from "../lib/auth";
+import { mobileApiRequest, mobileApiUpload } from "../lib/auth";
+import { mobileListingPhotoUrl } from "../lib/listing-photos";
 
 const fields: {
   key: Exclude<keyof ListingDraft, "furnished">;
@@ -41,6 +51,7 @@ export default function ListingEditor() {
   const [loading, setLoading] = useState(Boolean(id));
   const [loaded, setLoaded] = useState(!id);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -68,6 +79,47 @@ export default function ListingEditor() {
       active = false;
     };
   }, [id, attempt]);
+
+  const photos = draft.photos
+    .split(/\r?\n/)
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  async function upload() {
+    if (photos.length >= 8 || uploading) return;
+    setError("");
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setError("Allow photo library access to choose a listing photo.");
+        return;
+      }
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        quality: 0.85,
+        preferredAssetRepresentationMode:
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      });
+      if (picked.canceled || !picked.assets[0]) return;
+      const asset = picked.assets[0];
+      const form = new FormData();
+      form.append("photo", {
+        uri: asset.uri,
+        name: asset.fileName ?? "photo.jpg",
+        type: asset.mimeType ?? "image/jpeg",
+      } as unknown as Blob);
+      setUploading(true);
+      const result = await mobileApiUpload<{ url: string }>("/listing-media", form);
+      setDraft((current) => ({
+        ...current,
+        photos: [current.photos.trim(), result.url].filter(Boolean).join("\n"),
+      }));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not upload photo.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function submit() {
     if (busy) return;
@@ -110,6 +162,37 @@ export default function ListingEditor() {
             </View>
           ))}
           <Pressable
+            accessibilityRole="button"
+            disabled={uploading || photos.length >= 8}
+            onPress={() => void upload()}
+            style={styles.button}
+          >
+            <Text style={styles.buttonText}>
+              {uploading ? "Uploading…" : "Choose photo from gallery"}
+            </Text>
+          </Pressable>
+          <View style={styles.previews}>
+            {photos.map((url) => (
+              <View key={url}>
+                <Image source={{ uri: mobileListingPhotoUrl(url) }} style={styles.preview} />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    setDraft((current) => ({
+                      ...current,
+                      photos: current.photos
+                        .split(/\r?\n/)
+                        .filter((value) => value.trim() !== url)
+                        .join("\n"),
+                    }))
+                  }
+                >
+                  <Text style={styles.label}>Remove</Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+          <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: draft.furnished }}
             onPress={() => setDraft((current) => ({ ...current, furnished: !current.furnished }))}
@@ -118,7 +201,7 @@ export default function ListingEditor() {
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            disabled={busy}
+            disabled={busy || uploading}
             onPress={() => void submit()}
             style={styles.button}
           >
@@ -146,6 +229,8 @@ export default function ListingEditor() {
 const styles = StyleSheet.create({
   card: { gap: 14, padding: 16, backgroundColor: palette.card, borderRadius: 20 },
   field: { gap: 6 },
+  previews: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  preview: { width: 90, height: 75, borderRadius: 10 },
   label: { color: palette.white, fontWeight: "700", fontSize: 14 },
   input: {
     padding: 12,

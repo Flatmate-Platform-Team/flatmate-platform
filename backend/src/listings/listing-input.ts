@@ -46,6 +46,12 @@ export function listingInput(body: Record<string, unknown>) {
   if (Number.isNaN(availableFrom.getTime()))
     throw new BadRequestException("Choose a valid available date.");
   for (const url of photoUrls) {
+    if (
+      /^\/listing-media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/i.test(
+        url,
+      )
+    )
+      continue;
     try {
       const parsed = new URL(url);
       if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error();

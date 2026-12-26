@@ -7,6 +7,7 @@ import { AuthRateLimitService } from "./auth/auth-rate-limit.service";
 import { OAuthService } from "./auth/oauth.service";
 import { ProfilesController } from "./profiles/profiles.controller";
 import { ListingsController } from "./listings/listings.controller";
+import { ListingMediaController } from "./listings/listing-media.controller";
 import { DiscoveryController, MatchesController } from "./discovery/discovery.controller";
 import { AdminController } from "./admin/admin.controller";
 import { ScheduleModule } from "@nestjs/schedule";
@@ -32,6 +33,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
     AuthController,
     ProfilesController,
     ListingsController,
+    ListingMediaController,
     DiscoveryController,
     MatchesController,
     AdminController,
