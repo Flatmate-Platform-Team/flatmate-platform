@@ -13,6 +13,7 @@ import {
 import { useRouter } from "expo-router";
 import { AppFrame, palette } from "../components/app-ui";
 import { getSignedInUser, MobileApiError, mobileApiRequest, signOut } from "../lib/auth";
+import { useActivePolling } from "../lib/use-active-polling";
 
 type Flatmate = {
   id: string;
@@ -28,7 +29,7 @@ type Flatmate = {
 };
 
 type FlatmatesResponse = { people: Flatmate[] };
-type LikeResponse = { matched: boolean };
+type LikeResponse = { matched: boolean; matchId?: string };
 type PassResponse = { passed: boolean };
 
 function budgetLabel(person: Flatmate) {
@@ -53,7 +54,21 @@ export default function Discover() {
   const [reportReason, setReportReason] = useState("");
   const [reporting, setReporting] = useState(false);
   const translateX = useRef(new Animated.Value(0)).current;
+  const knownMatches = useRef<Set<string> | null>(null);
   const person = people[0] ?? null;
+
+  const checkMatches = useCallback(async () => {
+    try {
+      const result = await mobileApiRequest<{ matches: { id: string }[] }>("/matches");
+      const previous = knownMatches.current;
+      const newest = previous && result.matches.find((item) => !previous.has(item.id));
+      knownMatches.current = new Set(result.matches.map((item) => item.id));
+      if (newest) router.push({ pathname: "/match", params: { matchId: newest.id } });
+    } catch {
+      // Discovery remains available if the background refresh fails.
+    }
+  }, [router]);
+  useActivePolling(checkMatches, 20000);
 
   const loadPeople = useCallback(async () => {
     setLoading(true);
@@ -105,11 +120,9 @@ export default function Discover() {
         `/flatmates/${encodeURIComponent(person.id)}/like`,
         { method: "POST" },
       );
-      if (result.matched)
-        setMatchNotice(
-          `It’s a mutual like with ${person.displayName}! You can find your match on the website.`,
-        );
       finishCard();
+      if (result.matched && result.matchId)
+        router.push({ pathname: "/match", params: { matchId: result.matchId } });
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : "Could not like this profile. Please try again.",
@@ -117,7 +130,7 @@ export default function Discover() {
     } finally {
       setWorking(false);
     }
-  }, [finishCard, person, working]);
+  }, [finishCard, person, router, working]);
 
   const passCurrent = useCallback(async () => {
     if (!person || working) return;

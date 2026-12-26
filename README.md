@@ -265,3 +265,26 @@ Moments that the viewer is permitted to see.
 
 The database migration and media storage are local setup steps: no database was migrated and no
 storage credentials or provider account are included in this repository.
+
+## Matches and messaging
+
+Apply the additive message read-state migration to your own local database before starting the API.
+From the repository root, with your existing private local database configuration in place, run
+
+```powershell
+npm run db:migrate
+npm run db:generate
+npm run dev:api
+```
+
+In a second terminal run `npm run dev:web`. For mobile, run `npm run dev:mobile` with
+`EXPO_PUBLIC_API_URL` set to the API address reachable by your device, as described above. Use two
+existing local test accounts. Like each other in discovery, then choose **Send Message** on the
+match screen. Open **Messages** on the other account and send a reply. The open conversation
+refreshes about every eight seconds and the inbox about every fifteen seconds. Open a conversation
+to clear its unread count, and use **Load older messages** when available. If a send fails, retry
+the draft. Restart the app and reopen the conversation to check history. No database reset is
+required.
+
+After building the API with `npm run build:api`, run the automated tests with
+`node --test backend/test/*.test.cjs`.

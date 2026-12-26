@@ -1,278 +1,418 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import {
+  mergeMessages,
+  type ChatMessage,
+  type Conversation,
+  type MessagePage,
+} from "@flatmate/shared";
 import { ProductNav } from "../../components/product-nav";
+import { MessageAvatar } from "../../components/message-avatar";
 
-function getApiUrl() {
+function apiUrl() {
   return (
     process.env.NEXT_PUBLIC_API_URL ??
-    `${window.location.protocol}//${window.location.hostname}:4000`
+    window.location.protocol + "//" + window.location.hostname + ":4000"
   );
 }
 
-type Person = { id: string; displayName: string; city: string | null; avatarUrl: string | null };
-type Conversation = {
-  matchId: string;
-  person: Person;
-  lastMessage: { body: string; createdAt: string } | null;
-};
-type Message = {
-  id: string;
-  matchId: string;
-  senderId: string;
-  senderName: string;
-  body: string;
-  createdAt: string;
-  isMine: boolean;
-};
+function timestamp(value: string) {
+  const date = new Date(value);
+  return date.toLocaleDateString() === new Date().toLocaleDateString()
+    ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : date.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
+function messageReference() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+}
 
 export default function MessagesPage() {
   const router = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [selected, setSelected] = useState<Conversation | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
+  const [chatLoading, setChatLoading] = useState(false);
+  const [olderLoading, setOlderLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [chatError, setChatError] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const pending = useRef<{ body: string; id: string } | null>(null);
+  const selectedRef = useRef("");
+  const history = useRef<HTMLDivElement>(null);
+  const nearBottom = useRef(true);
+  const selected = conversations.find((item) => item.matchId === selectedId);
 
-  const refreshInbox = useCallback(async () => {
-    const response = await fetch(`${getApiUrl()}/messages`, { credentials: "include" });
-    const result = await response.json().catch(() => null);
-    if (response.status === 401) {
-      router.replace("/login");
-      return [];
-    }
-    if (!response.ok) throw new Error(result?.message ?? "Could not load your conversations.");
-    const items = result.conversations as Conversation[];
-    setConversations(items);
-    return items;
-  }, [router]);
-
-  const refreshHistory = useCallback(
-    async (matchId: string) => {
-      const response = await fetch(`${getApiUrl()}/messages/${encodeURIComponent(matchId)}`, {
-        credentials: "include",
-      });
+  const request = useCallback(
+    async <T,>(path: string, init?: RequestInit): Promise<T> => {
+      const response = await fetch(apiUrl() + path, { ...init, credentials: "include" });
       const result = await response.json().catch(() => null);
       if (response.status === 401) {
         router.replace("/login");
-        return;
+        throw new Error("Please sign in again.");
       }
-      if (!response.ok) throw new Error(result?.message ?? "Could not load this conversation.");
-      setMessages(result.messages as Message[]);
+      if (!response.ok) throw new Error(result?.message ?? "Could not connect to messages.");
+      return result as T;
     },
     [router],
   );
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    refreshInbox()
-      .then((items) => {
-        const matchId = new URLSearchParams(window.location.search).get("matchId");
-        const requested = items.find((item) => item.matchId === matchId);
-        if (active && requested) setSelected(requested);
-      })
-      .catch((reason: unknown) => {
-        if (active)
-          setError(reason instanceof Error ? reason.message : "Could not load your conversations.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
+    const readLocation = () => {
+      const id = new URLSearchParams(window.location.search).get("matchId") ?? "";
+      selectedRef.current = id;
+      setSelectedId(id);
     };
-  }, [refreshInbox]);
+    readLocation();
+    window.addEventListener("popstate", readLocation);
+    return () => window.removeEventListener("popstate", readLocation);
+  }, []);
 
   useEffect(() => {
-    if (!selected) return;
     let active = true;
-    const refresh = () =>
-      refreshHistory(selected.matchId).catch((reason: unknown) => {
+    let busy = false;
+    setLoading(true);
+    async function refresh() {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const result = await request<{ conversations: Conversation[] }>("/messages");
+        if (active) {
+          setConversations(result.conversations);
+          setError("");
+        }
+      } catch (reason) {
         if (active)
-          setError(
-            reason instanceof Error ? reason.message : "Could not refresh this conversation.",
-          );
-      });
+          setError(reason instanceof Error ? reason.message : "Could not load conversations.");
+      } finally {
+        busy = false;
+        if (active) setLoading(false);
+      }
+    }
     void refresh();
-    const timer = window.setInterval(() => {
-      void refresh();
-    }, 5000);
+    const timer = window.setInterval(() => void refresh(), 15000);
+    const visible = () => {
+      if (!document.hidden) void refresh();
+    };
+    document.addEventListener("visibilitychange", visible);
     return () => {
       active = false;
-      window.clearInterval(timer);
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", visible);
     };
-  }, [refreshHistory, selected]);
+  }, [request, attempt]);
 
-  function chooseConversation(conversation: Conversation | null) {
-    setSelected(conversation);
+  useEffect(() => {
     setMessages([]);
-    setError("");
-    const url = conversation
-      ? `/messages?matchId=${encodeURIComponent(conversation.matchId)}`
-      : "/messages";
-    window.history.replaceState(null, "", url);
+    setCursor(null);
+    setDraft("");
+    setFailed(false);
+    setChatError("");
+    pending.current = null;
+    nearBottom.current = true;
+    if (!selectedId) return;
+    let active = true;
+    let busy = false;
+    let first = true;
+    setChatLoading(true);
+    async function refresh() {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const result = await request<MessagePage>("/messages/" + encodeURIComponent(selectedId));
+        if (!active) return;
+        setMessages((current) => mergeMessages(current, result.messages));
+        if (first) {
+          setCursor(result.nextCursor);
+          first = false;
+        }
+        setChatError("");
+      } catch (reason) {
+        if (active)
+          setChatError(
+            reason instanceof Error ? reason.message : "Could not load this conversation.",
+          );
+      } finally {
+        busy = false;
+        if (active) setChatLoading(false);
+      }
+    }
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 8000);
+    const visible = () => {
+      if (!document.hidden) void refresh();
+    };
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [selectedId, request, attempt]);
+
+  useEffect(() => {
+    if (nearBottom.current && history.current)
+      history.current.scrollTop = history.current.scrollHeight;
+  }, [messages]);
+
+  function choose(id: string) {
+    selectedRef.current = id;
+    setSelectedId(id);
+    window.history.pushState(
+      null,
+      "",
+      id ? "/messages?matchId=" + encodeURIComponent(id) : "/messages",
+    );
+  }
+
+  async function older() {
+    if (!cursor || !selectedId || olderLoading) return;
+    const requestedId = selectedId;
+    setOlderLoading(true);
+    const previousHeight = history.current?.scrollHeight ?? 0;
+    const previousTop = history.current?.scrollTop ?? 0;
+    try {
+      const result = await request<MessagePage>(
+        "/messages/" + encodeURIComponent(selectedId) + "?before=" + encodeURIComponent(cursor),
+      );
+      if (selectedRef.current !== requestedId) return;
+      nearBottom.current = false;
+      setMessages((current) => mergeMessages(current, result.messages));
+      setCursor(result.nextCursor);
+      requestAnimationFrame(() => {
+        if (history.current)
+          history.current.scrollTop = previousTop + history.current.scrollHeight - previousHeight;
+      });
+    } catch (reason) {
+      if (selectedRef.current === requestedId)
+        setChatError(reason instanceof Error ? reason.message : "Could not load older messages.");
+    } finally {
+      setOlderLoading(false);
+    }
   }
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || !draft.trim() || sending) return;
     const body = draft.trim();
+    if (!selectedId || !body || sending) return;
+    const requestedId = selectedId;
+    if (pending.current?.body !== body) pending.current = { body, id: messageReference() };
+    const clientId = pending.current.id;
     setSending(true);
-    setError("");
+    setFailed(false);
+    setChatError("");
     try {
-      const response = await fetch(
-        `${getApiUrl()}/messages/${encodeURIComponent(selected.matchId)}`,
+      const result = await request<{ message: ChatMessage }>(
+        "/messages/" + encodeURIComponent(selectedId),
         {
           method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ body }),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body, clientId }),
         },
       );
-      const result = await response.json().catch(() => null);
-      if (response.status === 401) {
-        router.replace("/login");
-        return;
-      }
-      if (!response.ok) throw new Error(result?.message ?? "Could not send your message.");
-      setMessages((current) => [...current, result.message as Message]);
+      if (selectedRef.current !== requestedId) return;
+      nearBottom.current = true;
+      setMessages((current) => mergeMessages(current, [result.message]));
       setDraft("");
-      void refreshInbox().catch(() => undefined);
+      pending.current = null;
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not send your message.");
+      if (selectedRef.current === requestedId) {
+        setFailed(true);
+        setChatError(reason instanceof Error ? reason.message : "Could not send your message.");
+      }
     } finally {
       setSending(false);
     }
   }
 
+  const filtered = conversations.filter((item) =>
+    (item.person.displayName + " " + (item.lastMessage?.body ?? ""))
+      .toLowerCase()
+      .includes(search.toLowerCase().trim()),
+  );
+
   return (
     <main className="product-page">
       <ProductNav active="Messages" />
-      <section className="feature-shell message-feature">
-        <div className="feature-heading">
+      <section className="shell messaging-shell">
+        <header className="feature-heading">
           <p className="dashboard-kicker">YOUR CONNECTIONS</p>
-          <h1>{selected ? selected.person.displayName : "Messages & matches"}</h1>
-          <p>
-            {selected
-              ? selected.person.city || "Your mutual match"
-              : "Conversations are private and available only between mutual matches."}
-          </p>
-        </div>
-
-        {error ? (
-          <p className="listing-state listing-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        {selected ? (
-          <section className="feature-card">
-            <button className="feature-back" type="button" onClick={() => chooseConversation(null)}>
-              ← All conversations
-            </button>
-            <div className="message-chat-head">
-              <span className="message-avatar">
-                {selected.person.displayName.trim().charAt(0).toUpperCase()}
-              </span>
-              <span>
-                <strong>{selected.person.displayName}</strong>
-                <small>{selected.person.city || "Matched flatmate"}</small>
-              </span>
-              <b>MATCH</b>
+          <h1>Messages & matches</h1>
+          <p>Pick up a conversation with your mutual matches.</p>
+        </header>
+        <div className={"messaging-layout" + (selectedId ? " has-selection" : "")}>
+          <aside className="messaging-sidebar">
+            <div className="messaging-sidebar-head">
+              <h2>Conversations</h2>
+              <a className="text-link" href="/matches">
+                All matches ↗
+              </a>
             </div>
-            <div className="message-bubbles" aria-live="polite">
-              {!messages.length ? (
-                <p className="preview-help">Say hello and start the conversation.</p>
-              ) : (
-                messages.map((message) => (
-                  <p
-                    key={message.id}
-                    className={`bubble ${message.isMine ? "outgoing" : "incoming"}`}
-                  >
-                    {message.body}
-                    <small className="message-time">
-                      {new Date(message.createdAt).toLocaleTimeString("en-IN", {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                    </small>
-                  </p>
-                ))
-              )}
-            </div>
-            <form className="message-composer" onSubmit={send}>
-              <input
-                aria-label="Write a message"
-                placeholder="Write a message…"
-                maxLength={2000}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-              />
-              <button
-                className="message-send"
-                type="submit"
-                aria-label="Send message"
-                disabled={!draft.trim() || sending}
-              >
-                {sending ? "…" : "↑"}
-              </button>
-            </form>
-            <p className="preview-help">
-              Only you and your mutual match can see this conversation.
-            </p>
-          </section>
-        ) : (
-          <section className="feature-card">
-            <div className="feature-section-title">
-              <h2>Your matches</h2>
-              <a href="/matches">View all matches ↗</a>
-            </div>
-            {loading ? <p className="listing-state">Loading your conversations…</p> : null}
-            {!loading && !error && !conversations.length ? (
-              <div className="listing-state">
-                <h3>No matches yet</h3>
-                <p>
-                  Like a profile in discovery. When you both like each other, you can start a
-                  conversation here.
-                </p>
-                <a className="btn" href="/flatmates">
-                  Discover flatmates <span>↗</span>
-                </a>
+            <input
+              className="messaging-search"
+              aria-label="Search conversations"
+              placeholder="Search conversations"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            {loading && <p className="preview-help">Loading conversations…</p>}
+            {error && (
+              <div role="alert" className="listing-error">
+                {error} <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>
               </div>
-            ) : null}
-            <div className="message-list">
-              {conversations.map((conversation) => (
-                <button
-                  className="message-row"
-                  key={conversation.matchId}
-                  type="button"
-                  onClick={() => chooseConversation(conversation)}
-                >
-                  <span className="message-avatar">
-                    {conversation.person.displayName.trim().charAt(0).toUpperCase()}
-                  </span>
-                  <span className="message-person">
-                    <strong>{conversation.person.displayName}</strong>
-                    <small>{conversation.person.city || "Matched flatmate"}</small>
-                    <span>{conversation.lastMessage?.body || "Start a conversation"}</span>
-                  </span>
-                  <span className="message-row-time">
-                    {conversation.lastMessage
-                      ? new Date(conversation.lastMessage.createdAt).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                        })
-                      : "New"}
-                  </span>
+            )}
+            {!loading && !error && !filtered.length && (
+              <p className="preview-help">
+                {search
+                  ? "No conversations match your search."
+                  : "No matches yet. Explore flatmates to make a connection."}{" "}
+                {!search && <a href="/flatmates">Explore ↗</a>}
+              </p>
+            )}
+            {filtered.map((item) => (
+              <button
+                key={item.matchId}
+                className={"message-row" + (selectedId === item.matchId ? " selected" : "")}
+                onClick={() => choose(item.matchId)}
+              >
+                <MessageAvatar name={item.person.displayName} url={item.person.avatarUrl} />
+                <span className="message-person">
+                  <strong>{item.person.displayName}</strong>
+                  <span>{item.lastMessage?.body ?? "Start a conversation"}</span>
+                </span>
+                <span className="message-row-meta">
+                  <small>{timestamp(item.lastMessage?.createdAt ?? item.matchedAt)}</small>
+                  {item.unreadCount > 0 && (
+                    <b aria-label={item.unreadCount + " unread messages"}>{item.unreadCount}</b>
+                  )}
+                </span>
+              </button>
+            ))}
+          </aside>
+          <section className="messaging-chat">
+            {selected ? (
+              <>
+                <button className="feature-back messaging-back" onClick={() => choose("")}>
+                  ← Conversations
                 </button>
-              ))}
-            </div>
+                <div className="message-chat-head">
+                  <MessageAvatar
+                    name={selected.person.displayName}
+                    url={selected.person.avatarUrl}
+                  />
+                  <span>
+                    <strong>{selected.person.displayName}</strong>
+                    <small>{selected.person.city ?? "Mutual match"}</small>
+                  </span>
+                  <a
+                    className="text-link"
+                    href={"/matches/celebrate?matchId=" + encodeURIComponent(selectedId)}
+                  >
+                    View match ↗
+                  </a>
+                </div>
+                <div
+                  className="messaging-history"
+                  ref={history}
+                  onScroll={() => {
+                    const el = history.current;
+                    if (el)
+                      nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                  }}
+                >
+                  {cursor && (
+                    <button
+                      className="history-more"
+                      disabled={olderLoading}
+                      onClick={() => void older()}
+                    >
+                      {olderLoading ? "Loading…" : "Load older messages"}
+                    </button>
+                  )}
+                  {chatLoading ? (
+                    <p className="preview-help">Loading conversation…</p>
+                  ) : !messages.length && !chatError ? (
+                    <p className="preview-help">Say hello to start the conversation.</p>
+                  ) : null}
+                  <div className="message-bubbles">
+                    {messages.map((item) => (
+                      <p
+                        key={item.id}
+                        className={"bubble " + (item.isMine ? "outgoing" : "incoming")}
+                      >
+                        {item.body}
+                        <small className="message-time">
+                          {new Date(item.createdAt).toLocaleString()}
+                        </small>
+                      </p>
+                    ))}
+                  </div>
+                </div>
+                {chatError && (
+                  <p role="alert" className="listing-error">
+                    {chatError}{" "}
+                    {failed ? (
+                      "Your draft is ready to retry."
+                    ) : (
+                      <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>
+                    )}
+                  </p>
+                )}
+                <form className="message-composer" onSubmit={send}>
+                  <input
+                    aria-label="Write a message"
+                    placeholder="Write a message…"
+                    maxLength={2000}
+                    value={draft}
+                    disabled={sending}
+                    onChange={(event) => {
+                      setDraft(event.target.value);
+                      setFailed(false);
+                    }}
+                  />
+                  <button
+                    className="message-send"
+                    type="submit"
+                    disabled={!draft.trim() || sending}
+                  >
+                    {sending ? "…" : failed ? "Retry" : "Send"}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                {selectedId && (
+                  <button className="feature-back messaging-back" onClick={() => choose("")}>
+                    ← Conversations
+                  </button>
+                )}
+                <p className="preview-help">
+                  {selectedId && !loading
+                    ? "This conversation is unavailable."
+                    : "Select a conversation to read your messages."}
+                </p>
+              </>
+            )}
           </section>
-        )}
+        </div>
       </section>
     </main>
   );

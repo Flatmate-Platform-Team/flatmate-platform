@@ -37,7 +37,6 @@ export default function FlatmatesPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
-  const [matchedName, setMatchedName] = useState("");
   const [blockNotice, setBlockNotice] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
@@ -46,6 +45,7 @@ export default function FlatmatesPage() {
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
   const dragStartX = useRef(0);
+  const knownMatches = useRef<Set<string> | null>(null);
   const swipeDeck = people.filter((person) => !person.liked && !passedIds.includes(person.id));
   const currentPerson = swipeDeck[0];
 
@@ -81,6 +81,35 @@ export default function FlatmatesPage() {
     void loadPeople();
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    let busy = false;
+    async function checkMatches() {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const response = await fetch(getApiUrl() + "/matches", { credentials: "include" });
+        if (!response.ok) return;
+        const result: { matches: { id: string }[] } = await response.json();
+        if (!active) return;
+        const previous = knownMatches.current;
+        const newest = previous && result.matches.find((item) => !previous.has(item.id));
+        knownMatches.current = new Set(result.matches.map((item) => item.id));
+        if (newest) router.push("/matches/celebrate?matchId=" + encodeURIComponent(newest.id));
+      } catch {
+        // Discovery remains available if the background refresh fails.
+      } finally {
+        busy = false;
+      }
+    }
+    void checkMatches();
+    const timer = window.setInterval(() => void checkMatches(), 20000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [router]);
+
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await loadPeople(city);
@@ -107,7 +136,8 @@ export default function FlatmatesPage() {
       setPeople((current) =>
         current.map((item) => (item.id === person.id ? { ...item, liked: true } : item)),
       );
-      if (result.matched) setMatchedName(person.displayName);
+      if (result.matched && result.matchId)
+        router.push("/matches/celebrate?matchId=" + encodeURIComponent(result.matchId));
       setDragX(0);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not connect to the API.");
@@ -237,21 +267,6 @@ export default function FlatmatesPage() {
             See your matches <span>↗</span>
           </a>
         </div>
-        {matchedName && (
-          <div className="match-banner" role="status">
-            <span>✦</span>
-            <div>
-              <strong>It’s a mutual like with {matchedName}!</strong>
-              <p>You can find them in your matches.</p>
-            </div>
-            <a className="btn btn-small" href="/matches">
-              View matches
-            </a>
-            <button aria-label="Dismiss" onClick={() => setMatchedName("")}>
-              ×
-            </button>
-          </div>
-        )}
         {blockNotice && (
           <p className="listing-state" role="status">
             {blockNotice}

@@ -40,10 +40,12 @@ export function AppFrame({
   children,
   active = "Discover",
   onNotifications,
+  scrollable = true,
 }: {
   children: ReactNode;
   active?: string;
   onNotifications?: () => void;
+  scrollable?: boolean;
 }) {
   const router = useRouter();
   useEffect(() => {
@@ -81,9 +83,13 @@ export function AppFrame({
           <View style={styles.notificationDot} />
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {children}
-      </ScrollView>
+      {scrollable ? (
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={{ flex: 1, paddingHorizontal: 16 }}>{children}</View>
+      )}
       <View style={styles.navShell} accessibilityRole="tablist">
         {tabs.map((tab) => {
           const selected = active === tab.label;

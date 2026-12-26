@@ -7,12 +7,14 @@ import {
   NotFoundException,
   Param,
   Post,
+  Query,
   Req,
 } from "@nestjs/common";
 import type { Request } from "express";
 import { AuthRateLimitService } from "../auth/auth-rate-limit.service";
 import { AuthService } from "../auth/auth.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { splitMessagePage } from "./message-page";
 
 type InboxRow = {
   matchId: string;
@@ -22,6 +24,8 @@ type InboxRow = {
   avatarUrl: string | null;
   lastMessage: string | null;
   lastMessageAt: Date | null;
+  unreadCount: number;
+  matchedAt: Date;
 };
 
 type MessageRow = {
@@ -47,7 +51,10 @@ export class MessagesController {
     const rows = await this.prisma.$queryRaw<InboxRow[]>`
       SELECT m."id" AS "matchId", peer."id" AS "personId", peer."displayName",
         profile."city", profile."avatarUrl", latest."body" AS "lastMessage",
-        latest."createdAt" AS "lastMessageAt"
+        latest."createdAt" AS "lastMessageAt", m."createdAt" AS "matchedAt",
+        (SELECT COUNT(*)::int FROM "Message" unread
+          WHERE unread."matchId" = m."id" AND unread."senderId" <> ${user.id}
+            AND unread."readAt" IS NULL) AS "unreadCount"
       FROM "Match" m
       JOIN "User" peer ON peer."id" = CASE
         WHEN m."firstUserId" = ${user.id} THEN m."secondUserId" ELSE m."firstUserId" END
@@ -65,11 +72,12 @@ export class MessagesController {
             (b."blockedUserId" = ${user.id} AND b."blockerId" = peer."id")
         )
       ORDER BY latest."createdAt" DESC NULLS LAST, m."createdAt" DESC
-      LIMIT 100
     `;
     return {
       conversations: rows.map((row) => ({
         matchId: row.matchId,
+        matchedAt: row.matchedAt,
+        unreadCount: row.unreadCount,
         person: {
           id: row.personId,
           displayName: row.displayName,
@@ -85,22 +93,41 @@ export class MessagesController {
   }
 
   @Get(":matchId")
-  async history(@Req() req: Request, @Param("matchId") matchId: string) {
+  async history(
+    @Req() req: Request,
+    @Param("matchId") matchId: string,
+    @Query("before") before?: string,
+  ) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    await this.assertAvailableMatch(matchId, user.id);
+    const person = await this.assertAvailableMatch(matchId, user.id);
     const messages = await this.prisma.$queryRaw<MessageRow[]>`
       SELECT msg."id", msg."matchId", msg."senderId", sender."displayName" AS "senderName",
         msg."body", msg."createdAt"
       FROM "Message" msg
       JOIN "User" sender ON sender."id" = msg."senderId"
       WHERE msg."matchId" = ${matchId}
+        AND (${before ?? null}::text IS NULL OR (msg."createdAt", msg."id") < (
+          SELECT cursor."createdAt", cursor."id" FROM "Message" cursor
+          WHERE cursor."id" = ${before ?? null} AND cursor."matchId" = ${matchId}
+        ))
       ORDER BY msg."createdAt" DESC, msg."id" DESC
-      LIMIT 100
+      LIMIT 51
     `;
+    if (!before && messages.length) {
+      await this.prisma.$executeRaw`
+        UPDATE "Message" SET "readAt" = NOW()
+        WHERE "matchId" = ${matchId} AND "senderId" <> ${user.id} AND "readAt" IS NULL
+          AND ("createdAt", "id") <= (${messages[0].createdAt}, ${messages[0].id})
+      `;
+    }
+    const page = splitMessagePage(messages);
     return {
-      messages: messages
-        .reverse()
-        .map((message) => ({ ...message, isMine: message.senderId === user.id })),
+      person,
+      nextCursor: page.nextCursor,
+      messages: page.messages.map((message) => ({
+        ...message,
+        isMine: message.senderId === user.id,
+      })),
     };
   }
 
@@ -124,20 +151,40 @@ export class MessagesController {
       windowMs: 60_000,
     });
 
-    const id = randomUUID();
-    const rows = await this.prisma.$queryRaw<MessageRow[]>`
+    const clientId = typeof input.clientId === "string" ? input.clientId : null;
+    if (
+      clientId &&
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId)
+    )
+      throw new BadRequestException("Invalid message reference.");
+    const id = clientId ? user.id + ":" + clientId : randomUUID();
+    await this.prisma.$executeRaw`
       INSERT INTO "Message" ("id", "matchId", "senderId", "body")
       VALUES (${id}, ${matchId}, ${user.id}, ${body})
-      RETURNING "id", "matchId", "senderId", ${user.displayName}::text AS "senderName", "body", "createdAt"
+      ON CONFLICT ("id") DO NOTHING
     `;
+    const rows = await this.prisma.$queryRaw<MessageRow[]>`
+      SELECT "id", "matchId", "senderId", ${user.displayName}::text AS "senderName", "body", "createdAt"
+      FROM "Message" WHERE "id" = ${id} AND "matchId" = ${matchId} AND "senderId" = ${user.id}
+    `;
+    if (!rows.length || rows[0].body !== body)
+      throw new BadRequestException("This message reference was already used.");
     return { message: { ...rows[0], isMine: true } };
   }
 
   private async assertAvailableMatch(matchId: string, userId: string) {
-    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
-      SELECT m."id" FROM "Match" m
+    const rows = await this.prisma.$queryRaw<
+      {
+        id: string;
+        displayName: string;
+        city: string | null;
+        avatarUrl: string | null;
+      }[]
+    >`
+      SELECT peer."id", peer."displayName", profile."city", profile."avatarUrl" FROM "Match" m
       JOIN "User" peer ON peer."id" = CASE
         WHEN m."firstUserId" = ${userId} THEN m."secondUserId" ELSE m."firstUserId" END
+      LEFT JOIN "Profile" profile ON profile."userId" = peer."id"
       WHERE m."id" = ${matchId}
         AND (m."firstUserId" = ${userId} OR m."secondUserId" = ${userId})
         AND peer."status" <> 'SUSPENDED'
@@ -149,5 +196,6 @@ export class MessagesController {
       LIMIT 1
     `;
     if (!rows.length) throw new NotFoundException("This match is unavailable for messaging.");
+    return rows[0];
   }
 }

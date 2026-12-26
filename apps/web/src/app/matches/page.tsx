@@ -104,6 +104,12 @@ export default function MatchesPage() {
                 >
                   Message {match.person.displayName.split(" ")[0]} ↗
                 </a>
+                <a
+                  className="text-link"
+                  href={"/matches/celebrate?matchId=" + encodeURIComponent(match.id)}
+                >
+                  View match ↗
+                </a>
               </div>
             </article>
           ))}

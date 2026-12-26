@@ -13,6 +13,7 @@ import { Prisma } from "@prisma/client";
 import { AuthService } from "../auth/auth.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { calculateCompatibility } from "./compatibility";
+import { orderedMatchPair } from "./match-pair";
 
 @Controller("flatmates")
 export class DiscoveryController {
@@ -130,7 +131,7 @@ export class DiscoveryController {
     });
     if (!reciprocal) return { matched: false };
 
-    const [firstUserId, secondUserId] = [currentUser.id, target.id].sort();
+    const [firstUserId, secondUserId] = orderedMatchPair(currentUser.id, target.id);
     const match = await this.prisma.match.upsert({
       where: { firstUserId_secondUserId: { firstUserId, secondUserId } },
       update: {},
@@ -213,19 +214,34 @@ export class MatchesController {
           select: {
             id: true,
             displayName: true,
-            profile: { select: { bio: true, city: true, budgetMin: true, budgetMax: true } },
+            profile: {
+              select: { bio: true, city: true, avatarUrl: true, budgetMin: true, budgetMax: true },
+            },
           },
         },
         secondUser: {
           select: {
             id: true,
             displayName: true,
-            profile: { select: { bio: true, city: true, budgetMin: true, budgetMax: true } },
+            profile: {
+              select: { bio: true, city: true, avatarUrl: true, budgetMin: true, budgetMax: true },
+            },
           },
         },
       },
     });
     return {
+      you: {
+        id: currentUser.id,
+        displayName: currentUser.displayName,
+        avatarUrl:
+          (
+            await this.prisma.profile.findUnique({
+              where: { userId: currentUser.id },
+              select: { avatarUrl: true },
+            })
+          )?.avatarUrl ?? null,
+      },
       matches: matches.map((match) => ({
         id: match.id,
         createdAt: match.createdAt,
