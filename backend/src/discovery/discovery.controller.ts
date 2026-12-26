@@ -1,8 +1,18 @@
-import { BadRequestException, Controller, Get, Post, Query, Req, Param } from "@nestjs/common";
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  NotFoundException,
+  Post,
+  Query,
+  Req,
+  Param,
+} from "@nestjs/common";
 import type { Request } from "express";
 import { Prisma } from "@prisma/client";
 import { AuthService } from "../auth/auth.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { calculateCompatibility } from "./compatibility";
 
 @Controller("flatmates")
 export class DiscoveryController {
@@ -56,6 +66,39 @@ export class DiscoveryController {
     });
     const likedIds = new Set(sentLikes.map((like) => like.toUserId));
     return { people: users.map((user) => ({ ...user, liked: likedIds.has(user.id) })) };
+  }
+
+  @Get(":targetUserId/compatibility")
+  async compatibility(@Req() req: Request, @Param("targetUserId") targetUserId: string) {
+    const currentUser = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    if (
+      targetUserId === currentUser.id ||
+      (await this.isBlockedEitherWay(currentUser.id, targetUserId))
+    ) {
+      throw new NotFoundException("This profile is unavailable.");
+    }
+    const [you, person] = await Promise.all([
+      this.prisma.profile.findUnique({
+        where: { userId: currentUser.id },
+        select: { city: true, budgetMin: true, budgetMax: true, preferences: true },
+      }),
+      this.prisma.user.findFirst({
+        where: { id: targetUserId, status: { not: "SUSPENDED" }, profile: { isNot: null } },
+        select: {
+          id: true,
+          displayName: true,
+          profile: { select: { city: true, budgetMin: true, budgetMax: true, preferences: true } },
+        },
+      }),
+    ]);
+    if (!person) throw new NotFoundException("This profile is unavailable.");
+    return {
+      person: { id: person.id, displayName: person.displayName },
+      ...calculateCompatibility(you, person.profile),
+    };
   }
 
   @Post(":targetUserId/like")

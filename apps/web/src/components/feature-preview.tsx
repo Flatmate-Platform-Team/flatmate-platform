@@ -4,14 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ProductNav } from "./product-nav";
 
-type FeatureKey =
-  | "messages"
-  | "household"
-  | "compatibility"
-  | "stories"
-  | "trustscore"
-  | "agreement"
-  | "personality";
+type FeatureKey = "messages" | "household" | "stories" | "trustscore" | "agreement" | "personality";
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
@@ -148,13 +141,6 @@ const pages: Record<
     copy: "Keep shared costs and everyday tasks clear for everyone.",
     nav: "Household",
     badge: "LOCAL PREVIEW · NOT SYNCED",
-  },
-  compatibility: {
-    eyebrow: "AI MATCHING",
-    title: "Compatibility, with more context.",
-    copy: "Compare the routines and preferences that shape a shared home.",
-    nav: "Discover",
-    badge: "ILLUSTRATIVE SCORE · NOT CALCULATED",
   },
   stories: {
     eyebrow: "LIFE, SHARED",
@@ -643,53 +629,6 @@ export default function FeaturePreview({ feature }: { feature: string }) {
               All amounts, members, and tasks are examples. Changes stay in this browser session
               only.
             </p>
-          </>
-        ) : null}
-
-        {key === "compatibility" ? (
-          <>
-            <section className="compatibility-score-card">
-              <div className="compatibility-ring">
-                <strong>
-                  92<span>%</span>
-                </strong>
-                <small>SAMPLE</small>
-              </div>
-              <h2>Your lifestyles match. You could be great flatmates.</h2>
-              <p>
-                This example score is illustrative only. The app does not calculate compatibility
-                yet.
-              </p>
-            </section>
-            <div className="feature-card compatibility-factors">
-              <h2>What could fit well</h2>
-              {[
-                { label: "Budget match", value: 95, text: "Comfortable monthly range" },
-                { label: "Location match", value: 88, text: "Preferred areas overlap" },
-                { label: "Lifestyle match", value: 91, text: "Similar home routines" },
-                { label: "Sleep schedule", value: 84, text: "Early bird · flexible" },
-                { label: "Cleanliness", value: 93, text: "Shared-space expectations" },
-                { label: "Food preferences", value: 78, text: "Room for different tastes" },
-              ].map((item) => (
-                <div className="compatibility-factor" key={item.label}>
-                  <span>
-                    <strong>{item.label}</strong>
-                    <small>{item.text}</small>
-                  </span>
-                  <b>{item.value}%</b>
-                  <i>
-                    <em style={{ width: `${item.value}%` }} />
-                  </i>
-                </div>
-              ))}
-            </div>
-            <div className="feature-subcard">
-              <strong>Compare thoughtfully</strong>
-              <p>Compatibility should start a conversation, not make the decision for you.</p>
-              <Link href="/flatmates">
-                Browse flatmates <span>↗</span>
-              </Link>
-            </div>
           </>
         ) : null}
 

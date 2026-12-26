@@ -4,7 +4,6 @@ import FeaturePreview from "../../components/feature-preview";
 const features = new Set([
   "messages",
   "household",
-  "compatibility",
   "stories",
   "trustscore",
   "agreement",

@@ -1,147 +1,141 @@
-import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import {
-  ActionButton,
-  AppFrame,
-  Eyebrow,
-  PreviewTag,
-  SectionTitle,
-  palette,
-  ui,
-} from "../components/app-ui";
-
-const details = [
-  { label: "Budget match", value: 95, detail: "Comfortable monthly range" },
-  { label: "Location match", value: 88, detail: "Preferred areas overlap" },
-  { label: "Lifestyle match", value: 91, detail: "Similar home routines" },
-  { label: "Sleep schedule", value: 84, detail: "Early bird · flexible" },
-  { label: "Cleanliness", value: 93, detail: "Shared-space expectations" },
-  { label: "Food preferences", value: 78, detail: "Room for different tastes" },
-];
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import type { CompatibilityResult } from "@flatmate/shared";
+import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
+import { mobileApiRequest } from "../lib/auth";
 
 export default function Compatibility() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
+  const [result, setResult] = useState<CompatibilityResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setResult(null);
+    setError("");
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    mobileApiRequest<CompatibilityResult>("/flatmates/" + encodeURIComponent(id) + "/compatibility")
+      .then((data) => {
+        if (active) setResult(data);
+      })
+      .catch((reason: unknown) => {
+        if (active)
+          setError(reason instanceof Error ? reason.message : "Could not load compatibility.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, attempt]);
+
+  function backToDiscovery() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/discover");
+  }
+
   return (
     <AppFrame active="Discover">
       <View style={styles.heading}>
-        <Eyebrow>THE DETAILS THAT MAKE A HOME</Eyebrow>
-        <Text style={ui.heading}>Compatibility,{"\n"}with more context.</Text>
-        <Text style={ui.subheading}>
-          A thoughtful concept for comparing the small things that matter every day.
+        <Eyebrow>FLATMATE COMPATIBILITY</Eyebrow>
+        <Text style={ui.heading}>
+          {result ? "You and " + result.person.displayName : "Compare home styles"}
         </Text>
+        <Text style={ui.subheading}>See how your saved preferences compare.</Text>
       </View>
-      <PreviewTag>ILLUSTRATIVE DEMO · NOT A REAL MATCH SCORE</PreviewTag>
-      <View style={styles.scoreCard}>
-        <View style={styles.orb}>
-          <View style={styles.orbInner}>
-            <Text style={styles.score}>
-              92<Text style={styles.percent}>%</Text>
-            </Text>
-            <Text style={styles.scoreLabel}>SAMPLE</Text>
-          </View>
-        </View>
-        <Text style={styles.scoreHeadline}>Your lifestyles match.</Text>
-        <Text style={styles.scoreCopy}>You could be great flatmates.</Text>
-        <Text style={styles.scoreNote}>
-          This example score is illustrative only. The app does not calculate compatibility yet.
-        </Text>
-      </View>
-      <SectionTitle title="What could fit well" />
-      <View style={styles.factorCard}>
-        {details.map((item, index) => (
-          <View
-            key={item.label}
-            style={[styles.factor, index < details.length - 1 && styles.factorBorder]}
+      {!id && (
+        <Text style={styles.copy}>Choose a flatmate in discovery to see your comparison.</Text>
+      )}
+      {loading && (
+        <ActivityIndicator accessibilityLabel="Loading compatibility" color={palette.blueLight} />
+      )}
+      {error ? (
+        <View style={styles.card}>
+          <Text accessibilityRole="alert" style={styles.copy}>
+            {error}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setAttempt((n) => n + 1)}
+            style={styles.button}
           >
-            <View style={styles.factorHead}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.factorTitle}>{item.label}</Text>
-                <Text style={ui.muted}>{item.detail}</Text>
-              </View>
-              <Text style={styles.factorValue}>{item.value}%</Text>
-            </View>
-            <View style={styles.track}>
-              <View style={[styles.fill, { width: `${item.value}%` }]} />
-            </View>
+            <Text style={styles.buttonText}>Try again</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {result && !loading && !error && (
+        <>
+          <View style={styles.card}>
+            <Text style={styles.eyebrow}>SHARED PREFERENCES</Text>
+            <Text style={styles.score}>
+              {result.score === null ? "No score yet" : result.score + "%"}
+            </Text>
+            <Text style={styles.copy}>
+              {result.compared
+                ? result.aligned + " of " + result.compared + " comparable factors align."
+                : "Add profile preferences to compare."}
+            </Text>
+            <Text style={styles.note}>
+              Each comparable factor has equal weight. Budget ranges align when they overlap, cities
+              when they match, and lifestyle answers when the choices match. Missing answers are
+              excluded. This is a guide for conversation.
+            </Text>
           </View>
-        ))}
-      </View>
-      <View style={styles.note}>
-        <Text style={styles.noteMark}>✳</Text>
-        <Text style={styles.noteText}>
-          Compatibility should help start a conversation, not make the decision for you.
-        </Text>
-      </View>
-      <ActionButton label="Browse flatmates" onPress={() => router.push("/discover")} />
+          <Text style={styles.section}>Individual factors</Text>
+          {result.factors.map((factor) => (
+            <View key={factor.key} style={styles.card}>
+              <View style={styles.row}>
+                <Text style={styles.factorTitle}>{factor.label}</Text>
+                <Text style={styles.status}>
+                  {factor.status === "aligned"
+                    ? "Aligned"
+                    : factor.status === "different"
+                      ? "Different"
+                      : "Missing"}
+                </Text>
+              </View>
+              <Text style={styles.note}>You · {factor.yourValue ?? "Not added"}</Text>
+              <Text style={styles.note}>
+                {result.person.displayName} · {factor.theirValue ?? "Not added"}
+              </Text>
+            </View>
+          ))}
+        </>
+      )}
+      <Pressable accessibilityRole="button" onPress={backToDiscovery} style={styles.button}>
+        <Text style={styles.buttonText}>Back to discovery</Text>
+      </Pressable>
     </AppFrame>
   );
 }
 
 const styles = StyleSheet.create({
   heading: { gap: 5 },
-  scoreCard: {
-    alignItems: "center",
-    padding: 22,
-    borderWidth: 1,
-    borderColor: "rgba(82,109,255,0.38)",
-    borderRadius: 23,
-    backgroundColor: "#15182A",
-  },
-  orb: {
-    width: 142,
-    height: 142,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 8,
-    borderColor: palette.blueLight,
-    borderRightColor: "rgba(82,109,255,0.22)",
-    borderBottomColor: "rgba(82,109,255,0.45)",
-    borderRadius: 72,
-    shadowColor: palette.blue,
-    shadowOpacity: 0.3,
-    shadowRadius: 22,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 5,
-  },
-  orbInner: { alignItems: "center" },
-  score: { color: palette.white, fontSize: 39, fontWeight: "900", letterSpacing: -2 },
-  percent: { color: palette.blueLight, fontSize: 20 },
-  scoreLabel: { color: palette.yellow, fontSize: 8, fontWeight: "900", letterSpacing: 1.4 },
-  scoreHeadline: { marginTop: 18, color: palette.white, fontSize: 19, fontWeight: "900" },
-  scoreCopy: { marginTop: 4, color: palette.blueLight, fontSize: 13, fontWeight: "700" },
-  scoreNote: {
-    marginTop: 13,
-    color: palette.muted,
-    fontSize: 9,
-    lineHeight: 14,
-    textAlign: "center",
-  },
-  factorCard: {
-    paddingHorizontal: 15,
-    borderWidth: 1,
-    borderColor: palette.line,
+  card: {
+    gap: 8,
+    padding: 18,
     borderRadius: 20,
     backgroundColor: palette.card,
+    borderWidth: 1,
+    borderColor: palette.line,
   },
-  factor: { gap: 9, paddingVertical: 14 },
-  factorBorder: { borderBottomWidth: 1, borderBottomColor: palette.line },
-  factorHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  factorTitle: { marginBottom: 4, color: palette.white, fontSize: 12, fontWeight: "800" },
-  factorValue: { color: palette.yellow, fontSize: 15, fontWeight: "900" },
-  track: { height: 6, overflow: "hidden", borderRadius: 4, backgroundColor: "#303034" },
-  fill: { height: 6, borderRadius: 4, backgroundColor: palette.blueLight },
-  note: {
-    flexDirection: "row",
-    gap: 10,
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: "#171A2B",
-  },
-  noteMark: { color: palette.blueLight, fontSize: 19 },
-  noteText: { flex: 1, color: "#D4D7E9", fontSize: 11, lineHeight: 17 },
+  eyebrow: { color: palette.blueLight, fontSize: 11, fontWeight: "800", letterSpacing: 1 },
+  score: { color: palette.yellow, fontSize: 36, fontWeight: "900" },
+  copy: { color: palette.white, fontSize: 15, lineHeight: 22 },
+  note: { color: palette.muted, fontSize: 13, lineHeight: 20 },
+  section: { color: palette.white, fontSize: 20, fontWeight: "800" },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  factorTitle: { color: palette.white, fontSize: 16, fontWeight: "800", flex: 1 },
+  status: { color: palette.blueLight, fontSize: 13, fontWeight: "700" },
+  button: { padding: 15, alignItems: "center", borderRadius: 16, backgroundColor: palette.blue },
+  buttonText: { color: palette.white, fontSize: 15, fontWeight: "800" },
 });

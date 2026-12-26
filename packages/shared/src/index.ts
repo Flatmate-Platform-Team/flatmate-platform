@@ -13,3 +13,17 @@ export interface PropertySummary {
   city: string;
   monthlyRent: number;
 }
+
+export type CompatibilityResult = {
+  person: { id: string; displayName: string };
+  score: number | null;
+  compared: number;
+  aligned: number;
+  factors: {
+    key: string;
+    label: string;
+    status: "aligned" | "different" | "missing";
+    yourValue: string | null;
+    theirValue: string | null;
+  }[];
+};

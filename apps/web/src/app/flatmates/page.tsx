@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ProductNav } from "../../components/product-nav";
 
 function getApiUrl() {
@@ -358,6 +359,12 @@ export default function FlatmatesPage() {
                 </div>
               </div>
             </article>
+            <Link
+              className="compatibility-link"
+              href={"/compatibility/" + encodeURIComponent(currentPerson.id)}
+            >
+              View Compatibility <span aria-hidden="true">↗</span>
+            </Link>
             <div className="swipe-controls" aria-label="Choose your response">
               <button
                 className="swipe-pass"

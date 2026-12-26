@@ -340,6 +340,14 @@ export default function Discover() {
             </View>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={"View compatibility with " + person.displayName}
+              onPress={() => router.push({ pathname: "/compatibility", params: { id: person.id } })}
+              style={styles.retryButton}
+            >
+              <Text style={styles.retryText}>View Compatibility</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
               accessibilityState={{ expanded: showProfile }}
               onPress={() => setShowProfile((value) => !value)}
               style={styles.viewProfile}

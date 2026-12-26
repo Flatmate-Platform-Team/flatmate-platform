@@ -1,15 +1,7 @@
 import { useEffect, useState } from "react";
 import { ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import {
-  AppFrame,
-  ActionButton,
-  Eyebrow,
-  PreviewTag,
-  SectionTitle,
-  palette,
-  ui,
-} from "../components/app-ui";
+import { AppFrame, ActionButton, Eyebrow, SectionTitle, palette, ui } from "../components/app-ui";
 import { getSignedInUser, mobileApiRequest } from "../lib/auth";
 import MomentRail from "../components/moment-rail";
 
@@ -126,12 +118,12 @@ export default function Home() {
       </View>
 
       <View>
-        <SectionTitle title="AI Matches For You" />
+        <SectionTitle title="Flatmate compatibility" />
         <View style={styles.aiCard}>
           <View style={styles.aiGlow} />
           <View style={styles.aiTop}>
             <View>
-              <Eyebrow>AI MATCHING</Eyebrow>
+              <Eyebrow>FLATMATE COMPATIBILITY</Eyebrow>
               <Text style={styles.aiTitle}>A good fit, by the details.</Text>
             </View>
             <Text style={styles.aiSpark}>✳</Text>
@@ -140,10 +132,9 @@ export default function Home() {
             Compare budgets, locations, and daily routines before you connect.
           </Text>
           <View style={styles.aiBottom}>
-            <PreviewTag>DEMO INSIGHT</PreviewTag>
             <ActionButton
-              label="Explore matching"
-              onPress={() => router.push("/compatibility")}
+              label="Browse flatmates"
+              onPress={() => router.push("/discover")}
               secondary
             />
           </View>

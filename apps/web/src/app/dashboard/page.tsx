@@ -216,20 +216,14 @@ export default function DashboardPage() {
 
         <section className="dashboard-ai-card">
           <div>
-            <p className="dashboard-kicker">AI MATCHING</p>
-            <h2>AI Matches For You</h2>
+            <p className="dashboard-kicker">FLATMATE COMPATIBILITY</p>
+            <h2>Compare home styles</h2>
             <p>
               Compare budgets, locations, and the little routines that make sharing a home work.
             </p>
-            <span className="preview-chip">ILLUSTRATIVE MATCH PREVIEW</span>
           </div>
-          <div className="dashboard-score" aria-label="Illustrative sample compatibility score">
-            <strong>92</strong>
-            <span>%</span>
-            <small>SAMPLE</small>
-          </div>
-          <Link href="/compatibility" className="dashboard-ai-link">
-            Explore matching <span>↗</span>
+          <Link href="/flatmates" className="dashboard-ai-link">
+            Browse flatmates <span>↗</span>
           </Link>
         </section>
 
