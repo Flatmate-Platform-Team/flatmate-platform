@@ -317,3 +317,5 @@ admin dashboard, inspect photos and details, and approve or reject with a reason
 result in **My listings**. Existing listings remain visible as previously published until reviewed.
 Approval records a listing review and does not verify ownership of the property. Test with an
 existing member and administrator account after migrating.
+
+For automated and manual workflow checks, see [Listing workflow QA](docs/listing-workflow-qa.md).
