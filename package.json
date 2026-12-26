@@ -18,6 +18,7 @@
     "dev:api": "npm run start:dev --workspace backend",
     "build:web": "npm run build --workspace apps/web",
     "build:api": "npm run build --workspace backend",
+    "test": "npm run build:api && node --test backend/test/*.test.cjs",
     "db:generate": "npm run prisma:generate --workspace backend",
     "db:migrate": "npm run prisma:deploy --workspace backend",
     "db:migrate:dev": "npm run prisma:migrate --workspace backend",
