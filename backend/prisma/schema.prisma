@@ -305,17 +305,31 @@ model Friendship {
 }
 
 model Household {
-  id        String              @id @default(cuid())
-  name      String
-  creatorId String
-  createdAt DateTime            @default(now())
-  creator   User                @relation("HouseholdCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  members   HouseholdMember[]
-  expenses  HouseholdExpense[]
-  chores    HouseholdChore[]
-  agreement HouseholdAgreement?
+  id         String               @id @default(cuid())
+  name       String
+  creatorId  String
+  createdAt  DateTime             @default(now())
+  creator    User                 @relation("HouseholdCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  members    HouseholdMember[]
+  expenses   HouseholdExpense[]
+  repayments HouseholdRepayment[]
+  chores     HouseholdChore[]
+  agreement  HouseholdAgreement?
 
   @@index([creatorId])
+}
+
+model HouseholdRepayment {
+  id          String    @id @default(cuid())
+  householdId String
+  fromUserId  String
+  toUserId    String
+  amount      Int
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, createdAt])
 }
 
 model HouseholdMember {

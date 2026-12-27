@@ -31,7 +31,22 @@ type Chore = {
   createdById: string;
   assignedTo: Member | null;
 };
-type ExpenseData = { expenses: Expense[]; total: number; balances: Balance[] };
+type Repayment = {
+  id: string;
+  fromUserId: string;
+  toUserId: string;
+  fromName: string;
+  toName: string;
+  amount: number;
+  createdAt: string;
+  confirmedAt: string | null;
+};
+type ExpenseData = {
+  expenses: Expense[];
+  total: number;
+  balances: Balance[];
+  repayments?: Repayment[];
+};
 
 const categories = ["RENT", "UTILITIES", "GROCERIES", "HOUSEHOLD", "OTHER"];
 const money = new Intl.NumberFormat("en-IN", {
@@ -83,11 +98,18 @@ export default function HouseholdPage() {
   const [expenseAmount, setExpenseAmount] = useState("");
   const [category, setCategory] = useState("OTHER");
   const [paidById, setPaidById] = useState("");
+  const [repaymentTo, setRepaymentTo] = useState("");
+  const [repaymentAmount, setRepaymentAmount] = useState("");
   const [choreTitle, setChoreTitle] = useState("");
   const [assignedToId, setAssignedToId] = useState("");
   const [dueDate, setDueDate] = useState("");
 
   const selected = households.find((home) => home.id === householdId) ?? null;
+  const myBalance = expenseData.balances.find((item) => item.userId === userId)?.net ?? 0;
+  const creditors = expenseData.balances.filter((item) => item.net > 0 && item.userId !== userId);
+  const effectiveRecipient = creditors.some((item) => item.userId === repaymentTo)
+    ? repaymentTo
+    : (creditors[0]?.userId ?? "");
 
   const loadHouseholds = useCallback(async () => {
     const [user, result] = await Promise.all([
@@ -470,8 +492,112 @@ export default function HouseholdPage() {
                   </div>
                   <p className="household-hint">
                     Costs are split equally across current household members. Balances track
-                    contributions; no payments are collected.
+                    contributions and confirmed repayments; no payments are collected.
                   </p>
+                </section>
+                <section className="feature-card">
+                  <h2>Repayments</h2>
+                  <p className="household-hint">
+                    Record a repayment made outside Avenli. The recipient confirms it to update
+                    balances.
+                  </p>
+                  {myBalance < 0 && creditors.length > 0 ? (
+                    <form
+                      className="household-form"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (!selected) return;
+                        void perform(
+                          () =>
+                            readJson(`/households/${encodeURIComponent(selected.id)}/repayments`, {
+                              method: "POST",
+                              body: JSON.stringify({
+                                toUserId: effectiveRecipient,
+                                amount: Number(repaymentAmount),
+                              }),
+                            }),
+                          "Repayment sent for confirmation.",
+                        ).then((saved) => {
+                          if (saved) setRepaymentAmount("");
+                        });
+                      }}
+                    >
+                      <label>
+                        Recipient
+                        <select
+                          value={effectiveRecipient}
+                          onChange={(event) => setRepaymentTo(event.target.value)}
+                        >
+                          {creditors.map((member) => (
+                            <option key={member.userId} value={member.userId}>
+                              {member.displayName}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Amount in rupees
+                        <input
+                          type="number"
+                          required
+                          min="1"
+                          step="1"
+                          max={Math.min(
+                            -myBalance,
+                            creditors.find((item) => item.userId === effectiveRecipient)?.net ?? 0,
+                          )}
+                          value={repaymentAmount}
+                          onChange={(event) => setRepaymentAmount(event.target.value)}
+                        />
+                      </label>
+                      <button className="dashboard-primary" disabled={busy}>
+                        Record repayment
+                      </button>
+                    </form>
+                  ) : null}
+                  {!expenseData.repayments?.length ? (
+                    <p className="household-empty">No repayments recorded yet.</p>
+                  ) : null}
+                  <div className="expense-list">
+                    {expenseData.repayments?.map((item) => (
+                      <div className="expense-row" key={item.id}>
+                        <span>
+                          <strong>
+                            {item.fromName} → {item.toName}
+                          </strong>
+                          <small>
+                            {item.confirmedAt ? "Confirmed" : "Awaiting confirmation"} ·{" "}
+                            {new Date(item.confirmedAt ?? item.createdAt).toLocaleDateString(
+                              "en-IN",
+                            )}
+                          </small>
+                        </span>
+                        <b>{money.format(item.amount)}</b>
+                        {!item.confirmedAt &&
+                        (item.toUserId === userId || item.fromUserId === userId) ? (
+                          <button
+                            type="button"
+                            className="household-remove"
+                            disabled={busy}
+                            onClick={() =>
+                              void perform(
+                                () =>
+                                  readJson(
+                                    `/households/${encodeURIComponent(selected!.id)}/repayments/${encodeURIComponent(item.id)}`,
+                                    { method: item.toUserId === userId ? "PATCH" : "DELETE" },
+                                  ),
+                                item.toUserId === userId
+                                  ? "Repayment confirmed."
+                                  : "Repayment cancelled.",
+                              )
+                            }
+                          >
+                            {item.toUserId === userId ? "Confirm" : "Cancel"}
+                          </button>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
                 </section>
               </>
             ) : (

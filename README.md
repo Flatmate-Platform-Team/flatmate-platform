@@ -329,3 +329,20 @@ automatically before Prisma.
 If a file is missing, restore the tracked migration from Git. If an extra folder is empty and
 untracked, confirm it contains no work before removing it. Do not delete or edit migrations that
 have already been applied to a database.
+
+## Household repayments
+
+From the repository root, apply the new additive migration to your own local database and regenerate
+the Prisma client before restarting the API.
+
+```powershell
+npm run db:migrate
+npm run db:generate
+npm run dev:api
+```
+
+Start `npm run dev:web` or `npm run dev:mobile` in another terminal. Open **Household**, then
+**Expenses**. A member who owes money can record an amount repaid to a member with a positive
+balance. The recipient confirms it, and only then do the balances change. The sender can cancel an
+unconfirmed record. Repayments are records of transfers made outside the app. Avenli does not
+collect or transfer money. If balances change before confirmation, refresh and check the amount.

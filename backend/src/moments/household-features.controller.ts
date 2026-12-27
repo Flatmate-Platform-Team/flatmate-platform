@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -14,6 +15,7 @@ import {
 import type { Request } from "express";
 import { AuthService } from "../auth/auth.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { householdBalances } from "./household-balances";
 
 const CATEGORIES = new Set(["RENT", "UTILITIES", "GROCERIES", "HOUSEHOLD", "OTHER"]);
 
@@ -42,53 +44,137 @@ export class HouseholdFeaturesController {
     return this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
   }
 
+  private async ledger(db: any, householdId: string) {
+    const [members, expenses, repayments] = await Promise.all([
+      db.householdMember.findMany({
+        where: { householdId, status: "ACTIVE" },
+        orderBy: [{ joinedAt: "asc" }, { userId: "asc" }],
+        include: { user: { select: { id: true, displayName: true } } },
+      }),
+      db.householdExpense.findMany({
+        where: { householdId },
+        select: { paidById: true, amount: true },
+      }),
+      db.householdRepayment.findMany({ where: { householdId }, orderBy: { createdAt: "desc" } }),
+    ]);
+    return { members, repayments, ...householdBalances(members, expenses, repayments) };
+  }
+
+  private async repaymentTransaction<T>(run: (db: any) => Promise<T>): Promise<T> {
+    try {
+      return await this.db.$transaction(run, { isolationLevel: "Serializable" });
+    } catch (error) {
+      if ((error as { code?: string })?.code === "P2034")
+        throw new ConflictException("Balances changed. Refresh and try again.");
+      throw error;
+    }
+  }
+
+  private checkRepayment(
+    balances: ReturnType<typeof householdBalances>["balances"],
+    from: string,
+    to: string,
+    amount: number,
+  ) {
+    const debtor = balances.find((item) => item.userId === from);
+    const creditor = balances.find((item) => item.userId === to);
+    if (!debtor || !creditor || from === to || amount > Math.min(-debtor.net, creditor.net))
+      throw new BadRequestException(
+        "This amount exceeds the current balance or the members are unavailable.",
+      );
+  }
+
   @Get(":id/expenses")
   async expenses(@Req() req: Request, @Param("id") householdId: string) {
     const user = await this.user(req);
     await this.member(user.id, householdId);
-    const [expenses, members] = await Promise.all([
+    const [expenses, ledger] = await Promise.all([
       this.db.householdExpense.findMany({
         where: { householdId },
         orderBy: [{ incurredAt: "desc" }, { createdAt: "desc" }],
         take: 500,
         include: { paidBy: { select: { id: true, displayName: true } } },
       }),
-      this.db.householdMember.findMany({
-        where: { householdId, status: "ACTIVE" },
-        orderBy: [{ joinedAt: "asc" }, { userId: "asc" }],
-        include: { user: { select: { id: true, displayName: true } } },
-      }),
+      this.ledger(this.db, householdId),
     ]);
-
-    const balances = new Map<string, { paid: number; share: number }>();
-    for (const member of members) balances.set(member.userId, { paid: 0, share: 0 });
-    let total = 0;
-    for (const expense of expenses) {
-      total += expense.amount;
-      const payer = balances.get(expense.paidById);
-      if (payer) payer.paid += expense.amount;
-      const share = Math.floor(expense.amount / members.length);
-      const remainder = expense.amount % members.length;
-      members.forEach((member: any, index: number) => {
-        const balance = balances.get(member.userId);
-        if (balance) balance.share += share + (index < remainder ? 1 : 0);
-      });
-    }
-
+    const names = new Map<string, string>(
+      ledger.members.map((member: any) => [member.userId, member.user.displayName]),
+    );
     return {
       expenses,
-      total,
-      balances: members.map((member: any) => {
-        const balance = balances.get(member.userId) ?? { paid: 0, share: 0 };
-        return {
-          userId: member.userId,
-          displayName: member.user.displayName,
-          paid: balance.paid,
-          share: balance.share,
-          net: balance.paid - balance.share,
-        };
-      }),
+      total: ledger.total,
+      balances: ledger.balances,
+      repayments: ledger.repayments.map((item: any) => ({
+        ...item,
+        fromName: names.get(item.fromUserId) ?? "Former member",
+        toName: names.get(item.toUserId) ?? "Former member",
+      })),
     };
+  }
+
+  @Post(":id/repayments")
+  async recordRepayment(
+    @Req() req: Request,
+    @Param("id") householdId: string,
+    @Body() input: Record<string, unknown>,
+  ) {
+    const user = await this.user(req);
+    await this.member(user.id, householdId);
+    const to = typeof input?.toUserId === "string" ? input.toUserId : "";
+    const amount = input?.amount;
+    if (!Number.isInteger(amount) || (amount as number) < 1 || (amount as number) > 10_000_000)
+      throw new BadRequestException("Enter a valid whole-rupee amount.");
+    return this.repaymentTransaction(async (db) => {
+      const ledger = await this.ledger(db, householdId);
+      this.checkRepayment(ledger.balances, user.id, to, amount as number);
+      if (
+        ledger.repayments.some(
+          (item: any) => !item.confirmedAt && item.fromUserId === user.id && item.toUserId === to,
+        )
+      )
+        throw new ConflictException("A repayment to this member is already awaiting confirmation.");
+      return db.householdRepayment.create({
+        data: { householdId, fromUserId: user.id, toUserId: to, amount },
+      });
+    });
+  }
+
+  @Patch(":id/repayments/:repaymentId")
+  async confirmRepayment(
+    @Req() req: Request,
+    @Param("id") householdId: string,
+    @Param("repaymentId") repaymentId: string,
+  ) {
+    const user = await this.user(req);
+    await this.member(user.id, householdId);
+    return this.repaymentTransaction(async (db) => {
+      const ledger = await this.ledger(db, householdId);
+      const item = ledger.repayments.find(
+        (entry: any) => entry.id === repaymentId && entry.toUserId === user.id,
+      );
+      if (!item) throw new NotFoundException("Repayment unavailable.");
+      if (item.confirmedAt) throw new ConflictException("Repayment already confirmed.");
+      this.checkRepayment(ledger.balances, item.fromUserId, item.toUserId, item.amount);
+      return db.householdRepayment.update({
+        where: { id: item.id },
+        data: { confirmedAt: new Date() },
+      });
+    });
+  }
+
+  @Delete(":id/repayments/:repaymentId")
+  async cancelRepayment(
+    @Req() req: Request,
+    @Param("id") householdId: string,
+    @Param("repaymentId") repaymentId: string,
+  ) {
+    const user = await this.user(req);
+    await this.member(user.id, householdId);
+    const result = await this.db.householdRepayment.deleteMany({
+      where: { id: repaymentId, householdId, fromUserId: user.id, confirmedAt: null },
+    });
+    if (!result.count) throw new NotFoundException("Repayment unavailable.");
+    return { removed: true };
   }
 
   @Post(":id/expenses")

@@ -25,7 +25,22 @@ type Chore = {
   createdById: string;
   assignedTo: Member | null;
 };
-type ExpenseData = { expenses: Expense[]; total: number; balances: Balance[] };
+type Repayment = {
+  id: string;
+  fromUserId: string;
+  toUserId: string;
+  fromName: string;
+  toName: string;
+  amount: number;
+  createdAt: string;
+  confirmedAt: string | null;
+};
+type ExpenseData = {
+  expenses: Expense[];
+  total: number;
+  balances: Balance[];
+  repayments?: Repayment[];
+};
 
 const categories = ["RENT", "UTILITIES", "GROCERIES", "HOUSEHOLD", "OTHER"];
 const formatMoney = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
@@ -48,12 +63,19 @@ export default function Household() {
   const [notice, setNotice] = useState("");
   const [expenseTitle, setExpenseTitle] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("");
+  const [repaymentTo, setRepaymentTo] = useState("");
+  const [repaymentAmount, setRepaymentAmount] = useState("");
   const [category, setCategory] = useState("OTHER");
   const [choreTitle, setChoreTitle] = useState("");
   const [assignedToId, setAssignedToId] = useState("");
   const [dueAt, setDueAt] = useState("");
 
   const household = households.find((item) => item.id === householdId) ?? null;
+  const myBalance = expenseData.balances.find((item) => item.userId === userId)?.net ?? 0;
+  const creditors = expenseData.balances.filter((item) => item.net > 0 && item.userId !== userId);
+  const effectiveRecipient = creditors.some((item) => item.userId === repaymentTo)
+    ? repaymentTo
+    : (creditors[0]?.userId ?? "");
   const effectiveAssigneeId = household?.members.some((member) => member.id === assignedToId)
     ? assignedToId
     : household?.members.some((member) => member.id === userId)
@@ -404,9 +426,135 @@ export default function Household() {
                 ))}
               </View>
               <Text style={styles.disclaimer}>
-                Each expense is split equally across current household members. This records
-                balances; it does not collect or transfer money.
+                Each expense is split equally across current members. Confirmed repayments adjust
+                balances; Avenli does not transfer money.
               </Text>
+              <SectionTitle title="Repayments" />
+              <Text style={styles.disclaimer}>
+                Record a repayment made outside Avenli. The recipient confirms it to update
+                balances.
+              </Text>
+              {myBalance < 0 && creditors.length > 0 ? (
+                <View style={styles.formCard}>
+                  <Text style={styles.label}>RECIPIENT</Text>
+                  <View style={styles.choiceRow}>
+                    {creditors.map((member) => (
+                      <Pressable
+                        key={member.userId}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: effectiveRecipient === member.userId }}
+                        onPress={() => setRepaymentTo(member.userId)}
+                        style={[
+                          styles.chip,
+                          effectiveRecipient === member.userId && styles.chipActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            effectiveRecipient === member.userId && styles.chipTextActive,
+                          ]}
+                        >
+                          {member.displayName}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <Text style={styles.disclaimer}>
+                    Maximum{" "}
+                    {formatMoney(
+                      Math.min(
+                        -myBalance,
+                        creditors.find((item) => item.userId === effectiveRecipient)?.net ?? 0,
+                      ),
+                    )}
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Repayment amount in rupees"
+                    value={repaymentAmount}
+                    onChangeText={setRepaymentAmount}
+                    keyboardType="number-pad"
+                    placeholder="Amount in ₹"
+                    placeholderTextColor={palette.muted}
+                    style={styles.input}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy || !repaymentAmount}
+                    onPress={() =>
+                      void mutate(
+                        () =>
+                          mobileApiRequest(
+                            `/households/${encodeURIComponent(household.id)}/repayments`,
+                            {
+                              method: "POST",
+                              body: JSON.stringify({
+                                toUserId: effectiveRecipient,
+                                amount: Number(repaymentAmount),
+                              }),
+                            },
+                          ),
+                        "Repayment sent for confirmation.",
+                      ).then((saved) => {
+                        if (saved) setRepaymentAmount("");
+                      })
+                    }
+                    style={[styles.primary, (busy || !repaymentAmount) && styles.disabled]}
+                  >
+                    <Text style={styles.primaryText}>Record repayment</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+              {!expenseData.repayments?.length ? (
+                <View style={styles.empty}>
+                  <Text style={ui.muted}>No repayments recorded yet.</Text>
+                </View>
+              ) : null}
+              <View style={styles.listCard}>
+                {expenseData.repayments?.map((item, index) => (
+                  <View
+                    key={item.id}
+                    style={[
+                      styles.expenseRow,
+                      index < (expenseData.repayments?.length ?? 0) - 1 && styles.rowBorder,
+                    ]}
+                  >
+                    <View style={styles.expenseInfo}>
+                      <Text style={styles.expenseName}>
+                        {item.fromName} → {item.toName}
+                      </Text>
+                      <Text style={styles.expenseCategory}>
+                        {item.confirmedAt ? "Confirmed" : "Awaiting confirmation"} ·{" "}
+                        {new Date(item.confirmedAt ?? item.createdAt).toLocaleDateString("en-IN")}
+                      </Text>
+                      {!item.confirmedAt &&
+                      (item.toUserId === userId || item.fromUserId === userId) ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={busy}
+                          onPress={() =>
+                            void mutate(
+                              () =>
+                                mobileApiRequest(
+                                  `/households/${encodeURIComponent(household.id)}/repayments/${encodeURIComponent(item.id)}`,
+                                  { method: item.toUserId === userId ? "PATCH" : "DELETE" },
+                                ),
+                              item.toUserId === userId
+                                ? "Repayment confirmed."
+                                : "Repayment cancelled.",
+                            )
+                          }
+                        >
+                          <Text style={styles.chipTextActive}>
+                            {item.toUserId === userId ? "Confirm" : "Cancel"}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                    <Text style={styles.expenseAmount}>{formatMoney(item.amount)}</Text>
+                  </View>
+                ))}
+              </View>
             </>
           ) : (
             <>
