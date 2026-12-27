@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./moments.css";
 
 export const metadata = {
   title: "Avenli — Find your people. Find your place.",

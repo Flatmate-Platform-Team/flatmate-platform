@@ -1,0 +1,289 @@
+.web-moment-rail,
+.web-moment-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.web-moment-rail {
+  overflow-x: auto;
+  padding: 8px 0 12px;
+}
+.web-moment-item {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  min-width: 76px;
+  font-size: 12px;
+}
+.web-moment-ring,
+.web-moment-add {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  background: linear-gradient(135deg, #304ffe, #a855f7, #e8ff00);
+  padding: 3px;
+}
+.web-moment-ring.is-viewed,
+.web-moment-add {
+  background: #24242a;
+  border: 1px solid #51515a;
+}
+.web-moment-ring img,
+.web-moment-ring b {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #151515;
+  background: #304ffe;
+  display: grid;
+  place-items: center;
+}
+.web-moment-add {
+  font-size: 25px;
+  color: #8798ff;
+}
+.profile-moment-section {
+  padding: 16px;
+  border: 1px solid #34343a;
+  border-radius: 16px;
+  background: #151515;
+  color: white;
+}
+.profile-moment-section h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.profile-moment-thumb {
+  display: block;
+  flex: 0 0 70px;
+  height: 82px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.profile-moment-thumb img,
+.profile-moment-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.web-moments-page {
+  padding-block: 44px;
+}
+.web-moments-page h1 {
+  font-size: clamp(32px, 5vw, 58px);
+  letter-spacing: -0.055em;
+  margin: 6px 0;
+}
+.web-moment-actions {
+  flex-wrap: wrap;
+  margin-block: 16px;
+}
+.web-moment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+.web-moment-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 230px;
+  border: 1px solid #34343a;
+  border-radius: 18px;
+  background: #151515;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+}
+.web-moment-card img,
+.web-moment-card video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.web-moment-card span {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 4px;
+  padding: 24px 12px 12px;
+  background: linear-gradient(transparent, #080808dc);
+}
+.web-moment-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #000b;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+.web-moment-dialog,
+.web-moment-viewer {
+  position: relative;
+  width: min(100%, 540px);
+  max-height: min(94vh, 900px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid #393940;
+  border-radius: 22px;
+  background: #151515;
+  color: #fff;
+  box-shadow: 0 24px 80px #0008;
+}
+.web-moment-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #444;
+  background: #242424;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+}
+.web-moment-form,
+.web-moment-form label {
+  display: grid;
+  gap: 7px;
+}
+.web-moment-form {
+  gap: 13px;
+}
+.web-moment-form label {
+  color: #d4d4d8;
+  font-size: 13px;
+}
+.web-moment-form label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+.web-moment-form input:not([type="checkbox"]),
+.web-moment-form select,
+.web-moment-replies input {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #44444b;
+  border-radius: 10px;
+  background: #222;
+  color: white;
+}
+.web-moment-form img,
+.web-moment-form video,
+.web-moment-media img,
+.web-moment-media video {
+  display: block;
+  width: 100%;
+  max-height: 48vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #080808;
+}
+.web-moment-media {
+  position: relative;
+  margin-top: 30px;
+}
+.web-moment-preview {
+  margin-top: 0;
+}
+.web-moment-overlay {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  border-radius: 8px;
+  padding: 5px 8px;
+  background: #0009;
+  pointer-events: none;
+}
+.web-moment-progress {
+  height: 4px;
+  width: calc(100% - 42px);
+  border-radius: 9px;
+  background: #414148;
+}
+.web-moment-progress span {
+  display: block;
+  height: 100%;
+  background: #8798ff;
+  border-radius: inherit;
+}
+.web-moment-actions button:not(.dashboard-primary),
+.web-moment-replies button {
+  padding: 8px 12px;
+  border: 1px solid #44444b;
+  border-radius: 10px;
+  background: #252529;
+  color: white;
+  cursor: pointer;
+}
+.web-moment-actions button[aria-pressed="true"] {
+  border-color: #8798ff;
+  background: #304ffe55;
+}
+.web-moment-replies {
+  padding: 12px;
+  border-radius: 12px;
+  background: #202024;
+}
+.web-moment-replies form {
+  display: flex;
+  gap: 8px;
+}
+.web-notice-list {
+  display: grid;
+  gap: 10px;
+  margin-block: 20px;
+}
+.web-notice-list article {
+  padding: 16px;
+  border: 1px solid #35353b;
+  border-radius: 16px;
+  background: #151515;
+}
+.web-notice-list article.is-unread {
+  border-color: #526dff;
+}
+.web-notice-list small {
+  display: block;
+  margin-top: 5px;
+  color: #a1a1aa;
+}
+.web-connection-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid #35353b;
+}
+.web-moment-viewer :focus-visible,
+.web-moment-dialog :focus-visible,
+.web-moment-card:focus-visible {
+  outline: 2px solid #8798ff;
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .web-moment-dialog,
+  .web-moment-viewer {
+    padding: 16px;
+  }
+  .web-moment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .web-moment-card {
+    min-height: 185px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .web-moment-progress span {
+    transition: none;
+  }
+}

@@ -3,6 +3,8 @@ import Link from "next/link";
 const links = [
   ["Discover", "/dashboard"],
   ["Explore", "/discover"],
+  ["Moments", "/stories"],
+  ["Notifications", "/notifications"],
   ["Messages", "/messages"],
   ["Household", "/household"],
   ["Profile", "/profile"],

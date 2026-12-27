@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProductNav } from "../../components/product-nav";
+import { ProfileMoments } from "../../components/profile-moments";
 
 function getApiUrl() {
   return (
@@ -193,6 +194,7 @@ export default function ProfilePage() {
             </div>
           </div>
         )}
+        <ProfileMoments />
         <section className="blocked-members" aria-labelledby="blocked-members-heading">
           <h2 id="blocked-members-heading">Blocked profiles</h2>
           <p>Blocked people are hidden from flatmate discovery, matches, and messages.</p>

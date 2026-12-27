@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ProductNav } from "../../components/product-nav";
+import { ProfileMoments } from "../../components/profile-moments";
 
 function getApiUrl() {
   return (
@@ -380,6 +381,7 @@ export default function FlatmatesPage() {
             >
               View Compatibility <span aria-hidden="true">↗</span>
             </Link>
+            <ProfileMoments ownerId={currentPerson.id} />
             <div className="swipe-controls" aria-label="Choose your response">
               <button
                 className="swipe-pass"

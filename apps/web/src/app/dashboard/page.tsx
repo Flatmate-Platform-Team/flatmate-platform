@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProductNav } from "../../components/product-nav";
+import { MomentsRail } from "../../components/moments-rail";
 
 function getApiUrl() {
   return (
@@ -27,32 +28,6 @@ const money = new Intl.NumberFormat("en-IN", {
   currency: "INR",
   maximumFractionDigits: 0,
 });
-const stories = [
-  {
-    name: "Ananya",
-    area: "Room tour",
-    photo:
-      "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=220&q=75",
-  },
-  {
-    name: "Rohan",
-    area: "Slow mornings",
-    photo:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=220&q=75",
-  },
-  {
-    name: "Mira",
-    area: "Our new home",
-    photo:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=220&q=75",
-  },
-  {
-    name: "Arjun",
-    area: "City guide",
-    photo:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=220&q=75",
-  },
-];
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -300,36 +275,7 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="dashboard-section dashboard-stories-section">
-          <div className="dashboard-section-title">
-            <div>
-              <p className="dashboard-kicker">LIFE, SHARED</p>
-              <h2>Roommate stories.</h2>
-            </div>
-            <Link href="/stories">
-              See all <span>↗</span>
-            </Link>
-          </div>
-          <div className="dashboard-stories">
-            {stories.map((story) => (
-              <Link href="/stories" key={story.name} className="dashboard-story">
-                <span
-                  className="dashboard-story-photo"
-                  style={{ backgroundImage: `url("${story.photo}")` }}
-                  role="img"
-                  aria-label={`Sample portrait for ${story.name}`}
-                />
-                <strong>{story.name}</strong>
-                <small>{story.area}</small>
-              </Link>
-            ))}
-            <Link href="/stories" className="dashboard-story dashboard-add-story">
-              <span>＋</span>
-              <strong>Add story</strong>
-              <small>Your next chapter</small>
-            </Link>
-          </div>
-        </section>
+        <MomentsRail />
 
         <section className="dashboard-section dashboard-nearby-section">
           <div className="dashboard-section-title">

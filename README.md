@@ -355,3 +355,14 @@ the next page. The saved-homes tab applies the last submitted filters to saved l
 **Reset** on mobile or **Reset filters** on web to see all homes.
 
 For cross-platform release checks, follow the [release verification checklist](docs/RELEASE_QA.md).
+
+### Web Moments
+
+Open **Moments** from the website navigation or the dashboard rail. Share a photo or short video,
+choose an audience and optionally add text, a sticker or a city label. Open a Moment to react, reply
+privately, save when permitted, or manage your own post. **Private Memories** is available from the
+Moments page. Friend requests and updates appear under **Notifications**.
+
+The website uses the same API, database and private media storage described in the Moments setup
+section above. Publishing requires that the API's existing storage configuration is available. No
+additional migration is required for the web interface.
