@@ -2,7 +2,14 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { ProductNav } from "../../components/product-nav";
-import { listingPhotoUrl, type ListingDetails } from "@flatmate/shared";
+import {
+  defaultListingSearch,
+  filterSavedListings,
+  listingPhotoUrl,
+  listingSearchParams,
+  type ListingDetails,
+  type ListingSearch,
+} from "@flatmate/shared";
 import { listingApiBase } from "../../lib/listings";
 
 function getApiUrl() {
@@ -41,21 +48,31 @@ export default function DiscoverPage() {
   const [saveBusyId, setSaveBusyId] = useState("");
   const [saveError, setSaveError] = useState("");
   const [showSavedOnly, setShowSavedOnly] = useState(false);
-  const [filters, setFilters] = useState({ city: "", minRent: "", maxRent: "" });
-  const visibleListings = showSavedOnly ? savedListings : listings;
+  const [filters, setFilters] = useState<ListingSearch>(defaultListingSearch);
+  const [applied, setApplied] = useState<ListingSearch>(defaultListingSearch);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const visibleListings = showSavedOnly ? filterSavedListings(savedListings, applied) : listings;
 
-  async function loadListings(nextFilters = filters) {
+  async function loadListings(nextFilters: ListingSearch, offset = 0) {
     setLoading(true);
     setError("");
-    const params = new URLSearchParams();
-    Object.entries(nextFilters).forEach(([key, value]) => {
-      if (value.trim()) params.set(key, value.trim());
-    });
+    const params = listingSearchParams(nextFilters, offset);
     try {
       const response = await fetch(`${getApiUrl()}/listings?${params}`, { credentials: "include" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message ?? "Could not load homes.");
-      setListings(result.listings);
+      setListings((current) =>
+        offset
+          ? [
+              ...current,
+              ...result.listings.filter(
+                (item: Listing) => !current.some((existing) => existing.id === item.id),
+              ),
+            ]
+          : result.listings,
+      );
+      setNextOffset(result.nextOffset ?? null);
+      setApplied(nextFilters);
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -68,7 +85,7 @@ export default function DiscoverPage() {
   }
 
   useEffect(() => {
-    void loadListings({ city: "", minRent: "", maxRent: "" });
+    void loadListings(defaultListingSearch);
   }, []);
 
   useEffect(() => {
@@ -115,7 +132,7 @@ export default function DiscoverPage() {
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void loadListings();
+    void loadListings(filters);
   }
 
   return (
@@ -134,15 +151,52 @@ export default function DiscoverPage() {
             List a room <span>↗</span>
           </a>
         </div>
-        <form className="search-panel" onSubmit={search}>
+        <form className="search-panel listing-search-panel" onSubmit={search}>
           <label>
-            City
+            City or neighbourhood
             <input
               value={filters.city}
               onChange={(event) => setFilters({ ...filters, city: event.target.value })}
               placeholder="e.g. Bengaluru"
               maxLength={80}
             />
+          </label>
+          <label>
+            Minimum bedrooms
+            <select
+              value={filters.minBedrooms}
+              onChange={(event) => setFilters({ ...filters, minBedrooms: event.target.value })}
+            >
+              <option value="">Any</option>
+              {[1, 2, 3, 4, 5].map((count) => (
+                <option key={count} value={count}>
+                  {count}+
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Furnishing
+            <select
+              value={filters.furnished}
+              onChange={(event) => setFilters({ ...filters, furnished: event.target.value })}
+            >
+              <option value="">Any</option>
+              <option value="true">Furnished</option>
+              <option value="false">Unfurnished</option>
+            </select>
+          </label>
+          <label>
+            Sort by
+            <select
+              value={filters.sort}
+              onChange={(event) => setFilters({ ...filters, sort: event.target.value })}
+            >
+              <option value="newest">Newest</option>
+              <option value="rent_asc">Lowest rent</option>
+              <option value="rent_desc">Highest rent</option>
+              <option value="available">Available soon</option>
+            </select>
           </label>
           <label>
             Rent from
@@ -166,6 +220,17 @@ export default function DiscoverPage() {
           </label>
           <button className="btn" disabled={loading}>
             {loading ? "Searching…" : "Search homes"}
+          </button>
+          <button
+            className="text-link"
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setFilters(defaultListingSearch);
+              void loadListings(defaultListingSearch);
+            }}
+          >
+            Reset filters
           </button>
         </form>
         <div className="results-heading">
@@ -289,6 +354,16 @@ export default function DiscoverPage() {
             </article>
           ))}
         </div>
+        {!showSavedOnly && nextOffset !== null && (
+          <button
+            className="btn"
+            type="button"
+            disabled={loading}
+            onClick={() => void loadListings(applied, nextOffset)}
+          >
+            {loading ? "Loading…" : "Load more homes"}
+          </button>
+        )}
       </section>
       <footer className="shell footer">
         <a className="logo" href="/">

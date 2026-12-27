@@ -16,6 +16,7 @@ import { Prisma } from "@prisma/client";
 import { AuthService } from "../auth/auth.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { listingInput } from "./listing-input";
+import { listingBrowse } from "./listing-browse";
 
 @Controller("listings")
 export class ListingsController {
@@ -44,36 +45,18 @@ export class ListingsController {
 
   @Get()
   async browse(@Query() query: Record<string, string | string[] | undefined>) {
-    const cityValue = query.city;
-    const city = typeof cityValue === "string" ? cityValue.trim().slice(0, 80) : "";
-    const where: Prisma.ListingWhereInput = {
-      status: "ACTIVE",
-      reviewStatus: { in: ["APPROVED", "LEGACY"] },
-    };
-    if (city) where.city = { contains: city, mode: "insensitive" };
-    const rentFilter: { gte?: number; lte?: number } = {};
-
-    for (const [key, field] of [
-      ["minRent", "gte"],
-      ["maxRent", "lte"],
-    ] as const) {
-      const raw = query[key];
-      if (typeof raw !== "string" || raw.trim() === "") continue;
-      const amount = Number(raw);
-      if (!Number.isInteger(amount) || amount < 0 || amount > 1000000) {
-        throw new BadRequestException("Enter a valid rent range.");
-      }
-      rentFilter[field] = amount;
-    }
-    if (Object.keys(rentFilter).length > 0) where.monthlyRent = rentFilter;
-
+    const { where, orderBy, offset, limit } = listingBrowse(query);
     const listings = await this.prisma.listing.findMany({
       where,
-      orderBy: { createdAt: "desc" },
-      take: 60,
+      orderBy,
+      skip: offset,
+      take: limit + 1,
       select: this.listingSummary,
     });
-    return { listings };
+    return {
+      listings: listings.slice(0, limit),
+      nextOffset: listings.length > limit ? offset + limit : null,
+    };
   }
 
   @Get("saved")

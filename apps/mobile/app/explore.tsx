@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   ImageBackground,
@@ -10,7 +10,13 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
-import type { ListingDetails } from "@flatmate/shared";
+import {
+  defaultListingSearch,
+  filterSavedListings,
+  listingSearchParams,
+  type ListingDetails,
+  type ListingSearch,
+} from "@flatmate/shared";
 import { mobileListingPhotoUrl } from "../lib/listing-photos";
 import { AppFrame, Eyebrow, SectionTitle, palette, ui } from "../components/app-ui";
 import { mobileApiRequest } from "../lib/auth";
@@ -32,7 +38,9 @@ const money = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
 export default function Explore() {
   const router = useRouter();
-  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState<ListingSearch>(defaultListingSearch);
+  const [applied, setApplied] = useState<ListingSearch>(defaultListingSearch);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [properties, setProperties] = useState<Listing[]>([]);
   const [savedProperties, setSavedProperties] = useState<Listing[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
@@ -41,30 +49,47 @@ export default function Explore() {
   const [error, setError] = useState("");
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const shown = useMemo(
-    () =>
-      (showSavedOnly ? savedProperties : properties).filter((item) =>
-        `${item.neighborhood ?? ""} ${item.city}`
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
-      ),
-    [properties, query, savedProperties, showSavedOnly],
+    () => (showSavedOnly ? filterSavedListings(savedProperties, applied) : properties),
+    [properties, applied, savedProperties, showSavedOnly],
   );
 
+  const loadHomes = useCallback(async (search: ListingSearch, offset = 0) => {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await mobileApiRequest<{ listings: Listing[]; nextOffset: number | null }>(
+        `/listings?${listingSearchParams(search, offset)}`,
+      );
+      setProperties((current) =>
+        offset
+          ? [
+              ...current,
+              ...result.listings.filter(
+                (item) => !current.some((existing) => existing.id === item.id),
+              ),
+            ]
+          : result.listings,
+      );
+      setNextOffset(result.nextOffset);
+      setApplied(search);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not load homes.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    Promise.all([
-      mobileApiRequest<{ listings: Listing[] }>("/listings"),
-      mobileApiRequest<{ listings: Listing[] }>("/listings/saved"),
-    ])
-      .then(([result, savedResult]) => {
-        setProperties(result.listings);
+    void loadHomes(defaultListingSearch);
+    mobileApiRequest<{ listings: Listing[] }>("/listings/saved")
+      .then((savedResult) => {
         setSavedProperties(savedResult.listings);
         setSaved(savedResult.listings.map((listing) => listing.id));
       })
       .catch((reason: unknown) =>
-        setError(reason instanceof Error ? reason.message : "Could not load homes."),
-      )
-      .finally(() => setLoading(false));
-  }, []);
+        setError(reason instanceof Error ? reason.message : "Could not load saved homes."),
+      );
+  }, [loadHomes]);
 
   async function toggleSave(id: string) {
     const isSaved = saved.includes(id);
@@ -117,10 +142,103 @@ export default function Explore() {
           accessibilityLabel="Search by city or area"
           placeholder="City or neighbourhood"
           placeholderTextColor="#85858D"
-          value={query}
-          onChangeText={setQuery}
+          value={filters.city}
+          onChangeText={(city) => setFilters({ ...filters, city })}
           style={styles.searchInput}
         />
+      </View>
+      <View style={styles.filterCard}>
+        <View style={styles.filterRow}>
+          <TextInput
+            accessibilityLabel="Minimum rent"
+            placeholder="Min rent ₹"
+            placeholderTextColor={palette.muted}
+            keyboardType="number-pad"
+            value={filters.minRent}
+            onChangeText={(minRent) => setFilters({ ...filters, minRent })}
+            style={styles.filterInput}
+          />
+          <TextInput
+            accessibilityLabel="Maximum rent"
+            placeholder="Max rent ₹"
+            placeholderTextColor={palette.muted}
+            keyboardType="number-pad"
+            value={filters.maxRent}
+            onChangeText={(maxRent) => setFilters({ ...filters, maxRent })}
+            style={styles.filterInput}
+          />
+        </View>
+        {(
+          [
+            [
+              "minBedrooms",
+              "Bedrooms",
+              [
+                ["", "Any"],
+                ["1", "1+"],
+                ["2", "2+"],
+                ["3", "3+"],
+                ["4", "4+"],
+              ],
+            ],
+            [
+              "furnished",
+              "Furnishing",
+              [
+                ["", "Any"],
+                ["true", "Furnished"],
+                ["false", "Unfurnished"],
+              ],
+            ],
+            [
+              "sort",
+              "Sort",
+              [
+                ["newest", "Newest"],
+                ["rent_asc", "Low rent"],
+                ["rent_desc", "High rent"],
+                ["available", "Available soon"],
+              ],
+            ],
+          ] as [keyof ListingSearch, string, string[][]][]
+        ).map(([key, label, options]) => (
+          <View key={key}>
+            <Text style={styles.filterLabel}>{label}</Text>
+            <View style={styles.filterRow}>
+              {options.map(([value, title]) => (
+                <Pressable
+                  key={value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: filters[key] === value }}
+                  onPress={() => setFilters({ ...filters, [key]: value })}
+                  style={[styles.filterChip, filters[key] === value && styles.toggleActive]}
+                >
+                  <Text style={styles.toggleText}>{title}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ))}
+        <View style={styles.filterRow}>
+          <Pressable
+            accessibilityRole="button"
+            disabled={loading}
+            onPress={() => void loadHomes(filters)}
+            style={[styles.toggleButton, styles.toggleActive]}
+          >
+            <Text style={styles.toggleSelected}>{loading ? "Searching…" : "Search homes"}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setFilters(defaultListingSearch);
+              void loadHomes(defaultListingSearch);
+            }}
+            style={styles.toggleButton}
+          >
+            <Text style={styles.toggleText}>Reset</Text>
+          </Pressable>
+        </View>
       </View>
       <View style={styles.viewToggle}>
         <Pressable
@@ -252,11 +370,40 @@ export default function Explore() {
           </View>
         </View>
       ))}
+      {!showSavedOnly && nextOffset !== null ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={loading}
+          onPress={() => void loadHomes(applied, nextOffset)}
+          style={[styles.toggleButton, styles.toggleActive]}
+        >
+          <Text style={styles.toggleSelected}>{loading ? "Loading…" : "Load more homes"}</Text>
+        </Pressable>
+      ) : null}
     </AppFrame>
   );
 }
 
 const styles = StyleSheet.create({
+  filterCard: { backgroundColor: palette.card, borderRadius: 16, padding: 12, gap: 10 },
+  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  filterInput: {
+    flex: 1,
+    minWidth: 100,
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: 10,
+    padding: 10,
+    color: palette.white,
+  },
+  filterLabel: { color: palette.muted, fontSize: 11, fontWeight: "700", marginBottom: 5 },
+  filterChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: palette.line,
+  },
   cityLink: { color: palette.blueLight, fontWeight: "800", paddingVertical: 10 },
   heading: { gap: 5, marginBottom: 4 },
   communityNote: { color: palette.blueLight, fontSize: 10, fontWeight: "800" },

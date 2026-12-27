@@ -346,3 +346,10 @@ Start `npm run dev:web` or `npm run dev:mobile` in another terminal. Open **Hous
 balance. The recipient confirms it, and only then do the balances change. The sender can cancel an
 unconfirmed record. Repayments are records of transfers made outside the app. Avenli does not
 collect or transfer money. If balances change before confirmation, refresh and check the amount.
+
+## Property search filters
+
+Open **Explore** on web or mobile. Enter a city or neighbourhood, optionally choose a rent range,
+minimum bedrooms and furnishing, then select a sort order and search. **Load more homes** fetches
+the next page. The saved-homes tab applies the last submitted filters to saved listings. Use
+**Reset** on mobile or **Reset filters** on web to see all homes.

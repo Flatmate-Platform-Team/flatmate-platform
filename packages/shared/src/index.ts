@@ -155,3 +155,51 @@ export function listingPayload(draft: ListingDraft) {
       .filter(Boolean),
   };
 }
+
+export type ListingSearch = {
+  city: string;
+  minRent: string;
+  maxRent: string;
+  minBedrooms: string;
+  furnished: string;
+  sort: string;
+};
+
+export const defaultListingSearch: ListingSearch = {
+  city: "",
+  minRent: "",
+  maxRent: "",
+  minBedrooms: "",
+  furnished: "",
+  sort: "newest",
+};
+
+export function listingSearchParams(search: ListingSearch, offset = 0) {
+  const params = new URLSearchParams();
+  Object.entries(search).forEach(([key, value]) => {
+    if (value.trim()) params.set(key, value.trim());
+  });
+  params.set("offset", String(offset));
+  params.set("limit", "30");
+  return params;
+}
+
+export function filterSavedListings<T extends ListingDetails>(
+  items: T[],
+  search: ListingSearch,
+): T[] {
+  const location = search.city.trim().toLowerCase();
+  const result = items.filter(
+    (item) =>
+      (!location || `${item.city} ${item.neighborhood ?? ""}`.toLowerCase().includes(location)) &&
+      (!search.minRent || item.monthlyRent >= Number(search.minRent)) &&
+      (!search.maxRent || item.monthlyRent <= Number(search.maxRent)) &&
+      (!search.minBedrooms || item.bedrooms >= Number(search.minBedrooms)) &&
+      (!search.furnished || item.furnished === (search.furnished === "true")),
+  );
+  if (search.sort === "rent_asc") result.sort((a, b) => a.monthlyRent - b.monthlyRent);
+  if (search.sort === "rent_desc") result.sort((a, b) => b.monthlyRent - a.monthlyRent);
+  if (search.sort === "available")
+    result.sort((a, b) => a.availableFrom.localeCompare(b.availableFrom));
+  return result;
+}
