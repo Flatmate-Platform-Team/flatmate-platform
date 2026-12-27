@@ -54,6 +54,14 @@ external storage. The API also connects to the database during startup, so a sta
 failure can prevent either endpoint from being available. Follow the local database setup in the
 README if startup fails. These endpoints do not run migrations.
 
+### One-command local check
+
+With the API running, run `npm run check:api` from the repository root. The command checks the API
+and database readiness and exits with a nonzero status if either check fails. To use a different API
+address, pass its origin without credentials or a path, for example
+`npm run check:api -- http://localhost:4001`. The check does not read environment files or change
+the database. If the API cannot start, review its local terminal output first.
+
 ## Local integration setup
 
 Follow the [local PostgreSQL and mobile setup](../README.md#local-postgresql-setup) in the README.

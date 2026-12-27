@@ -20,6 +20,7 @@
     "build:api": "npm run build --workspace backend",
     "test": "npm run db:check && npm run build:api && node --test backend/test/*.test.cjs",
     "verify:local": "node scripts/verify-local.cjs",
+    "check:api": "node scripts/check-api.cjs",
     "db:generate": "npm run prisma:generate --workspace backend",
     "db:check": "node backend/scripts/check-migrations.cjs",
     "db:migrate": "npm run db:check && npm run prisma:deploy --workspace backend",
