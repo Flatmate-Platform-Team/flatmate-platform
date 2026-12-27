@@ -6,6 +6,11 @@ development database and existing test accounts. Do not reset a database.
 
 ## Automated checks
 
+Run `npm run verify:local` from the repository root for the backend build and tests, formatting, and
+web and mobile TypeScript checks. The command reports each result and exits unsuccessfully if any
+check fails. It does not start the application, connect to PostgreSQL or build the website. Run the
+production web build separately in your configured local checkout.
+
 From the repository root, after installing dependencies and generating the Prisma client, run
 
 ```powershell
@@ -56,6 +61,7 @@ or device for each member.
 | Save and reopen a home      | The saved listing remains visible on the other platform for the same account.                                                                          |
 | Create and review a listing | Follow the [listing workflow checklist](listing-workflow-qa.md).                                                                                       |
 | Post a Moment               | On a phone, capture or select media, choose an audience, publish and open it as an intended viewer. Check replies and expiry with a local test Moment. |
+| Web Moments                 | Share a photo or short video, open it from the dashboard, react and reply as another member, then check Notifications and Private Memories.            |
 | Record a repayment          | In a shared household, record an expense, submit a repayment and confirm it as the recipient. Balances change after confirmation.                      |
 
 Repeat the mobile checks on iOS and Android. Check camera and gallery permission prompts, media

@@ -22,6 +22,10 @@ India-first Gen Z flatmate and property discovery platform scaffold.
 
 ### Code formatting
 
+Run `npm run verify:local` from the project root to check the backend tests, formatting, and web and
+mobile TypeScript together. See the [release checklist](docs/RELEASE_QA.md) for device and database
+checks.
+
 Install the recommended **Prettier** VS Code extension when prompted. Supported source,
 configuration, and Markdown files format on save. From the project root, run `npm run format` to
 format them all or `npm run format:check` to check formatting. Local `.env` files, password/secret
