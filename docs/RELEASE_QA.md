@@ -20,6 +20,11 @@ The HTTP workflow tests use in-memory repositories and test identities. They exe
 routes and response handling without connecting to PostgreSQL or performing real sign-in. They do
 not verify PostgreSQL queries or native device behavior.
 
+The Moments journey test processes a real generated PNG through the image pipeline and checks
+publishing, viewing, reactions, replies, saving, expiry and cleanup with in-memory storage. A
+separate short-video check uses the bundled video processor when available. Neither test uploads to
+an object-storage provider.
+
 For native bundling, run from `apps/mobile`
 
 ```powershell

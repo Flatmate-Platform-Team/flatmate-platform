@@ -6,12 +6,13 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import ffmpegPath from "ffmpeg-static";
-import sharp from "sharp";
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+const ffmpegPath = require("ffmpeg-static") as string | null;
+const sharp = require("sharp") as typeof import("sharp").default;
 
 @Injectable()
 export class MomentsStorageService {
