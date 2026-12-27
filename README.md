@@ -319,3 +319,13 @@ Approval records a listing review and does not verify ownership of the property.
 existing member and administrator account after migrating.
 
 For automated and manual workflow checks, see [Listing workflow QA](docs/listing-workflow-qa.md).
+
+## Checking migration files
+
+Run `npm run db:check` from the repository root to check that each migration folder contains a
+nonempty `migration.sql`. This check does not connect to PostgreSQL. Both migration commands run it
+automatically before Prisma.
+
+If a file is missing, restore the tracked migration from Git. If an extra folder is empty and
+untracked, confirm it contains no work before removing it. Do not delete or edit migrations that
+have already been applied to a database.
