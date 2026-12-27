@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AppController } from "./app.controller";
+import { HealthController } from "./health.controller";
 import { PrismaModule } from "./prisma/prisma.module";
 import { AuthController } from "./auth/auth.controller";
 import { AuthService } from "./auth/auth.service";
@@ -30,6 +31,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
   imports: [PrismaModule, ScheduleModule.forRoot()],
   controllers: [
     AppController,
+    HealthController,
     AuthController,
     ProfilesController,
     ListingsController,

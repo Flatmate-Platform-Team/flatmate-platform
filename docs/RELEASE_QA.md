@@ -39,6 +39,21 @@ npx expo export --platform android
 
 An export checks JavaScript bundling. Device testing is still needed for native features.
 
+## API health checks
+
+With the API running locally on port 4000, check it from PowerShell using
+
+```powershell
+Invoke-RestMethod http://localhost:4000/health/live
+Invoke-RestMethod http://localhost:4000/health/ready
+```
+
+The first endpoint confirms the running API can respond. The second checks database connectivity and
+returns HTTP 503 if the database cannot respond within two seconds. It does not check migrations or
+external storage. The API also connects to the database during startup, so a startup connection
+failure can prevent either endpoint from being available. Follow the local database setup in the
+README if startup fails. These endpoints do not run migrations.
+
 ## Local integration setup
 
 Follow the [local PostgreSQL and mobile setup](../README.md#local-postgresql-setup) in the README.
