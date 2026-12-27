@@ -1,0 +1,58 @@
+# Release verification checklist
+
+This checklist covers the core member journey across the website and mobile apps. Record the commit,
+device or browser, operating system, result and reproduction steps for each check. Use a local
+development database and existing test accounts. Do not reset a database.
+
+## Automated checks
+
+From the repository root, after installing dependencies and generating the Prisma client, run
+
+```powershell
+npm run db:generate
+npm test
+npm run format:check
+npm run build:web
+npx tsc --noEmit -p apps/mobile/tsconfig.json
+```
+
+The HTTP workflow tests use in-memory repositories and test identities. They exercise application
+routes and response handling without connecting to PostgreSQL or performing real sign-in. They do
+not verify PostgreSQL queries or native device behavior.
+
+For native bundling, run from `apps/mobile`
+
+```powershell
+npx expo export --platform ios
+npx expo export --platform android
+```
+
+An export checks JavaScript bundling. Device testing is still needed for native features.
+
+## Local integration setup
+
+Follow the [local PostgreSQL and mobile setup](../README.md#local-postgresql-setup) in the README.
+With your own local database configured, run `npm run db:migrate` and `npm run db:generate`. Start
+the API with `npm run dev:api`, the web app with `npm run dev:web`, and Expo with
+`npm run dev:mobile` in separate terminals. For a phone, set `EXPO_PUBLIC_API_URL` to the API
+address reachable from that phone. Use two existing member accounts and a separate browser profile
+or device for each member.
+
+## Member journeys
+
+| Check                       | Expected result                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sign in on web and mobile   | Each member sees their own profile and can sign out.                                                                                                   |
+| Edit profile preferences    | Saved changes appear after reopening the profile.                                                                                                      |
+| Like each other             | One mutual match appears for both members. Repeating the action does not create another match.                                                         |
+| Exchange messages           | The recipient sees an unread count, opens the conversation, replies, and the count clears.                                                             |
+| Restart and reopen          | The match and both messages remain available. Load older messages when there are enough records.                                                       |
+| Search homes                | Location, budget, bedrooms, furnishing, sorting and next-page results reflect the selected filters.                                                    |
+| Save and reopen a home      | The saved listing remains visible on the other platform for the same account.                                                                          |
+| Create and review a listing | Follow the [listing workflow checklist](listing-workflow-qa.md).                                                                                       |
+| Post a Moment               | On a phone, capture or select media, choose an audience, publish and open it as an intended viewer. Check replies and expiry with a local test Moment. |
+| Record a repayment          | In a shared household, record an expense, submit a repayment and confirm it as the recipient. Balances change after confirmation.                      |
+
+Repeat the mobile checks on iOS and Android. Check camera and gallery permission prompts, media
+preview, upload progress, navigation and keyboard behavior on actual devices. Record any checks that
+could not be run and the reason.

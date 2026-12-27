@@ -353,3 +353,5 @@ Open **Explore** on web or mobile. Enter a city or neighbourhood, optionally cho
 minimum bedrooms and furnishing, then select a sort order and search. **Load more homes** fetches
 the next page. The saved-homes tab applies the last submitted filters to saved listings. Use
 **Reset** on mobile or **Reset filters** on web to see all homes.
+
+For cross-platform release checks, follow the [release verification checklist](docs/RELEASE_QA.md).
