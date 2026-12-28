@@ -7,6 +7,9 @@ const { NestFactory } = require("@nestjs/core");
 const { PrismaClient } = require("@prisma/client");
 const { ProfilesController } = require("../dist/profiles/profiles.controller.js");
 const { DiscoveryController } = require("../dist/discovery/discovery.controller.js");
+const { HouseholdsController } = require("../dist/moments/households.controller.js");
+const { HouseholdFeaturesController } = require("../dist/moments/household-features.controller.js");
+const { MomentsService } = require("../dist/moments/moments.service.js");
 const { MessagesController } = require("../dist/messages/messages.controller.js");
 const { AuthController } = require("../dist/auth/auth.controller.js");
 const { AuthService } = require("../dist/auth/auth.service.js");
@@ -41,8 +44,16 @@ test("registration, profiles, discovery, matching and messaging persist in Postg
   try {
     class JourneyModule {}
     Module({
-      controllers: [AuthController, ProfilesController, DiscoveryController, MessagesController],
+      controllers: [
+        AuthController,
+        ProfilesController,
+        DiscoveryController,
+        MessagesController,
+        HouseholdsController,
+        HouseholdFeaturesController,
+      ],
       providers: [
+        { provide: MomentsService, useValue: { notify: async () => {} } },
         { provide: PrismaService, useValue: db },
         AuthService,
         { provide: OAuthService, useValue: {} },
@@ -127,6 +138,35 @@ test("registration, profiles, discovery, matching and messaging persist in Postg
     assert.equal(received.photo, undefined);
     const image = await request("first", path + "/photos/" + encodeURIComponent(message.id));
     assert.match(image.data, /^data:image\/jpeg;base64,/);
+    const { household } = await request("first", "/households", "POST", { name: "Test household" });
+    const home = "/households/" + household.id;
+    await db.friendship.create({
+      data: {
+        requesterId: ids[0],
+        recipientId: ids[1],
+        status: "ACCEPTED",
+        acceptedAt: new Date(),
+      },
+    });
+    await request("first", home + "/invitations", "POST", { userId: ids[1] });
+    assert.equal(
+      (await request("second", "/households/invitations")).invitations[0].householdId,
+      household.id,
+    );
+    await request("second", home + "/accept", "POST", {});
+    const terms = home + "/agreement";
+    const first = await request("first", terms, "PUT", { monthlyRent: 20000 });
+    await request("second", terms + "/acknowledge", "POST", first.agreement);
+    assert.equal((await request("first", terms)).agreement.acknowledgements.length, 1);
+    const revised = await request("first", terms, "PUT", { monthlyRent: 21000 });
+    assert.equal(revised.agreement.acknowledgements.length, 0);
+    const stale = await fetch(base + terms + "/acknowledge", {
+      method: "POST",
+      headers: { authorization: "Bearer " + sessions.second, "Content-Type": "application/json" },
+      body: JSON.stringify(first.agreement),
+    });
+    assert.equal(stale.status, 409);
+    await request("second", terms + "/acknowledge", "POST", revised.agreement);
     if (process.env.FLATMATE_LOCAL_BENCHMARK === "1") {
       const times = [];
       const paths = ["/messages", "/profiles/me", "/flatmates/dashboard", path];
