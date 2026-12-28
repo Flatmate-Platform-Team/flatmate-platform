@@ -14,6 +14,7 @@ function apiUrl() {
 type Member = { id: string; displayName: string };
 type Household = { id: string; name: string; creatorId: string; members: Member[] };
 type Agreement = {
+  updatedAt: string;
   id: string;
   monthlyRent: number | null;
   moveInDate: string | null;
@@ -176,6 +177,7 @@ export default function AgreementPage() {
     try {
       await request(`/households/${encodeURIComponent(selected.id)}/agreement/acknowledge`, {
         method: "POST",
+        body: JSON.stringify({ id: agreement?.id, updatedAt: agreement?.updatedAt }),
       });
       await loadAgreement(selected.id);
       setNotice("Your acknowledgement was saved for this agreement version.");

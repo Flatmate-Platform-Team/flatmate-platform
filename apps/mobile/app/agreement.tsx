@@ -7,6 +7,7 @@ import { getSignedInUser, mobileApiRequest } from "../lib/auth";
 type Member = { id: string; displayName: string };
 type Household = { id: string; name: string; creatorId: string; members: Member[] };
 type Agreement = {
+  updatedAt: string;
   id: string;
   monthlyRent: number | null;
   moveInDate: string | null;
@@ -133,7 +134,10 @@ export default function Agreement() {
     try {
       await mobileApiRequest(
         `/households/${encodeURIComponent(household.id)}/agreement/acknowledge`,
-        { method: "POST" },
+        {
+          method: "POST",
+          body: JSON.stringify({ id: agreement?.id, updatedAt: agreement?.updatedAt }),
+        },
       );
       await loadAgreement(household.id);
       setNotice("Your acknowledgement was saved for this version.");

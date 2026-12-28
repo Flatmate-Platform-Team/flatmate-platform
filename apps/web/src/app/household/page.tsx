@@ -93,6 +93,11 @@ export default function HouseholdPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [friends, setFriends] = useState<Member[]>([]);
+  const [invites, setInvites] = useState<
+    { householdId: string; name: string; invitedBy: Member }[]
+  >([]);
+  const [sent, setSent] = useState<string[]>([]);
   const [householdName, setHouseholdName] = useState("");
   const [expenseTitle, setExpenseTitle] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("");
@@ -112,10 +117,14 @@ export default function HouseholdPage() {
     : (creditors[0]?.userId ?? "");
 
   const loadHouseholds = useCallback(async () => {
-    const [user, result] = await Promise.all([
+    const [user, result, connections, invitations] = await Promise.all([
       readJson<{ user: { id: string; displayName: string } }>("/auth/me"),
       readJson<{ households: Household[] }>("/households/me"),
+      readJson<{ friends: Member[] }>("/friends"),
+      readJson<{ invitations: typeof invites }>("/households/invitations"),
     ]);
+    setFriends(connections.friends);
+    setInvites(invitations.invitations);
     setUserId(user.user.id);
     setHouseholds(result.households);
     setHouseholdId((current) =>
@@ -274,12 +283,68 @@ export default function HouseholdPage() {
         ) : null}
         {loading && !selected ? <p className="listing-state">Loading household…</p> : null}
 
-        {!loading && !error && !households.length ? (
+        {invites.map((invite) => (
+          <section className="feature-card" key={invite.householdId}>
+            <h2>{invite.name}</h2>
+            <p>{invite.invitedBy.displayName} invited you to share this household.</p>
+            <button
+              className="dashboard-primary"
+              disabled={busy}
+              onClick={() =>
+                void perform(async () => {
+                  await readJson(
+                    "/households/" + encodeURIComponent(invite.householdId) + "/accept",
+                    { method: "POST" },
+                  );
+                  await loadHouseholds();
+                  setHouseholdId(invite.householdId);
+                }, "Joined household.")
+              }
+            >
+              Join household
+            </button>
+          </section>
+        ))}
+        {selected?.creatorId === userId && selected && (
+          <details className="feature-card">
+            <summary>Invite friends to {selected.name}</summary>
+            <p>
+              Only accepted friends can join.{" "}
+              <a className="text-link" href="/notifications">
+                Manage friends ↗
+              </a>
+            </p>
+            {friends
+              .filter((f) => !selected.members.some((m) => m.id === f.id))
+              .map((f) => {
+                const key = selected.id + ":" + f.id;
+                return (
+                  <button
+                    key={key}
+                    className="dashboard-primary"
+                    disabled={busy || sent.includes(key)}
+                    onClick={() =>
+                      void perform(async () => {
+                        await readJson(
+                          "/households/" + encodeURIComponent(selected.id) + "/invitations",
+                          { method: "POST", body: JSON.stringify({ userId: f.id }) },
+                        );
+                        setSent((prev) => [...prev, key]);
+                      }, "Invitation sent.")
+                    }
+                  >
+                    {sent.includes(key) ? "Invited" : "Invite"} {f.displayName}
+                  </button>
+                );
+              })}
+          </details>
+        )}
+        {!loading && !households.length ? (
           <section className="feature-card household-create">
             <h2>Create your household</h2>
             <p>
               Start a shared space for expenses, chores, and agreements. Invite accepted friends
-              from the mobile Household screen.
+              after creating your household.
             </p>
             <form onSubmit={createHousehold}>
               <label>

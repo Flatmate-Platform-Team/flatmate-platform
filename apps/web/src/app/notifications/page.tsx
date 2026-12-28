@@ -6,6 +6,7 @@ import { ProductNav } from "../../components/product-nav";
 import { momentsRequest } from "../../lib/moments";
 
 type Notice = {
+  type: string;
   id: string;
   message: string;
   momentId: string | null;
@@ -99,6 +100,11 @@ export default function NotificationsPage() {
               </div>
               <div className="web-moment-actions">
                 {!item.readAt && <button onClick={() => void markRead(item)}>Mark read</button>}
+                {item.type === "HOUSEHOLD_INVITE" && (
+                  <Link href="/household" onClick={() => void markRead(item)}>
+                    Review invitation ↗
+                  </Link>
+                )}
                 {item.momentId && (
                   <Link
                     href={`/stories?moment=${encodeURIComponent(item.momentId)}`}

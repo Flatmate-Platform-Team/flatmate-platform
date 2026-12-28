@@ -120,6 +120,7 @@ export class HouseholdsController {
     const existing = await this.db.householdMember.findUnique({
       where: { householdId_userId: { householdId: id, userId: targetId } },
     });
+    if (existing?.status === "INVITED") return { status: "INVITED" };
     if (existing?.status === "ACTIVE") return { status: "ACTIVE" };
     if (existing)
       await this.db.householdMember.update({

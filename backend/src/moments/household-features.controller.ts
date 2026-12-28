@@ -397,23 +397,33 @@ export class HouseholdFeaturesController {
   }
 
   @Post(":id/agreement/acknowledge")
-  async acknowledgeAgreement(@Req() req: Request, @Param("id") householdId: string) {
+  async acknowledgeAgreement(
+    @Req() req: Request,
+    @Param("id") householdId: string,
+    @Body() input: { id: string; updatedAt: string },
+  ) {
     const user = await this.user(req);
     await this.member(user.id, householdId);
-    const agreement = await this.db.householdAgreement.findUnique({
-      where: { householdId },
-      select: { id: true },
+    return this.db.$transaction(async (tx: import("@prisma/client").Prisma.TransactionClient) => {
+      const [agreement] = await tx.$queryRaw<
+        { id: string; updatedAt: Date }[]
+      >`SELECT "id","updatedAt" FROM "HouseholdAgreement" WHERE "householdId"=${householdId} FOR UPDATE`;
+      if (
+        !agreement ||
+        agreement.id !== input?.id ||
+        agreement.updatedAt.toISOString() !== input.updatedAt
+      )
+        throw new ConflictException(
+          "Agreement changed. Reopen it and review the latest terms before acknowledging.",
+        );
+      const acknowledgement = await tx.householdAgreementAcknowledgement.upsert({
+        where: { agreementId_userId: { agreementId: agreement.id, userId: user.id } },
+        create: { agreementId: agreement.id, userId: user.id },
+        update: {},
+      });
+      return { acknowledgement };
     });
-    if (!agreement)
-      throw new NotFoundException("The household agreement has not been created yet.");
-    const acknowledgement = await this.db.householdAgreementAcknowledgement.upsert({
-      where: { agreementId_userId: { agreementId: agreement.id, userId: user.id } },
-      create: { agreementId: agreement.id, userId: user.id },
-      update: { acknowledgedAt: new Date() },
-    });
-    return { acknowledgement };
   }
-
   private optionalDate(value: unknown, label: string): Date | null {
     if (value === undefined || value === null || value === "") return null;
     if (typeof value !== "string") throw new BadRequestException(`${label} must be a date.`);
