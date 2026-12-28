@@ -39,6 +39,25 @@ npx expo export --platform android
 
 An export checks JavaScript bundling. Device testing is still needed for native features.
 
+## PostgreSQL member journey
+
+The optional integration test uses real PostgreSQL and the NestJS HTTP routes. It registers two
+temporary members, signs them in, saves preferences, checks discovery and compatibility, creates a
+mutual match, and exchanges a message. It checks unread counts and removes its generated members
+afterward. It uses a test module and does not exercise the browser, native apps, OAuth providers or
+rate-limit behavior.
+
+1. Create a **dedicated local test database** named `flatmate_test_` followed by a test identifier.
+   Never point this test at a development or production database.
+2. Apply the repository migrations to that database using your local Prisma setup.
+3. Set `FLATMATE_TEST_DATABASE_URL` in the terminal environment to that database's connection URL
+   using your local private configuration method. Keep the value out of source control and logs.
+4. From the repository root, run `npm run test:integration:local`.
+
+The test requires a loopback PostgreSQL address and the test database name prefix. If a test is
+interrupted, generated accounts may remain in the dedicated test database. The test does not reset
+the database.
+
 ## API health checks
 
 With the API running locally on port 4000, check it from PowerShell using
