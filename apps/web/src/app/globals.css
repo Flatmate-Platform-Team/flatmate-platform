@@ -5776,3 +5776,78 @@ button:focus-visible {
   opacity: 0.5;
   cursor: default;
 }
+
+/* Keep account actions reachable as the navigation fills the available width. */
+.product-links {
+  min-width: 0;
+  overflow-x: auto;
+  scroll-padding-inline: 8px;
+}
+.product-links a {
+  flex-shrink: 0;
+  min-height: 44px;
+  font-size: 13px;
+}
+.product-avatar {
+  flex-shrink: 0;
+}
+.product-page :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #e8ff00;
+  outline-offset: 2px;
+  scroll-margin-top: 144px;
+}
+.product-links a:focus-visible {
+  outline-offset: -3px;
+}
+.product-page .bubble {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.product-page .message-time {
+  font-size: 12px;
+  color: #f0f1ff;
+}
+.product-page .message-composer button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.product-page .dashboard-city-list {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 16px;
+}
+.product-page .dashboard-city-list button {
+  min-height: 44px;
+}
+@media (max-width: 1000px) {
+  .product-nav {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    gap: 8px;
+    overflow: visible;
+  }
+  .product-links {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 4px;
+    scroll-snap-type: x proximity;
+  }
+  .product-links a {
+    scroll-snap-align: start;
+    padding: 0 12px;
+  }
+  .product-avatar {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-page *,
+  .product-page *::before,
+  .product-page *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

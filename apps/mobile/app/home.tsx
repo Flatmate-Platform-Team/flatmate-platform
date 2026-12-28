@@ -87,14 +87,6 @@ export default function Home() {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Notifications"
-          onPress={() => router.push("/notifications")}
-          style={styles.userAvatar}
-        >
-          <Text style={styles.userInitial}>◉</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
           accessibilityLabel="Open profile"
           onPress={() => router.push("/profile")}
           style={styles.userAvatar}
@@ -277,7 +269,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 1,
   },
-  greetingCopy: { gap: 5 },
+  greetingCopy: { gap: 5, flex: 1 },
   greeting: { color: palette.white, fontSize: 24, fontWeight: "900", letterSpacing: -0.8 },
   wave: { fontSize: 20 },
   location: { color: palette.muted, fontSize: 12 },

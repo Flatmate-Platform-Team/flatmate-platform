@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -48,6 +49,8 @@ export function AppFrame({
   scrollable?: boolean;
 }) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const bottom = Math.max(insets.bottom, 12);
   useEffect(() => {
     let active = true;
     getSignedInUser()
@@ -60,7 +63,12 @@ export function AppFrame({
     };
   }, [router]);
   return (
-    <View style={styles.page}>
+    <View
+      style={[
+        styles.page,
+        { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
+      ]}
+    >
       <View pointerEvents="none" style={styles.glowBlue} />
       <View pointerEvents="none" style={styles.glowGold} />
       <View style={styles.topbar}>
@@ -80,23 +88,32 @@ export function AppFrame({
           style={styles.notification}
         >
           <Text style={styles.notificationIcon}>◌</Text>
-          <View style={styles.notificationDot} />
         </Pressable>
       </View>
       {scrollable ? (
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[styles.content, { paddingBottom: bottom + 100 }]}
+          showsVerticalScrollIndicator={false}
+        >
           {children}
         </ScrollView>
       ) : (
-        <View style={{ flex: 1, paddingHorizontal: 16 }}>{children}</View>
+        <View style={{ flex: 1, paddingHorizontal: 16, marginBottom: bottom + 80 }}>
+          {children}
+        </View>
       )}
-      <View style={styles.navShell} accessibilityRole="tablist">
+      <View
+        style={[styles.navShell, { bottom, left: insets.left + 12, right: insets.right + 12 }]}
+        accessibilityRole="tablist"
+      >
         {tabs.map((tab) => {
           const selected = active === tab.label;
           return (
             <Pressable
               key={tab.label}
               accessibilityRole="tab"
+              accessibilityLabel={tab.label}
               accessibilityState={{ selected }}
               onPress={() => router.replace(tab.route)}
               style={styles.navItem}
@@ -104,7 +121,11 @@ export function AppFrame({
               <View style={[styles.navIconWrap, selected && styles.navIconActive]}>
                 <Text style={[styles.navIcon, selected && styles.navIconSelected]}>{tab.icon}</Text>
               </View>
-              <Text style={[styles.navLabel, selected && styles.navLabelSelected]}>
+              <Text
+                adjustsFontSizeToFit
+                numberOfLines={1}
+                style={[styles.navLabel, selected && styles.navLabelSelected]}
+              >
                 {tab.label}
               </Text>
             </Pressable>
@@ -225,7 +246,7 @@ const styles = StyleSheet.create({
   },
   topbar: {
     height: 60,
-    marginTop: 46,
+
     paddingHorizontal: 24,
     flexDirection: "row",
     alignItems: "center",
@@ -234,8 +255,8 @@ const styles = StyleSheet.create({
   brand: { color: palette.white, fontSize: 25, fontWeight: "900", letterSpacing: -1.2 },
   brandDot: { color: palette.blueLight },
   notification: {
-    width: 42,
-    height: 42,
+    width: 46,
+    height: 46,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -244,20 +265,11 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.06)",
   },
   notificationIcon: { color: palette.white, fontSize: 19 },
-  notificationDot: {
-    position: "absolute",
-    top: 9,
-    right: 9,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: palette.yellow,
-  },
   content: { paddingHorizontal: 22, paddingTop: 18, paddingBottom: 130, gap: 22 },
   navShell: {
     position: "absolute",
     right: 14,
-    bottom: 30,
+
     left: 14,
     height: 72,
     flexDirection: "row",
@@ -274,7 +286,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 12 },
     elevation: 16,
   },
-  navItem: { minWidth: 55, alignItems: "center", justifyContent: "center", gap: 3 },
+  navItem: { flex: 1, minHeight: 54, alignItems: "center", justifyContent: "center", gap: 3 },
   navIconWrap: {
     width: 34,
     height: 30,
@@ -285,7 +297,7 @@ const styles = StyleSheet.create({
   navIconActive: { backgroundColor: palette.blue },
   navIcon: { color: palette.muted, fontSize: 20, lineHeight: 24, fontWeight: "700" },
   navIconSelected: { color: palette.white },
-  navLabel: { color: palette.muted, fontSize: 9, fontWeight: "600" },
+  navLabel: { color: "#C2C2CF", fontSize: 11, fontWeight: "600" },
   navLabelSelected: { color: palette.white },
   eyebrow: { color: palette.blueLight, fontSize: 10, fontWeight: "900", letterSpacing: 1.6 },
   sectionTitleRow: {
