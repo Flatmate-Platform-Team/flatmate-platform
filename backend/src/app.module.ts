@@ -1,3 +1,4 @@
+import { DeviceAlerts, DeviceController } from "./moments/device-alerts";
 import { Module } from "@nestjs/common";
 import { AppController } from "./app.controller";
 import { HealthController } from "./health.controller";
@@ -30,6 +31,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
 @Module({
   imports: [PrismaModule, ScheduleModule.forRoot()],
   controllers: [
+    DeviceController,
     AppController,
     HealthController,
     AuthController,
@@ -48,6 +50,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
     MessagesController,
   ],
   providers: [
+    DeviceAlerts,
     AuthService,
     AuthRateLimitService,
     OAuthService,

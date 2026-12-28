@@ -377,3 +377,12 @@ Moments page. Friend requests and updates appear under **Notifications**.
 The website uses the same API, database and private media storage described in the Moments setup
 section above. Publishing requires that the API's existing storage configuration is available. No
 additional migration is required for the web interface.
+
+## Mobile device alerts
+
+Apply migrations and regenerate Prisma before starting the API. Use a native build with an Expo
+project ID and platform push credentials configured by the project owner. Expo Go keeps the in-app
+feed. In Notifications, enable alerts for this sign-in on a physical phone. Messages and social
+updates send generic alerts through Expo. Tap an alert to open the inbox or notifications. Turn
+alerts off from the same screen. Delivery is best effort. Test foreground and background behavior on
+each platform before release.

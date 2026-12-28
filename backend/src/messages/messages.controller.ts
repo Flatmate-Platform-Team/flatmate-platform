@@ -1,3 +1,5 @@
+import { Optional } from "@nestjs/common";
+import { DeviceAlerts } from "../moments/device-alerts";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { prepareListingPhoto } from "../listings/listing-photo";
 import { randomUUID } from "node:crypto";
@@ -50,6 +52,7 @@ export class MessagesController {
     private readonly auth: AuthService,
     private readonly prisma: PrismaService,
     private readonly rateLimits: AuthRateLimitService,
+    @Optional() private readonly alerts?: DeviceAlerts,
   ) {}
 
   @Get()
@@ -165,7 +168,7 @@ export class MessagesController {
     const body = caption || (file ? "Photo" : "");
     if (!body || body.length > 2000)
       throw new BadRequestException("Write a message up to 2,000 characters long.");
-    await this.assertAvailableMatch(matchId, user.id);
+    const peer = await this.assertAvailableMatch(matchId, user.id);
     this.rateLimits.consume({
       scope: "messages",
       ip: req.ip ?? "unknown",
@@ -183,7 +186,7 @@ export class MessagesController {
       throw new BadRequestException("Invalid message reference.");
     const id = clientId ? user.id + ":" + clientId : randomUUID();
     const photo = file ? await prepareListingPhoto(file.buffer) : null;
-    await this.prisma.$executeRaw`
+    const inserted = await this.prisma.$executeRaw`
       INSERT INTO "Message" ("id", "matchId", "senderId", "body","photo")
       VALUES (${id}, ${matchId}, ${user.id}, ${body},${photo}::bytea)
       ON CONFLICT ("id") DO NOTHING
@@ -194,6 +197,7 @@ export class MessagesController {
     `;
     if (!rows.length || rows[0].body !== body || Boolean(rows[0].hasPhoto) !== Boolean(photo))
       throw new BadRequestException("This message reference was already used.");
+    if (inserted) void this.alerts?.send(peer.id, "messages").catch(() => undefined);
     return { message: { ...rows[0], isMine: true } };
   }
 

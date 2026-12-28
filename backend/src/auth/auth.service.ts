@@ -186,6 +186,10 @@ export class AuthService {
   }
 
   async getUserFromToken(token?: string) {
+    return (await this.activeSession(token)).user;
+  }
+
+  async activeSession(token?: string) {
     if (!token) throw new UnauthorizedException("Please sign in to continue.");
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: hashToken(token) },
@@ -197,7 +201,7 @@ export class AuthService {
       if (session) await this.prisma.session.delete({ where: { id: session.id } });
       throw new UnauthorizedException("Your session has expired. Please sign in again.");
     }
-    return session.user;
+    return session;
   }
 
   async logoutToken(token?: string) {

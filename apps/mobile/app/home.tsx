@@ -87,6 +87,14 @@ export default function Home() {
         </View>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Notifications"
+          onPress={() => router.push("/notifications")}
+          style={styles.userAvatar}
+        >
+          <Text style={styles.userInitial}>◉</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Open profile"
           onPress={() => router.push("/profile")}
           style={styles.userAvatar}

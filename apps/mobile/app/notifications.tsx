@@ -1,3 +1,4 @@
+import { DeviceAlerts } from "../components/device-alerts";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -76,6 +77,7 @@ export default function Notifications() {
         <Text style={ui.heading}>Little things, worth a look.</Text>
         <Text style={ui.subheading}>{live}</Text>
       </View>
+      <DeviceAlerts />
       {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
       {error ? (
         <Pressable onPress={() => void refresh()}>

@@ -1,3 +1,5 @@
+import { Optional } from "@nestjs/common";
+import { DeviceAlerts } from "../moments/device-alerts";
 import {
   BadRequestException,
   ForbiddenException,
@@ -27,6 +29,7 @@ export class MomentsService {
     private readonly prisma: PrismaService,
     private readonly storage: MomentsStorageService,
     private readonly gateway: MomentsGateway,
+    @Optional() private readonly alerts?: DeviceAlerts,
   ) {
     this.db = prisma as any;
   }
@@ -401,6 +404,7 @@ export class MomentsService {
       data: { recipientId, actorId, momentId, type, message },
     });
     this.gateway.notifyUser(recipientId, n);
+    void this.alerts?.send(recipientId, "notifications").catch(() => undefined);
   }
   async expireBatch() {
     const rows = await this.db.moment.findMany({
