@@ -1,94 +1,53 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
-import { AppFrame, Eyebrow, PreviewTag, SectionTitle, palette, ui } from "../components/app-ui";
+import { useFocusEffect, useRouter } from "expo-router";
+import { AppFrame, Eyebrow, SectionTitle, palette, ui } from "../components/app-ui";
 import { MobileApiError, mobileApiRequest } from "../lib/auth";
 
-type Verification = {
-  email: { status: "VERIFIED" | "NOT_VERIFIED"; providers: string[] };
-};
-
-const providerNames: Record<string, string> = {
-  GOOGLE: "Google",
-  FACEBOOK: "Facebook",
-  APPLE: "Apple",
-};
-
+import { verificationChecklist, type VerificationSummary as Verification } from "@flatmate/shared";
 export default function TrustScore() {
   const router = useRouter();
   const [verification, setVerification] = useState<Verification | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadVerification = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const result = await mobileApiRequest<Verification>("/profiles/me/verification");
-      setVerification(result);
-    } catch (reason) {
-      if (reason instanceof MobileApiError && reason.status === 401) {
-        router.replace("/");
-        return;
-      }
-      setError(reason instanceof Error ? reason.message : "Could not load verification status.");
-    } finally {
-      setLoading(false);
-    }
-  }, [router]);
-
-  useEffect(() => {
-    void loadVerification();
-  }, [loadVerification]);
-
+  const [retry, setRetry] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setLoading(true);
+      setError("");
+      setVerification(null);
+      mobileApiRequest<Verification>("/profiles/me/verification")
+        .then((result) => {
+          if (active) setVerification(result);
+        })
+        .catch((reason) => {
+          if (!active) return;
+          if (reason instanceof MobileApiError && reason.status === 401) {
+            router.replace("/");
+            return;
+          }
+          setError("Could not load verification status.");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    }, [router, retry]),
+  );
   const emailVerified = verification?.email.status === "VERIFIED";
-  const checks = [
-    {
-      title: "Email via social sign-in",
-      status: emailVerified
-        ? "Verified with " +
-          verification.email.providers
-            .map((provider) => providerNames[provider] ?? provider)
-            .join(", ")
-        : "Not verified",
-      detail: emailVerified
-        ? "A connected sign-in provider confirmed the email identity."
-        : "Password sign-in does not confirm an email address.",
-      symbol: "@",
-      verified: emailVerified,
-    },
-    {
-      title: "Phone number",
-      status: "Not available",
-      detail: "Phone verification is not available in this version.",
-      symbol: "⌕",
-      verified: false,
-    },
-    {
-      title: "Identity",
-      status: "Not available",
-      detail: "Identity documents are not collected or checked.",
-      symbol: "◈",
-      verified: false,
-    },
-    {
-      title: "Property listings",
-      status: "Not verified",
-      detail: "Listing verification is not available in this version.",
-      symbol: "⌂",
-      verified: false,
-    },
-  ];
+  const checks = verification ? verificationChecklist(verification) : [];
   return (
-    <AppFrame active="Household">
+    <AppFrame active="Profile">
       <View style={styles.heading}>
         <Eyebrow>TRUST & TRANSPARENCY</Eyebrow>
         <Text style={ui.heading}>Trust, made{"\n"}clear.</Text>
-        <Text style={ui.subheading}>
-          See which details are confirmed, and which still need a real verification flow.
-        </Text>
+        <Text style={ui.subheading}>See what’s confirmed about your account and listings.</Text>
       </View>
-      <PreviewTag>NO TRUST SCORE IS CALCULATED</PreviewTag>
+
       <View style={styles.summary}>
         <View style={styles.shield}>
           <Text style={styles.shieldText}>◈</Text>
@@ -98,9 +57,11 @@ export default function TrustScore() {
           <Text style={ui.muted}>
             {loading
               ? "Checking your account…"
-              : emailVerified
-                ? "Your social sign-in confirmed an email identity."
-                : "No verified details are recorded yet."}
+              : error
+                ? "Status unavailable. Try again below."
+                : emailVerified
+                  ? "Your email address is verified."
+                  : "Your email address has not been verified."}
           </Text>
         </View>
       </View>
@@ -109,30 +70,41 @@ export default function TrustScore() {
       {error ? (
         <View style={styles.errorCard}>
           <Text style={styles.errorText}>{error}</Text>
-          <Pressable accessibilityRole="button" onPress={() => void loadVerification()}>
+          <Pressable accessibilityRole="button" onPress={() => setRetry((n) => n + 1)}>
             <Text style={styles.controlText}>Try again</Text>
           </Pressable>
         </View>
       ) : null}
-      <View style={styles.checkCard}>
-        {checks.map((item, index) => (
-          <View
-            key={item.title}
-            style={[styles.checkRow, index < checks.length - 1 && styles.border]}
-          >
-            <View style={styles.checkIcon}>
-              <Text style={styles.checkSymbol}>{item.symbol}</Text>
+      {verification && (
+        <View style={styles.checkCard}>
+          {checks.map((item, index) => (
+            <View
+              key={item.title}
+              style={[styles.checkRow, index < checks.length - 1 && styles.border]}
+            >
+              <View style={styles.checkIcon}>
+                <Text style={styles.checkSymbol}>{item.symbol}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.checkTitle}>{item.title}</Text>
+                <Text style={[styles.status, item.verified ? styles.verifiedStatus : null]}>
+                  {item.status}
+                </Text>
+                <Text style={styles.detail}>{item.detail}</Text>
+                {item.symbol === "⌂" && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push("/my-listings")}
+                    style={styles.control}
+                  >
+                    <Text style={styles.controlText}>View my listings →</Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.checkTitle}>{item.title}</Text>
-              <Text style={[styles.status, item.verified ? styles.verifiedStatus : null]}>
-                {item.status}
-              </Text>
-              <Text style={styles.detail}>{item.detail}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
+          ))}
+        </View>
+      )}
       <View style={styles.safety}>
         <Text style={styles.safetyTitle}>Stay in control</Text>
         <Text style={ui.muted}>
@@ -140,10 +112,10 @@ export default function TrustScore() {
         </Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push("/messages")}
+          onPress={() => router.push("/profile")}
           style={styles.control}
         >
-          <Text style={styles.controlText}>Open messages preview →</Text>
+          <Text style={styles.controlText}>Open your profile →</Text>
         </Pressable>
       </View>
       <Text style={styles.disclaimer}>

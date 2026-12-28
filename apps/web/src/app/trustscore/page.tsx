@@ -4,16 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProductNav } from "../../components/product-nav";
 
-type Verification = {
-  email: { status: "VERIFIED" | "NOT_VERIFIED"; providers: string[] };
-};
-
-const providerNames: Record<string, string> = {
-  GOOGLE: "Google",
-  FACEBOOK: "Facebook",
-  APPLE: "Apple",
-};
-
+import { verificationChecklist, type VerificationSummary as Verification } from "@flatmate/shared";
 function apiUrl() {
   return (
     process.env.NEXT_PUBLIC_API_URL ??
@@ -27,8 +18,16 @@ export default function TrustScorePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    fetch(`${apiUrl()}/profiles/me/verification`, { credentials: "include" })
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    fetch(`${apiUrl()}/profiles/me/verification`, {
+      credentials: "include",
+      cache: "no-store",
+      signal: controller.signal,
+    })
       .then(async (response) => {
         if (response.status === 401) {
           router.replace("/login");
@@ -36,19 +35,20 @@ export default function TrustScorePage() {
         }
         const result = await response.json();
         if (!response.ok) throw new Error(result.message ?? "Could not load verification status.");
-        setVerification(result);
+        if (!controller.signal.aborted) setVerification(result);
       })
-      .catch((reason) =>
-        setError(reason instanceof Error ? reason.message : "Could not connect to the API."),
+      .catch(
+        (reason) =>
+          !controller.signal.aborted &&
+          setError(reason instanceof Error ? reason.message : "Could not connect to the API."),
       )
-      .finally(() => setLoading(false));
-  }, [router]);
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [router, retry]);
 
   const emailVerified = verification?.email.status === "VERIFIED";
-  const verifiedProviders = verification?.email.providers
-    .map((provider) => providerNames[provider] ?? provider)
-    .join(", ");
-
   return (
     <main className="product-page">
       <ProductNav active="Profile" />
@@ -67,62 +67,46 @@ export default function TrustScorePage() {
             <p>
               {loading
                 ? "Checking your account…"
-                : emailVerified
-                  ? `Email identity confirmed with ${verifiedProviders}.`
-                  : "No verified details are recorded yet."}
+                : error
+                  ? "Status unavailable. Try again below."
+                  : emailVerified
+                    ? "Your email address is verified."
+                    : "Your email address has not been verified."}{" "}
             </p>
           </div>
         </div>
         {error && (
           <p className="listing-state listing-error" role="alert">
-            {error}
+            {error}{" "}
+            <button className="text-link" onClick={() => setRetry((n) => n + 1)}>
+              Try again
+            </button>
           </p>
         )}
-        <h2>Verification checklist</h2>
-        <div className="trust-checklist">
-          <article>
-            <span>@</span>
-            <div>
-              <strong>Email via social sign-in</strong>
-              <b className={emailVerified ? "trust-verified" : "trust-pending"}>
-                {loading
-                  ? "Checking"
-                  : emailVerified
-                    ? `Verified · ${verifiedProviders}`
-                    : "Not verified"}
-              </b>
-              <p>
-                {emailVerified
-                  ? "A connected sign-in provider confirmed the email identity."
-                  : "Password sign-in does not confirm an email address."}
-              </p>
+        {verification && !loading && !error && (
+          <>
+            <h2>Verification checklist</h2>
+            <div className="trust-checklist">
+              {verificationChecklist(verification).map((item) => (
+                <article key={item.title}>
+                  <span aria-hidden>{item.symbol}</span>
+                  <div>
+                    <strong>{item.title}</strong>
+                    <b className={item.verified ? "trust-verified" : "trust-pending"}>
+                      {item.status}
+                    </b>
+                    <p>{item.detail}</p>
+                    {item.symbol === "⌂" && (
+                      <a className="text-link" href="/listings/manage">
+                        View my listings ↗
+                      </a>
+                    )}
+                  </div>
+                </article>
+              ))}
             </div>
-          </article>
-          <article>
-            <span>⌕</span>
-            <div>
-              <strong>Phone number</strong>
-              <b className="trust-pending">Not available</b>
-              <p>Phone verification is not available in this version.</p>
-            </div>
-          </article>
-          <article>
-            <span>◈</span>
-            <div>
-              <strong>Identity</strong>
-              <b className="trust-pending">Not available</b>
-              <p>Identity documents are not collected or checked.</p>
-            </div>
-          </article>
-          <article>
-            <span>⌂</span>
-            <div>
-              <strong>Property listings</strong>
-              <b className="trust-pending">Not verified</b>
-              <p>Listing verification is not available in this version.</p>
-            </div>
-          </article>
-        </div>
+          </>
+        )}
         <aside className="trust-safety-note">
           <strong>Stay in control</strong>
           <p>

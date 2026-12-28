@@ -127,6 +127,9 @@ export default function ProfilePage() {
           <span className="eyebrow-dot" /> YOUR SPACE
         </p>
         <h1>Make it yours{name ? `, ${name.split(" ")[0]}` : ""}.</h1>
+        <a className="text-link" href="/trustscore">
+          View verification and listing reviews ↗
+        </a>
         <p className="copy">A few details help us find flatmates and homes that fit your life.</p>
         <form className="auth-form" onSubmit={save} key={String(profileLoaded)}>
           <label>

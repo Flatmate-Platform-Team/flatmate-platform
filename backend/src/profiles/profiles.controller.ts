@@ -30,11 +30,20 @@ export class ProfilesController {
   @Get("verification")
   async getVerification(@Req() req: Request) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    const identities = await this.prisma.oAuthIdentity.findMany({
-      where: { userId: user.id },
-      select: { provider: true },
-      orderBy: { provider: "asc" },
-    });
+    const [identities, reviews] = await Promise.all([
+      this.prisma.oAuthIdentity.findMany({
+        where: { userId: user.id },
+        select: { provider: true },
+        orderBy: { provider: "asc" },
+      }),
+      this.prisma.listing.groupBy({
+        by: ["reviewStatus"],
+        where: { ownerId: user.id, status: "ACTIVE" },
+        _count: { _all: true },
+      }),
+    ]);
+    const counts = { APPROVED: 0, PENDING: 0, REJECTED: 0, LEGACY: 0 };
+    for (const review of reviews) counts[review.reviewStatus] = review._count._all;
     const verifiedEmail = identities.some(
       (identity) => identity.provider === "GOOGLE" || identity.provider === "APPLE",
     );
@@ -47,7 +56,7 @@ export class ProfilesController {
       },
       phone: { status: "NOT_AVAILABLE" },
       identity: { status: "NOT_AVAILABLE" },
-      listings: { status: "NOT_AVAILABLE" },
+      listings: { status: "NOT_AVAILABLE", reviews: counts },
     };
   }
 

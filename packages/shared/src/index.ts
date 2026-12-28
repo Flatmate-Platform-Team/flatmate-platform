@@ -229,3 +229,65 @@ export type HomeDashboard = {
     saved: boolean;
   }>;
 };
+
+export type VerificationSummary = {
+  email: { status: "VERIFIED" | "NOT_VERIFIED"; providers: string[] };
+  phone: { status: "NOT_AVAILABLE" };
+  identity: { status: "NOT_AVAILABLE" };
+  listings: {
+    status: "NOT_AVAILABLE";
+    reviews?: Record<"APPROVED" | "PENDING" | "REJECTED" | "LEGACY", number>;
+  };
+};
+
+export function verificationChecklist(data: VerificationSummary) {
+  const verified = data.email.status === "VERIFIED";
+  const providers = data.email.providers
+    .map((name) => (name === "GOOGLE" ? "Google" : name === "APPLE" ? "Apple" : name))
+    .join(", ");
+  const counts = data.listings.reviews;
+  const labels = counts
+    ? [
+        [counts.APPROVED, "approved"],
+        [counts.PENDING, "awaiting review"],
+        [counts.REJECTED, "rejected"],
+        [counts.LEGACY, "without a recorded review"],
+      ]
+        .filter(([count]) => Number(count) > 0)
+        .map((pair) => pair.join(" "))
+        .join(" · ")
+    : "";
+  return [
+    {
+      symbol: "@",
+      title: "Email address",
+      verified,
+      status: verified ? "Verified via " + providers : "Not verified",
+      detail: verified
+        ? "Your provider confirmed your email at sign-up."
+        : "No email confirmation is recorded for this account.",
+    },
+    {
+      symbol: "⌂",
+      title: "Listing reviews",
+      verified: false,
+      status: counts ? labels || "No active listings" : "Review data unavailable",
+      detail:
+        "Counts exclude rented and archived homes. Approval covers the listing content only. Property ownership has not been checked.",
+    },
+    {
+      symbol: "⌕",
+      title: "Phone number",
+      verified: false,
+      status: "Not available",
+      detail: "Phone verification is not available yet.",
+    },
+    {
+      symbol: "◈",
+      title: "Identity",
+      verified: false,
+      status: "Not available",
+      detail: "This app does not check identity documents.",
+    },
+  ];
+}
