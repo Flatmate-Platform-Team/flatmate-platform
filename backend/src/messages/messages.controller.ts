@@ -1,7 +1,12 @@
+import { FileInterceptor } from "@nestjs/platform-express";
+import { prepareListingPhoto } from "../listings/listing-photo";
 import { randomUUID } from "node:crypto";
 import {
   BadRequestException,
   Body,
+  Header,
+  UploadedFile,
+  UseInterceptors,
   Controller,
   Get,
   NotFoundException,
@@ -29,6 +34,8 @@ type InboxRow = {
 };
 
 type MessageRow = {
+  hasPhoto: boolean;
+  readAt?: Date | null;
   id: string;
   matchId: string;
   senderId: string;
@@ -102,7 +109,7 @@ export class MessagesController {
     const person = await this.assertAvailableMatch(matchId, user.id);
     const messages = await this.prisma.$queryRaw<MessageRow[]>`
       SELECT msg."id", msg."matchId", msg."senderId", sender."displayName" AS "senderName",
-        msg."body", msg."createdAt"
+        msg."body", msg."createdAt", msg."readAt", msg."photo" IS NOT NULL AS "hasPhoto"
       FROM "Message" msg
       JOIN "User" sender ON sender."id" = msg."senderId"
       WHERE msg."matchId" = ${matchId}
@@ -113,7 +120,7 @@ export class MessagesController {
       ORDER BY msg."createdAt" DESC, msg."id" DESC
       LIMIT 51
     `;
-    if (!before && messages.length) {
+    if (!before && messages.some((row) => row.senderId !== user.id && !row.readAt)) {
       await this.prisma.$executeRaw`
         UPDATE "Message" SET "readAt" = NOW()
         WHERE "matchId" = ${matchId} AND "senderId" <> ${user.id} AND "readAt" IS NULL
@@ -124,21 +131,38 @@ export class MessagesController {
     return {
       person,
       nextCursor: page.nextCursor,
-      messages: page.messages.map((message) => ({
+      messages: page.messages.map(({ readAt: _readAt, ...message }) => ({
         ...message,
         isMine: message.senderId === user.id,
       })),
     };
   }
 
+  @Get(":matchId/photos/:id")
+  @Header("Cache-Control", "private, no-store")
+  async photo(@Req() req: Request, @Param("matchId") matchId: string, @Param("id") id: string) {
+    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
+    await this.assertAvailableMatch(matchId, user.id);
+    const [row] = await this.prisma.$queryRaw<
+      { photo: Uint8Array }[]
+    >`SELECT "photo" FROM "Message" WHERE "matchId" = ${matchId} AND "id" = ${id} AND "photo" IS NOT NULL`;
+    if (!row) throw new NotFoundException("Photo unavailable.");
+    return { data: "data:image/jpeg;base64," + Buffer.from(row.photo).toString("base64") };
+  }
+
   @Post(":matchId")
+  @UseInterceptors(
+    FileInterceptor("photo", { limits: { fileSize: 6 * 1024 * 1024, files: 1, fields: 2 } }),
+  )
   async send(
     @Req() req: Request,
     @Param("matchId") matchId: string,
     @Body() input: Record<string, unknown>,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    const body = typeof input?.body === "string" ? input.body.trim() : "";
+    const caption = typeof input?.body === "string" ? input.body.trim() : "";
+    const body = caption || (file ? "Photo" : "");
     if (!body || body.length > 2000)
       throw new BadRequestException("Write a message up to 2,000 characters long.");
     await this.assertAvailableMatch(matchId, user.id);
@@ -158,16 +182,17 @@ export class MessagesController {
     )
       throw new BadRequestException("Invalid message reference.");
     const id = clientId ? user.id + ":" + clientId : randomUUID();
+    const photo = file ? await prepareListingPhoto(file.buffer) : null;
     await this.prisma.$executeRaw`
-      INSERT INTO "Message" ("id", "matchId", "senderId", "body")
-      VALUES (${id}, ${matchId}, ${user.id}, ${body})
+      INSERT INTO "Message" ("id", "matchId", "senderId", "body","photo")
+      VALUES (${id}, ${matchId}, ${user.id}, ${body},${photo}::bytea)
       ON CONFLICT ("id") DO NOTHING
     `;
     const rows = await this.prisma.$queryRaw<MessageRow[]>`
-      SELECT "id", "matchId", "senderId", ${user.displayName}::text AS "senderName", "body", "createdAt"
+      SELECT "id", "matchId", "senderId", ${user.displayName}::text AS "senderName", "body", "createdAt","photo" IS NOT NULL AS "hasPhoto"
       FROM "Message" WHERE "id" = ${id} AND "matchId" = ${matchId} AND "senderId" = ${user.id}
     `;
-    if (!rows.length || rows[0].body !== body)
+    if (!rows.length || rows[0].body !== body || Boolean(rows[0].hasPhoto) !== Boolean(photo))
       throw new BadRequestException("This message reference was already used.");
     return { message: { ...rows[0], isMine: true } };
   }

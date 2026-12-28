@@ -43,9 +43,18 @@ function journeyRepository() {
     },
     $executeRaw: async (strings, ...values) => {
       if (strings.join("?").includes('INSERT INTO "Message"')) {
-        const [id, matchId, senderId, body] = values;
+        const [id, matchId, senderId, body, photo] = values;
         if (!messages.has(id))
-          messages.set(id, { id, matchId, senderId, body, createdAt: new Date(), readAt: null });
+          messages.set(id, {
+            photo,
+            hasPhoto: Boolean(photo),
+            id,
+            matchId,
+            senderId,
+            body,
+            createdAt: new Date(),
+            readAt: null,
+          });
       } else if (strings.join("?").includes('UPDATE "Message"')) {
         const [matchId, userId] = values;
         for (const message of messages.values())
@@ -55,6 +64,10 @@ function journeyRepository() {
     },
     $queryRaw: async (strings, ...values) => {
       const sql = strings.join("?");
+      if (sql.includes('SELECT "photo"')) {
+        const item = messages.get(values[1]);
+        return item?.matchId === values[0] && item.photo ? [{ photo: item.photo }] : [];
+      }
       if (sql.includes('SELECT peer."id"')) {
         const userId = values[0];
         const match = [...matches.values()].find((item) => item.id === values[1]);
@@ -71,11 +84,13 @@ function journeyRepository() {
         return [...messages.values()]
           .filter((item) => item.matchId === values[0])
           .reverse()
-          .map((item) => ({ ...item, senderName: users[item.senderId].displayName }));
+          .map(({ photo, ...item }) => ({ ...item, senderName: users[item.senderId].displayName }));
       }
       if (sql.includes('FROM "Message" WHERE')) {
         const item = messages.get(values[1]);
-        return item ? [{ ...item, senderName: values[0] }] : [];
+        if (!item) return [];
+        const { photo, ...result } = item;
+        return [{ ...result, senderName: values[0] }];
       }
       if (sql.includes('SELECT m."id"')) {
         const userId = values[0];
@@ -149,4 +164,30 @@ test("two members match, exchange messages and see unread counts over HTTP", asy
     ["Hello Asha", "Hi Dev"],
   );
   assert.equal(reply.messages[1].isMine, false);
+  const png = await require("sharp")({
+    create: { width: 10, height: 10, channels: 3, background: "blue" },
+  })
+    .png()
+    .toBuffer();
+  const path = "/messages/" + match.matchId;
+  const clientId = require("node:crypto").randomUUID();
+  async function upload(bytes) {
+    const form = new FormData();
+    form.append("clientId", clientId);
+    form.append("photo", new Blob([bytes]), "room.png");
+    return fetch(base + path, { method: "POST", body: form });
+  }
+  assert.equal((await upload("invalid")).status, 400);
+  const sentPhoto = await (await upload(png)).json();
+  assert.equal(sentPhoto.message.hasPhoto, true);
+  assert.equal(sentPhoto.message.body, "Photo");
+  await upload(png);
+  actor = { id: "a", displayName: "Asha" };
+  const page = await request(path);
+  assert.equal(page.messages.length, 3);
+  assert.equal(page.messages.at(-1).hasPhoto, true);
+  assert.equal(page.messages.at(-1).photo, undefined);
+  const image = await request(path + "/photos/" + encodeURIComponent(sentPhoto.message.id));
+  assert.match(image.data, /^data:image\/jpeg;base64,/);
+  assert.equal((await fetch(base + path + "/photos/missing")).status, 404);
 });

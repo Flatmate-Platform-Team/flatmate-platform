@@ -32,7 +32,7 @@ export default function Messages() {
       setLoading(false);
     }
   }, [attempt]);
-  useActivePolling(refresh, 15000);
+  useActivePolling(refresh, 10000);
   const filtered = items.filter((item) =>
     (item.person.displayName + " " + (item.lastMessage?.body ?? ""))
       .toLowerCase()

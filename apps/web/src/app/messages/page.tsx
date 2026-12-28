@@ -39,6 +39,39 @@ function messageReference() {
   ].join("-");
 }
 
+function ChatPhoto({ item }: { item: ChatMessage }) {
+  const [src, setSrc] = useState("");
+  const [label, setLabel] = useState("View photo");
+  async function open() {
+    setLabel("Loading…");
+    try {
+      const response = await fetch(
+        apiUrl() +
+          "/messages/" +
+          encodeURIComponent(item.matchId) +
+          "/photos/" +
+          encodeURIComponent(item.id),
+        { credentials: "include" },
+      );
+      if (!response.ok) throw Error();
+      setSrc((await response.json()).data);
+      setLabel("View photo");
+    } catch {
+      setLabel("Retry photo");
+    }
+  }
+  return (
+    <button
+      className="chat-photo"
+      type="button"
+      disabled={label === "Loading…"}
+      onClick={() => (src ? setSrc("") : void open())}
+    >
+      {src ? <img src={src} alt="Shared photo · click to hide" /> : label}
+    </button>
+  );
+}
+
 export default function MessagesPage() {
   const router = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -46,6 +79,18 @@ export default function MessagesPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const picker = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  useEffect(() => {
+    if (!photo) {
+      setPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [chatLoading, setChatLoading] = useState(false);
@@ -108,7 +153,7 @@ export default function MessagesPage() {
       }
     }
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 15000);
+    const timer = window.setInterval(() => void refresh(), 10000);
     const visible = () => {
       if (!document.hidden) void refresh();
     };
@@ -124,6 +169,7 @@ export default function MessagesPage() {
     setMessages([]);
     setCursor(null);
     setDraft("");
+    setPhoto(null);
     setFailed(false);
     setChatError("");
     pending.current = null;
@@ -156,7 +202,7 @@ export default function MessagesPage() {
       }
     }
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 8000);
+    const timer = window.setInterval(() => void refresh(), 3000);
     const visible = () => {
       if (!document.hidden) void refresh();
     };
@@ -212,7 +258,7 @@ export default function MessagesPage() {
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = draft.trim();
-    if (!selectedId || !body || sending) return;
+    if (!selectedId || (!body && !photo) || sending) return;
     const requestedId = selectedId;
     if (pending.current?.body !== body) pending.current = { body, id: messageReference() };
     const clientId = pending.current.id;
@@ -220,18 +266,22 @@ export default function MessagesPage() {
     setFailed(false);
     setChatError("");
     try {
+      const form = new FormData();
+      form.append("body", body);
+      form.append("clientId", clientId);
+      if (photo) form.append("photo", photo);
       const result = await request<{ message: ChatMessage }>(
         "/messages/" + encodeURIComponent(selectedId),
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ body, clientId }),
+          body: form,
         },
       );
       if (selectedRef.current !== requestedId) return;
       nearBottom.current = true;
       setMessages((current) => mergeMessages(current, [result.message]));
       setDraft("");
+      setPhoto(null);
       pending.current = null;
     } catch (reason) {
       if (selectedRef.current === requestedId) {
@@ -358,7 +408,8 @@ export default function MessagesPage() {
                         key={item.id}
                         className={"bubble " + (item.isMine ? "outgoing" : "incoming")}
                       >
-                        {item.body}
+                        {item.hasPhoto && <ChatPhoto item={item} />}
+                        {item.hasPhoto && item.body === "Photo" ? null : item.body}
                         <small className="message-time">
                           {new Date(item.createdAt).toLocaleString()}
                         </small>
@@ -376,10 +427,56 @@ export default function MessagesPage() {
                     )}
                   </p>
                 )}
+                {photo && preview && (
+                  <div className="chat-preview">
+                    <img src={preview} alt="Attachment preview" />
+                    <button
+                      disabled={sending}
+                      onClick={() => {
+                        setPhoto(null);
+                        pending.current = null;
+                        setFailed(false);
+                        setChatError("");
+                      }}
+                    >
+                      Remove photo
+                    </button>
+                  </div>
+                )}
+                <input
+                  hidden
+                  ref={picker}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    if (
+                      file.size > 6 * 1024 * 1024 ||
+                      !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+                    ) {
+                      setChatError("Choose a JPEG, PNG or WebP up to 6 MB.");
+                      return;
+                    }
+                    setPhoto(file);
+                    pending.current = null;
+                    setFailed(false);
+                    setChatError("");
+                  }}
+                />
                 <form className="message-composer" onSubmit={send}>
+                  <button
+                    type="button"
+                    aria-label="Attach photo"
+                    disabled={sending}
+                    onClick={() => picker.current?.click()}
+                  >
+                    ＋
+                  </button>
                   <input
                     aria-label="Write a message"
-                    placeholder="Write a message…"
+                    placeholder={photo ? "Add a caption…" : "Write a message…"}
                     maxLength={2000}
                     value={draft}
                     disabled={sending}
@@ -391,7 +488,7 @@ export default function MessagesPage() {
                   <button
                     className="message-send"
                     type="submit"
-                    disabled={!draft.trim() || sending}
+                    disabled={(!draft.trim() && !photo) || sending}
                   >
                     {sending ? "…" : failed ? "Retry" : "Send"}
                   </button>

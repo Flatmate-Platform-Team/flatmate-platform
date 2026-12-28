@@ -275,6 +275,7 @@ model Match {
 }
 
 model Message {
+  photo     Bytes?
   id        String    @id
   matchId   String
   senderId  String

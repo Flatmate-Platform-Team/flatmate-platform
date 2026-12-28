@@ -5698,3 +5698,38 @@ button:focus-visible {
     padding: 17px;
   }
 }
+
+.chat-photo,
+.chat-preview button {
+  display: block;
+  background: #121527;
+  color: white;
+  border: 1px solid #6979d1;
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  max-width: 100%;
+}
+.chat-photo img {
+  display: block;
+  width: min(52vw, 320px);
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+.chat-preview {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.chat-preview img {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.message-composer button.message-send {
+  width: auto;
+  padding: 0 12px;
+  font-size: 15px;
+}

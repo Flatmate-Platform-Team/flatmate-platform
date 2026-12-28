@@ -104,6 +104,29 @@ test("registration, profiles, discovery, matching and messaging persist in Postg
     const history = await request("first", `/messages/${match.matchId}`);
     assert.equal(history.messages[0].body, "Hello from the test");
     assert.equal((await request("first", "/messages")).conversations[0].unreadCount, 0);
+    const photo = new FormData();
+    const png = await require("sharp")({
+      create: { width: 8, height: 8, channels: 3, background: "green" },
+    })
+      .png()
+      .toBuffer();
+    photo.append("photo", new Blob([png]), "flat.png");
+    photo.append("body", "Kitchen");
+    const path = "/messages/" + match.matchId;
+    const uploaded = await fetch(base + path, {
+      method: "POST",
+      headers: { authorization: "Bearer " + sessions.second },
+      body: photo,
+    });
+    assert.equal(uploaded.status, 201);
+    const { message } = await uploaded.json();
+    assert.equal(message.hasPhoto, true);
+    const received = (await request("first", path)).messages.find((item) => item.id === message.id);
+    assert.equal(received.body, "Kitchen");
+    assert.equal(received.hasPhoto, true);
+    assert.equal(received.photo, undefined);
+    const image = await request("first", path + "/photos/" + encodeURIComponent(message.id));
+    assert.match(image.data, /^data:image\/jpeg;base64,/);
     assert.equal(await db.match.count({ where: { id: match.matchId } }), 1);
   } finally {
     if (app) await app.close();

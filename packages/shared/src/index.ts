@@ -44,6 +44,7 @@ export type Conversation = {
 };
 
 export type ChatMessage = {
+  hasPhoto?: boolean;
   id: string;
   matchId: string;
   senderId: string;

@@ -272,8 +272,8 @@ storage credentials or provider account are included in this repository.
 
 ## Matches and messaging
 
-Apply the additive message read-state migration to your own local database before starting the API.
-From the repository root, with your existing private local database configuration in place, run
+Apply the message read-state and photo migrations to your own local database before starting the
+API. From the repository root, with your existing private local database configuration in place, run
 
 ```powershell
 npm run db:migrate
@@ -285,10 +285,14 @@ In a second terminal run `npm run dev:web`. For mobile, run `npm run dev:mobile`
 `EXPO_PUBLIC_API_URL` set to the API address reachable by your device, as described above. Use two
 existing local test accounts. Like each other in discovery, then choose **Send Message** on the
 match screen. Open **Messages** on the other account and send a reply. The open conversation
-refreshes about every eight seconds and the inbox about every fifteen seconds. Open a conversation
-to clear its unread count, and use **Load older messages** when available. If a send fails, retry
-the draft. Restart the app and reopen the conversation to check history. No database reset is
-required.
+refreshes about every three seconds and the inbox about every ten seconds. Open a conversation to
+clear its unread count, and use **Load older messages** when available. If a send fails, retry the
+draft. Restart the app and reopen the conversation to check history. No database reset is required.
+
+In a conversation, use **+** to attach one JPEG, PNG or WebP up to 6 MB. Review the preview,
+optionally add a caption and send. The recipient can select **View photo** to load the image. The
+API resizes photos and stores JPEG bytes in PostgreSQL with the message. Include this data in
+storage and backup estimates. Apply migrations before starting the updated messaging API.
 
 After building the API with `npm run build:api`, run the automated tests with
 `node --test backend/test/*.test.cjs`.

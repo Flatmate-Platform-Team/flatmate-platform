@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import * as ImagePicker from "expo-image-picker";
 import { randomUUID } from "expo-crypto";
 import {
   mergeMessages,
@@ -23,12 +25,75 @@ import { MessageAvatar } from "../components/message-avatar";
 import { mobileApiRequest } from "../lib/auth";
 import { useActivePolling } from "../lib/use-active-polling";
 
+function ChatPhoto({ item }: { item: ChatMessage }) {
+  const [uri, setUri] = useState("");
+  const [label, setLabel] = useState("View photo");
+  async function open() {
+    if (uri) {
+      setUri("");
+      return;
+    }
+    setLabel("Loading…");
+    try {
+      const result = await mobileApiRequest<{ data: string }>(
+        "/messages/" + encodeURIComponent(item.matchId) + "/photos/" + encodeURIComponent(item.id),
+      );
+      setUri(result.data);
+      setLabel("View photo");
+    } catch {
+      setLabel("Retry photo");
+    }
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={uri ? "Hide photo" : label}
+      disabled={label === "Loading…"}
+      onPress={open}
+      style={styles.back}
+    >
+      {uri ? (
+        <Image
+          source={{ uri }}
+          resizeMode="contain"
+          style={{ width: 200, height: 210, borderRadius: 12 }}
+        />
+      ) : (
+        <Text style={styles.name}>{label}</Text>
+      )}
+    </Pressable>
+  );
+}
+
 export default function ConversationScreen() {
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
   const router = useRouter();
   const [person, setPerson] = useState<MessagePerson | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  async function pick() {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        quality: 0.85,
+        preferredAssetRepresentationMode:
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      if ((asset.fileSize ?? 0) > 6 * 1024 * 1024) {
+        setError("Choose a photo up to 6 MB.");
+        return;
+      }
+      setPhoto(asset);
+      pending.current = null;
+      setFailed(false);
+      setError("");
+    } catch {
+      setError("Could not open the photo library. Check photo permissions.");
+    }
+  }
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [olderLoading, setOlderLoading] = useState(false);
@@ -63,7 +128,7 @@ export default function ConversationScreen() {
       setLoading(false);
     }
   }, [matchId, path, failed, attempt]);
-  useActivePolling(refresh, 8000);
+  useActivePolling(refresh, 3000);
 
   async function older() {
     if (!cursor || olderLoading) return;
@@ -85,20 +150,34 @@ export default function ConversationScreen() {
 
   async function send() {
     const body = draft.trim();
-    if (!body || sending || !matchId) return;
+    if ((!body && !photo) || sending || !matchId) return;
     if (pending.current?.body !== body) pending.current = { body, id: randomUUID() };
     const clientId = pending.current.id;
     setSending(true);
     setFailed(false);
     setError("");
     try {
+      const form = new FormData();
+      form.append("body", body);
+      form.append("clientId", clientId);
+      if (photo)
+        form.append(
+          "photo",
+          photo.file ??
+            ({
+              uri: photo.uri,
+              name: photo.fileName ?? "photo.jpg",
+              type: photo.mimeType ?? "image/jpeg",
+            } as unknown as Blob),
+        );
       const result = await mobileApiRequest<{ message: ChatMessage }>(path, {
         method: "POST",
-        body: JSON.stringify({ body, clientId }),
+        body: form,
       });
       nearBottom.current = true;
       setMessages((current) => mergeMessages(current, [result.message]));
       setDraft("");
+      setPhoto(null);
       pending.current = null;
     } catch (reason) {
       setFailed(true);
@@ -173,7 +252,10 @@ export default function ConversationScreen() {
             ListEmptyComponent={<Text style={ui.muted}>Say hello to start the conversation.</Text>}
             renderItem={({ item }) => (
               <View style={[styles.bubble, item.isMine ? styles.outgoing : styles.incoming]}>
-                <Text style={styles.body}>{item.body}</Text>
+                {item.hasPhoto && <ChatPhoto item={item} />}
+                {item.hasPhoto && item.body === "Photo" ? null : (
+                  <Text style={styles.body}>{item.body}</Text>
+                )}
                 <Text style={styles.time}>{new Date(item.createdAt).toLocaleString()}</Text>
               </View>
             )}
@@ -191,10 +273,39 @@ export default function ConversationScreen() {
             )}
           </View>
         ) : null}
+        {photo && (
+          <View style={styles.head}>
+            <Image
+              source={{ uri: photo.uri }}
+              style={{ width: 56, height: 56, borderRadius: 10 }}
+            />
+            <Pressable
+              accessibilityRole="button"
+              disabled={sending}
+              onPress={() => {
+                setPhoto(null);
+                pending.current = null;
+                setFailed(false);
+                setError("");
+              }}
+            >
+              <Text style={styles.name}>Remove photo</Text>
+            </Pressable>
+          </View>
+        )}
         <View style={styles.composer}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Attach photo"
+            style={styles.send}
+            disabled={sending}
+            onPress={pick}
+          >
+            <Text style={styles.name}>＋</Text>
+          </Pressable>
           <TextInput
             accessibilityLabel="Write a message"
-            placeholder="Write a message…"
+            placeholder={photo ? "Add a caption…" : "Write a message…"}
             placeholderTextColor={palette.muted}
             multiline
             maxLength={2000}
@@ -209,7 +320,7 @@ export default function ConversationScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={failed ? "Retry sending" : "Send message"}
-            disabled={!draft.trim() || sending}
+            disabled={(!draft.trim() && !photo) || sending}
             onPress={() => void send()}
             style={styles.send}
           >
