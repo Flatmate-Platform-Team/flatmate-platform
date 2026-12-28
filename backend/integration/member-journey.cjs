@@ -127,6 +127,33 @@ test("registration, profiles, discovery, matching and messaging persist in Postg
     assert.equal(received.photo, undefined);
     const image = await request("first", path + "/photos/" + encodeURIComponent(message.id));
     assert.match(image.data, /^data:image\/jpeg;base64,/);
+    if (process.env.FLATMATE_LOCAL_BENCHMARK === "1") {
+      const times = [];
+      const paths = ["/messages", "/profiles/me", "/flatmates/dashboard", path];
+      const started = performance.now();
+      const workers = await Promise.allSettled(
+        Array.from({ length: 8 }, async (_, worker) => {
+          for (let iteration = 0; iteration < 12; iteration++) {
+            const start = performance.now();
+            await request(
+              worker % 2 ? "first" : "second",
+              paths[(worker + iteration) % paths.length],
+            );
+            times.push(performance.now() - start);
+          }
+        }),
+      );
+      const duration = performance.now() - started;
+      times.sort((a, b) => a - b);
+      console.log("Local read workload", {
+        requests: times.length,
+        failedWorkers: workers.filter((w) => w.status === "rejected").length,
+        p95ms: Math.ceil(times[Math.ceil(times.length * 0.95) - 1]),
+        requestsPerSecond: Math.round((times.length * 1000) / duration),
+      });
+      for (const worker of workers) if (worker.status === "rejected") throw worker.reason;
+      assert.equal(times.length, 96);
+    }
     assert.equal(await db.match.count({ where: { id: match.matchId } }), 1);
   } finally {
     if (app) await app.close();

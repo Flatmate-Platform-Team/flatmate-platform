@@ -133,3 +133,10 @@ or device for each member.
 Repeat the mobile checks on iOS and Android. Check camera and gallery permission prompts, media
 preview, upload progress, navigation and keyboard behavior on actual devices. Record any checks that
 could not be run and the reason.
+
+## Bounded local performance check
+
+Set FLATMATE_LOCAL_BENCHMARK to 1 for the dedicated PostgreSQL integration run. Eight workers share
+two test accounts and issue 96 reads against the local test API. The report includes throughput and
+95th percentile latency. The test fails on unsuccessful responses. This small fixture does not
+measure production user capacity or sustained traffic.
