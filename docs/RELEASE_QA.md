@@ -39,6 +39,30 @@ npx expo export --platform android
 
 An export checks JavaScript bundling. Device testing is still needed for native features.
 
+## Web and mobile build verification
+
+The Next.js production build and Expo iOS and Android exports passed on commit `e044331` using an
+isolated source copy with the installed dependencies. The web build generated 26 static pages. Both
+native JavaScript bundles exported successfully. These checks do not install or run native binaries.
+
+For a local repeat, run `npm run build:web` from the root. From `apps/mobile`, run
+`npx expo export --platform ios` and `npx expo export --platform android`. Expo writes generated
+files to its export output directory. Keep generated output out of commits.
+
+## Browser and device walkthrough
+
+Use two local test members and record the platform, result and any reproduction steps.
+
+1. In two separate browser profiles, register or sign in and update each member's preferences.
+2. Like each other, open the match and send a message. Confirm the recipient's unread count changes
+   and the conversation remains after reopening it.
+3. Save and reopen a listing. Publish a Moment, view it from the other account, and check the
+   intended audience and reply in the app.
+4. Repeat the journey on iOS and Android. Check camera and gallery permission prompts, media
+   preview, keyboard behavior, navigation and sign-out on each device.
+5. Record any failures before marking the walkthrough complete. Use the local integration setup
+   below to connect the devices to the API.
+
 ## PostgreSQL member journey
 
 The optional integration test uses real PostgreSQL and the NestJS HTTP routes. It registers two
