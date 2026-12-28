@@ -146,10 +146,10 @@ measure production user capacity or sustained traffic.
 - An isolated Next.js production build generated 26 static pages. Expo exported iOS and Android
   JavaScript bundles. No binaries were signed, installed or submitted.
 - A new temporary PostgreSQL database applied all migrations. The extended HTTP test passed
-  household invitation and acceptance, agreement acknowledgement, clearing acknowledgements on
-  edit, rejection of stale terms and acknowledgement of the replacement. This uses an accepted
-  friendship fixture and simulated notification delivery.
-- Two runs of the eight-worker workload each completed 96 reads with no failed workers.
-  The observed p95 response times were 124 ms and 174 ms. The second run overlapped app builds.
+  household invitation and acceptance, agreement acknowledgement, clearing acknowledgements on edit,
+  rejection of stale terms and acknowledgement of the replacement. This uses an accepted friendship
+  fixture and simulated notification delivery.
+- Two runs of the eight-worker workload each completed 96 reads with no failed workers. The observed
+  p95 response times were 124 ms and 174 ms. The second run overlapped app builds.
 - Still open for sign-off are browser and device walkthroughs, native push delivery, live maps,
   external sign-in and sustained testing on representative infrastructure.
