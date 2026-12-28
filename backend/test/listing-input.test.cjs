@@ -38,3 +38,13 @@ test("invalid prices, dates, and photo links are rejected", () => {
   ])
     assert.throws(() => listingInput({ ...valid, ...change }));
 });
+
+test("area pins are approximate and can be cleared or omitted", () => {
+  const pin = listingInput({ ...valid, areaPin: " 18.52123, -73.8659 " });
+  assert.equal(pin.latitude, 18.52);
+  assert.equal(pin.longitude, -73.87);
+  assert.equal(listingInput(valid).latitude, undefined);
+  assert.equal(listingInput({ ...valid, areaPin: "" }).longitude, null);
+  for (const areaPin of ["91, 50", "20,181", "0,", "NaN,90", "123", {}, "1,2,3"])
+    assert.throws(() => listingInput({ ...valid, areaPin }));
+});

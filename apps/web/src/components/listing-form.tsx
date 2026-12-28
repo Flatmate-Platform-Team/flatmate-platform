@@ -150,6 +150,17 @@ export function ListingForm({ id }: { id?: string }) {
                 />
               </label>
             </div>
+            <label>
+              Approximate public map pin (optional)
+              <input
+                value={draft.areaPin}
+                placeholder="Latitude, longitude e.g. 18.52, 73.86"
+                onChange={(e) => field("areaPin", e.target.value)}
+              />
+              <small>
+                Choose a nearby landmark. Coordinates are rounded to two decimal places.
+              </small>
+            </label>
             <div className="budget-row">
               <label>
                 Monthly rent (₹)

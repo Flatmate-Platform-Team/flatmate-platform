@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Linking,
   ImageBackground,
   Pressable,
   Share,
@@ -9,8 +10,10 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { DomWebView } from "@expo/dom-webview";
 import { useRouter } from "expo-router";
 import {
+  listingMap,
   defaultListingSearch,
   filterSavedListings,
   listingSearchParams,
@@ -47,12 +50,25 @@ export default function Explore() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
+  const [mapMode, setMapMode] = useState(false);
+  const [pinId, setPinId] = useState("");
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const shown = useMemo(
     () => (showSavedOnly ? filterSavedListings(savedProperties, applied) : properties),
     [properties, applied, savedProperties, showSavedOnly],
   );
 
+  const results = shown;
+  const index = Math.max(
+    0,
+    results.findIndex((home) => home.id === pinId),
+  );
+  const focusHome = results[index];
+  const map = focusHome ? listingMap(focusHome) : null;
+  const cards = mapMode && focusHome ? [focusHome] : results;
+  function move(delta: number) {
+    setPinId(results[(index + delta + results.length) % results.length].id);
+  }
   const loadHomes = useCallback(async (search: ListingSearch, offset = 0) => {
     setLoading(true);
     setError("");
@@ -281,7 +297,77 @@ export default function Explore() {
           </Text>
         </View>
       ) : null}
-      {shown.map((home) => (
+      {results.length > 0 && (
+        <View style={styles.viewToggle}>
+          {["List", "Map"].map((label, i) => (
+            <Pressable
+              key={label}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mapMode === Boolean(i) }}
+              onPress={() => setMapMode(Boolean(i))}
+              style={[styles.toggleButton, mapMode === Boolean(i) && styles.toggleActive]}
+            >
+              <Text style={[styles.toggleText, mapMode === Boolean(i) && styles.toggleSelected]}>
+                {label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {mapMode && map && (
+        <View style={styles.areaCard}>
+          <View style={styles.areaSteps}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous home"
+              disabled={results.length < 2}
+              style={styles.areaButton}
+              onPress={() => move(-1)}
+            >
+              <Text style={styles.toggleSelected}>←</Text>
+            </Pressable>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.areaTitle}>
+                {map.area} · {money(focusHome.monthlyRent)}/mo
+              </Text>
+              <Text style={[ui.muted, { textAlign: "center" }]}>
+                {index + 1} of {results.length} ·{" "}
+                {map.embed ? "Approximate location" : "No pin shared"}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next home"
+              disabled={results.length < 2}
+              style={styles.areaButton}
+              onPress={() => move(1)}
+            >
+              <Text style={styles.toggleSelected}>→</Text>
+            </Pressable>
+          </View>
+          {map.embed && (
+            <View style={{ height: 285, borderRadius: 16, overflow: "hidden" }}>
+              <DomWebView
+                key={focusHome.id}
+                source={{ uri: map.embed }}
+                useExpoModulesBridge={false}
+                style={{ flex: 1 }}
+              />
+            </View>
+          )}
+          <Pressable
+            accessibilityRole="link"
+            onPress={() =>
+              Linking.openURL(map.link).catch(() => setError("Could not open OpenStreetMap."))
+            }
+          >
+            <Text style={styles.areaTitle}>
+              {map.embed ? "Open larger map" : "Search this area"} on OpenStreetMap ↗
+            </Text>
+          </Pressable>
+        </View>
+      )}
+      {cards.map((home) => (
         <View key={home.id} style={styles.propertyCard}>
           <ImageBackground
             source={
@@ -440,50 +526,17 @@ const styles = StyleSheet.create({
   toggleActive: { backgroundColor: palette.blue },
   toggleText: { color: palette.muted, fontSize: 12, fontWeight: "700" },
   toggleSelected: { color: palette.white },
-  mapPreview: {
-    height: 220,
+  areaCard: { backgroundColor: palette.card, padding: 16, borderRadius: 22, gap: 16 },
+  areaSteps: { flexDirection: "row", alignItems: "center", gap: 10 },
+  areaButton: {
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: palette.line,
     borderRadius: 22,
-    backgroundColor: "#171923",
+    backgroundColor: palette.blue,
   },
-  mapGrid: {
-    ...StyleSheet.absoluteFill,
-    opacity: 0.45,
-    backgroundColor: "#1D2237",
-    borderColor: "#4C5580",
-    borderWidth: 1,
-    transform: [{ rotate: "-18deg" }, { scale: 1.5 }],
-  },
-  mapPin: {
-    position: "absolute",
-    top: 55,
-    left: 55,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 12,
-    backgroundColor: palette.yellow,
-    color: "#080808",
-    fontSize: 11,
-    fontWeight: "900",
-  },
-  mapPinTwo: {
-    position: "absolute",
-    top: 92,
-    right: 50,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 12,
-    backgroundColor: palette.yellow,
-    color: "#080808",
-    fontSize: 11,
-    fontWeight: "900",
-  },
-  mapTitle: { color: palette.white, fontSize: 19, fontWeight: "900" },
-  mapHint: { maxWidth: 250, marginTop: 6, color: palette.muted, fontSize: 11, textAlign: "center" },
+  areaTitle: { color: palette.white, textAlign: "center", fontWeight: "700", lineHeight: 22 },
   propertyCard: {
     overflow: "hidden",
     borderWidth: 1,

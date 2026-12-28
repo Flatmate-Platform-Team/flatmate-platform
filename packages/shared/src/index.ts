@@ -88,6 +88,8 @@ export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): 
 }
 
 export type ListingDetails = {
+  latitude?: number | null;
+  longitude?: number | null;
   id: string;
   title: string;
   description: string;
@@ -113,6 +115,7 @@ export function listingPhotoUrl(url: string, apiBase: string) {
 }
 
 export type ListingDraft = {
+  areaPin: string;
   title: string;
   description: string;
   city: string;
@@ -132,6 +135,10 @@ export function listingDraft(listing?: ListingDetails): ListingDraft {
     description: listing?.description ?? "",
     city: listing?.city ?? "",
     neighborhood: listing?.neighborhood ?? "",
+    areaPin:
+      listing?.latitude != null && listing.longitude != null
+        ? [listing.latitude, listing.longitude].join(", ")
+        : "",
     monthlyRent: listing ? String(listing.monthlyRent) : "",
     deposit: listing?.deposit == null ? "" : String(listing.deposit),
     bedrooms: String(listing?.bedrooms ?? 1),
@@ -290,4 +297,30 @@ export function verificationChecklist(data: VerificationSummary) {
       detail: "This app does not check identity documents.",
     },
   ];
+}
+
+export function listingMap(home: ListingDetails) {
+  const { latitude: lat, longitude: lon } = home;
+  const area = [home.neighborhood, home.city].filter(Boolean).join(", ");
+  const base = "https://www.openstreetmap.org";
+  if (lat == null || lon == null)
+    return { area, embed: null, link: base + "/search?query=" + encodeURIComponent(area) };
+  const box = [
+    Math.max(-180, lon - 0.025),
+    lat - 0.02,
+    Math.min(180, lon + 0.025),
+    lat + 0.02,
+  ].join(",");
+  return {
+    area,
+    embed:
+      base +
+      "/export/embed.html?bbox=" +
+      encodeURIComponent(box) +
+      "&layer=mapnik&marker=" +
+      lat +
+      "%2C" +
+      lon,
+    link: base + "/?mlat=" + lat + "&mlon=" + lon + "#map=14/" + lat + "/" + lon,
+  };
 }

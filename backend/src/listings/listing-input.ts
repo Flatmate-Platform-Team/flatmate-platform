@@ -18,6 +18,23 @@ function list(value: unknown, maxItems: number, maxLength: number) {
   return items;
 }
 
+function areaPin(value: unknown) {
+  if (value === undefined) return {};
+  if (value === null || (typeof value === "string" && !value.trim()))
+    return { latitude: null, longitude: null };
+  const parts = typeof value === "string" ? value.split(",").map((part) => part.trim()) : [];
+  const [lat, lon] = parts.map(Number);
+  if (
+    parts.length !== 2 ||
+    parts.some((part) => !/^[-+]?\d+(?:\.\d+)?$/.test(part)) ||
+    Math.abs(lat) > 85 ||
+    Math.abs(lon) > 180
+  )
+    throw new BadRequestException(
+      "Enter latitude, longitude (for example 18.52, 73.86) or leave the map pin blank.",
+    );
+  return { latitude: Number(lat.toFixed(2)), longitude: Number(lon.toFixed(2)) };
+}
 export function listingInput(body: Record<string, unknown>) {
   const title = text(body.title, 100);
   const description = text(body.description, 1600);
@@ -64,6 +81,7 @@ export function listingInput(body: Record<string, unknown>) {
     description,
     city,
     neighborhood: neighborhood || null,
+    ...areaPin(body.areaPin),
     monthlyRent,
     deposit,
     bedrooms,

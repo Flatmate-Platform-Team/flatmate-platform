@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { ProductNav } from "../../components/product-nav";
 import {
+  listingMap,
   defaultListingSearch,
   filterSavedListings,
   listingPhotoUrl,
@@ -47,12 +48,25 @@ export default function DiscoverPage() {
   const [savedListings, setSavedListings] = useState<Listing[]>([]);
   const [saveBusyId, setSaveBusyId] = useState("");
   const [saveError, setSaveError] = useState("");
+  const [mapMode, setMapMode] = useState(false);
+  const [pinId, setPinId] = useState("");
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [filters, setFilters] = useState<ListingSearch>(defaultListingSearch);
   const [applied, setApplied] = useState<ListingSearch>(defaultListingSearch);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const visibleListings = showSavedOnly ? filterSavedListings(savedListings, applied) : listings;
 
+  const results = visibleListings;
+  const index = Math.max(
+    0,
+    results.findIndex((home) => home.id === pinId),
+  );
+  const focusHome = results[index];
+  const map = focusHome ? listingMap(focusHome) : null;
+  const cards = mapMode && focusHome ? [focusHome] : results;
+  function move(delta: number) {
+    setPinId(results[(index + delta + results.length) % results.length].id);
+  }
   async function loadListings(nextFilters: ListingSearch, offset = 0) {
     setLoading(true);
     setError("");
@@ -284,8 +298,53 @@ export default function DiscoverPage() {
             )}
           </div>
         )}
+        {results.length > 0 && (
+          <div className="listing-view-tabs" role="group" aria-label="View homes">
+            <button aria-pressed={!mapMode} onClick={() => setMapMode(false)}>
+              List
+            </button>
+            <button aria-pressed={mapMode} onClick={() => setMapMode(true)}>
+              Map
+            </button>
+          </div>
+        )}
+        {mapMode && map && (
+          <section className="area-browser" aria-label="Map of selected home">
+            <div className="area-steps">
+              <button
+                disabled={results.length < 2}
+                aria-label="Previous home"
+                onClick={() => move(-1)}
+              >
+                ←
+              </button>
+              <div aria-live="polite">
+                <strong>
+                  {map.area} · {currency.format(focusHome.monthlyRent)}/mo
+                </strong>
+                <br />
+                {index + 1} of {results.length} loaded homes ·{" "}
+                {map.embed ? "Approximate location" : "No pin shared"}
+              </div>
+              <button disabled={results.length < 2} aria-label="Next home" onClick={() => move(1)}>
+                →
+              </button>
+            </div>
+            {map.embed && (
+              <iframe
+                key={focusHome.id}
+                title={"Approximate location in " + map.area}
+                src={map.embed}
+                loading="lazy"
+              />
+            )}
+            <a className="text-link" target="_blank" rel="noopener noreferrer" href={map.link}>
+              {map.embed ? "Open larger map" : "Search this area"} on OpenStreetMap ↗
+            </a>
+          </section>
+        )}
         <div className="listing-grid">
-          {visibleListings.map((listing) => (
+          {cards.map((listing) => (
             <article className="home-card" key={listing.id}>
               <div
                 className={"home-card-art" + (listing.photoUrls?.[0] ? " has-listing-photo" : "")}

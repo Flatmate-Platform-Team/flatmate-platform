@@ -5733,3 +5733,46 @@ button:focus-visible {
   padding: 0 12px;
   font-size: 15px;
 }
+
+.area-browser {
+  margin: 16px 0;
+  padding: 16px;
+  background: #151515;
+  border-radius: 24px;
+  display: grid;
+  gap: 16px;
+  color: #ddd;
+}
+.area-browser iframe {
+  width: 100%;
+  height: clamp(260px, 44vh, 480px);
+  border: 0;
+  border-radius: 16px;
+}
+.area-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  gap: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.area-steps strong {
+  color: #fff;
+  line-height: 1.6;
+}
+.area-steps button {
+  border: 0;
+  background: #304ffe;
+  color: white;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 22px;
+  cursor: pointer;
+}
+.area-steps button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

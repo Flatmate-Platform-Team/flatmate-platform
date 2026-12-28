@@ -31,6 +31,11 @@ const fields: {
   { key: "description", label: "Description", multiline: true },
   { key: "city", label: "City" },
   { key: "neighborhood", label: "Neighborhood (optional)" },
+  {
+    key: "areaPin",
+    label: "Approximate public map pin (optional, rounded to 2 decimals)",
+    hint: "Latitude, longitude e.g. 18.52, 73.86",
+  },
   { key: "monthlyRent", label: "Monthly rent (₹)", numeric: true },
   { key: "deposit", label: "Deposit (₹, optional)", numeric: true },
   { key: "bedrooms", label: "Bedrooms", numeric: true },

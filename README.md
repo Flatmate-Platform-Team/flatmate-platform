@@ -309,8 +309,11 @@ links, one per line, and comma-separated amenities. Use only photos you have per
 Open a listing to browse its photos and details or save it. Owners can edit, mark a listing rented,
 archive it, or reactivate it from **My listings**.
 
-Photo links are displayed directly from their hosting service. Live maps are not included. Test with
-a local account and database after applying the migration.
+Photo links are displayed directly from their hosting service. Select **Map** in Explore to browse
+loaded homes one at a time with the same filters and saved tab. An optional public area pin
+(latitude, longitude) is rounded to two decimals. Use a nearby landmark. Map mode loads an
+OpenStreetMap embed for pinned homes. Other homes offer an external area search. Test with a local
+account and database after applying the migration.
 
 ### Listing photo uploads and review
 

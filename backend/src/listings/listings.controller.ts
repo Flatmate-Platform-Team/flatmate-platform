@@ -31,6 +31,8 @@ export class ListingsController {
     description: true,
     city: true,
     neighborhood: true,
+    latitude: true,
+    longitude: true,
     monthlyRent: true,
     deposit: true,
     bedrooms: true,
