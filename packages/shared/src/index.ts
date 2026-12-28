@@ -203,3 +203,28 @@ export function filterSavedListings<T extends ListingDetails>(
     result.sort((a, b) => a.availableFrom.localeCompare(b.availableFrom));
   return result;
 }
+
+export type HomeDashboard = {
+  name: string;
+  city?: string | null;
+  flatmates: number;
+  total: number;
+  best: {
+    id: string;
+    displayName: string;
+    score: number;
+    aligned: number;
+    compared: number;
+  } | null;
+  listings: Array<{
+    id: string;
+    title: string;
+    city: string;
+    neighborhood: string | null;
+    monthlyRent: number;
+    bedrooms: number;
+    furnished: boolean;
+    photoUrls: string[];
+    saved: boolean;
+  }>;
+};

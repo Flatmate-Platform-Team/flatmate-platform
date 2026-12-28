@@ -1,34 +1,73 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
-import { AppFrame, ActionButton, Eyebrow, SectionTitle, palette, ui } from "../components/app-ui";
-import { getSignedInUser, mobileApiRequest } from "../lib/auth";
+import { useRouter, useFocusEffect } from "expo-router";
+import { AppFrame, ActionButton, Eyebrow, SectionTitle, palette } from "../components/app-ui";
+import { mobileApiRequest } from "../lib/auth";
 import MomentRail from "../components/moment-rail";
 
-const flatmatePhoto =
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85";
-const apartmentPhoto =
-  "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1100&q=85";
-const bedroomPhoto =
-  "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=85";
-
+import type { HomeDashboard } from "@flatmate/shared";
+import { mobileListingPhotoUrl } from "../lib/listing-photos";
 export default function Home() {
   const router = useRouter();
-  const [name, setName] = useState("there");
-  const [savedListing, setSavedListing] = useState(false);
-  const [availableFlatmates, setAvailableFlatmates] = useState<number | null>(null);
-  const [nearbyCity, setNearbyCity] = useState("");
-  useEffect(() => {
-    getSignedInUser()
-      .then((user) => {
-        if (user?.displayName) setName(user.displayName.split(" ")[0]);
-      })
-      .catch(() => undefined);
-    mobileApiRequest<{ people: unknown[] }>("/flatmates")
-      .then((result) => setAvailableFlatmates(result.people.length))
-      .catch(() => undefined);
-  }, []);
-
+  const [data, setData] = useState<HomeDashboard | null>(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [city, setCity] = useState("");
+  const [busy, setBusy] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const cities = Array.from(new Set(data?.listings.map((l) => l.city)));
+  const selected = cities.includes(city) ? city : "";
+  const featured = (data?.listings ?? [])
+    .filter((l) => !selected || l.city === selected)
+    .slice(0, 2);
+  const best = data?.best;
+  async function toggle(id: string, saved: boolean) {
+    if (busy) return;
+    setBusy(id);
+    setSaveError("");
+    try {
+      const result = await mobileApiRequest<{ saved: boolean }>(
+        "/listings/" + encodeURIComponent(id) + "/save",
+        { method: saved ? "DELETE" : "POST" },
+      );
+      setData(
+        (prev) =>
+          prev && {
+            ...prev,
+            listings: prev.listings.map((l) => (l.id === id ? { ...l, saved: result.saved } : l)),
+          },
+      );
+    } catch {
+      setSaveError("Couldn't update saved homes. Please try again.");
+    } finally {
+      setBusy("");
+    }
+  }
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setError("");
+      setData(null);
+      mobileApiRequest<HomeDashboard>("/flatmates/dashboard")
+        .then((value) => {
+          if (active) setData(value);
+        })
+        .catch(() => {
+          if (active) setError("Couldn’t load your dashboard.");
+        });
+      return () => {
+        active = false;
+      };
+    }, [retry]),
+  );
+  if (!data)
+    return (
+      <AppFrame active="Discover">
+        <Text style={styles.aiCopy}>{error || "Loading your dashboard…"}</Text>
+        {error && <ActionButton label="Retry" onPress={() => setRetry((v) => v + 1)} />}
+      </AppFrame>
+    );
+  const name = data.name.split(" ")[0];
   return (
     <AppFrame active="Discover">
       <View style={styles.greetingRow}>
@@ -42,7 +81,7 @@ export default function Home() {
             onPress={() => router.push("/profile")}
           >
             <Text style={styles.location}>
-              ⌖ Add your location <Text style={styles.locationArrow}>↗</Text>
+              ⌖ {data.city || "Add your location"} <Text style={styles.locationArrow}>↗</Text>
             </Text>
           </Pressable>
         </View>
@@ -56,11 +95,8 @@ export default function Home() {
         </Pressable>
       </View>
 
-      <ImageBackground
-        source={{ uri: apartmentPhoto }}
-        imageStyle={styles.heroImage}
-        style={styles.hero}
-      >
+      <View style={styles.hero}>
+        {" "}
         <View style={styles.heroOverlay} />
         <View style={styles.heroContent}>
           <Eyebrow>THE RIGHT PEOPLE. A BETTER HOME.</Eyebrow>
@@ -69,24 +105,17 @@ export default function Home() {
           <ActionButton label="Discover flatmates  →" onPress={() => router.push("/discover")} />
         </View>
         <View style={styles.heroOrb} />
-      </ImageBackground>
+      </View>
 
       <View>
         <SectionTitle title="Make your next move" />
         <View style={styles.featureRow}>
-          <ImageBackground
-            source={{ uri: flatmatePhoto }}
-            imageStyle={styles.featureImage}
-            style={styles.featureCard}
-          >
+          <View style={[styles.featureCard, { backgroundColor: "#304ffe" }]}>
+            {" "}
             <View style={styles.imageShade} />
             <Text style={styles.featureEyebrow}>YOUR PEOPLE</Text>
             <Text style={styles.featureTitle}>Find a{"\n"}flatmate</Text>
-            <Text style={styles.featureMeta}>
-              {availableFlatmates === null
-                ? "Meet your kind of people"
-                : `${availableFlatmates} profiles available`}
-            </Text>
+            <Text style={styles.featureMeta}>{data.flatmates} profiles available </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push("/discover")}
@@ -94,17 +123,14 @@ export default function Home() {
             >
               <Text style={styles.featureLinkText}>Explore ↗</Text>
             </Pressable>
-          </ImageBackground>
-          <ImageBackground
-            source={{ uri: bedroomPhoto }}
-            imageStyle={styles.featureImage}
-            style={styles.featureCard}
-          >
+          </View>
+          <View style={[styles.featureCard, { backgroundColor: "#343757" }]}>
+            {" "}
             <View style={styles.imageShade} />
             <Text style={styles.featureEyebrow}>YOUR NEXT ADDRESS</Text>
             <Text style={styles.featureTitle}>Explore{"\n"}flats</Text>
             <Text style={styles.featureMeta}>
-              <Text style={styles.yellow}>86</Text> rooms · sample
+              <Text style={styles.yellow}>{data.total}</Text> active listings
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -113,7 +139,7 @@ export default function Home() {
             >
               <Text style={styles.featureLinkText}>Explore ↗</Text>
             </Pressable>
-          </ImageBackground>
+          </View>
         </View>
       </View>
 
@@ -122,19 +148,26 @@ export default function Home() {
         <View style={styles.aiCard}>
           <View style={styles.aiGlow} />
           <View style={styles.aiTop}>
-            <View>
+            <View style={{ flex: 1 }}>
               <Eyebrow>FLATMATE COMPATIBILITY</Eyebrow>
-              <Text style={styles.aiTitle}>A good fit, by the details.</Text>
+              <Text style={styles.aiTitle}>
+                {best ? best.displayName + " · " + best.score + "% aligned" : "Compare home styles"}
+              </Text>
             </View>
-            <Text style={styles.aiSpark}>✳</Text>
           </View>
           <Text style={styles.aiCopy}>
-            Compare budgets, locations, and daily routines before you connect.
+            {best
+              ? best.aligned + " of " + best.compared + " preferences align."
+              : "Suggestions need at least three comparable preferences."}
           </Text>
           <View style={styles.aiBottom}>
             <ActionButton
-              label="Browse flatmates"
-              onPress={() => router.push("/discover")}
+              label={best ? "View comparison" : "Browse flatmates"}
+              onPress={() =>
+                best
+                  ? router.push({ pathname: "/compatibility", params: { id: best.id } })
+                  : router.push("/discover")
+              }
               secondary
             />
           </View>
@@ -147,34 +180,74 @@ export default function Home() {
           action="See all  →"
           onAction={() => router.push("/explore")}
         />
-        <ImageBackground
-          source={{ uri: apartmentPhoto }}
-          imageStyle={styles.listingImage}
-          style={styles.listingCard}
-        >
-          <View style={styles.imageShade} />
-          <View style={styles.verified}>
-            <Text style={styles.verifiedText}>✓ SAMPLE LISTING</Text>
+        {cities.length > 1 && (
+          <View style={styles.nearbyRow}>
+            {["", ...cities].map((c) => (
+              <Pressable
+                key={c}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selected === c }}
+                onPress={() => setCity(c)}
+                style={[styles.nearbyChip, selected === c && styles.nearbySelected]}
+              >
+                <Text style={[styles.nearbyText, selected === c && styles.nearbyTextSelected]}>
+                  {c || "All cities"}
+                </Text>
+              </Pressable>
+            ))}
           </View>
-          <View style={styles.listingDetails}>
-            <Text style={styles.listingPlace}>INDIRANAGAR · BENGALURU</Text>
-            <Text style={styles.listingTitle}>A light-filled place to land</Text>
-            <Text style={styles.listingPrice}>
-              ₹18,000<Text style={styles.listingMonth}> / month · preview</Text>
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={savedListing ? "Remove saved sample flat" : "Save sample flat"}
-            accessibilityState={{ selected: savedListing }}
-            onPress={() => setSavedListing((value) => !value)}
-            style={styles.saveButton}
+        )}
+        {saveError && (
+          <Text accessibilityRole="alert" style={styles.aiCopy}>
+            {saveError}
+          </Text>
+        )}
+        {!featured.length && <Text style={styles.aiCopy}>No active listings yet.</Text>}
+        {featured.map((home) => (
+          <ImageBackground
+            key={home.id}
+            source={
+              home.photoUrls[0] ? { uri: mobileListingPhotoUrl(home.photoUrls[0]) } : undefined
+            }
+            imageStyle={styles.listingImage}
+            style={[styles.listingCard, { marginTop: 12 }]}
           >
-            <Text style={[styles.saveIcon, savedListing && styles.savedIcon]}>
-              {savedListing ? "♥" : "♡"}
-            </Text>
-          </Pressable>
-        </ImageBackground>
+            <View style={styles.imageShade} />
+            <View style={styles.verified}>
+              <Text style={styles.verifiedText}>
+                {home.photoUrls[0] ? "COMMUNITY LISTING" : "NO PHOTO YET"}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.listingDetails}
+              onPress={() => router.push({ pathname: "/listing", params: { id: home.id } })}
+            >
+              <Text style={styles.listingPlace}>
+                {[home.neighborhood, home.city].filter(Boolean).join(" · ")}
+              </Text>
+              <Text numberOfLines={2} style={styles.listingTitle}>
+                {home.title} ↗
+              </Text>
+              <Text style={styles.listingPrice}>
+                ₹{home.monthlyRent.toLocaleString("en-IN")}
+                <Text style={styles.listingMonth}> / month</Text>
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={(home.saved ? "Unsave " : "Save ") + home.title}
+              accessibilityState={{ selected: home.saved }}
+              disabled={!!busy}
+              onPress={() => toggle(home.id, home.saved)}
+              style={styles.saveButton}
+            >
+              <Text style={[styles.saveIcon, home.saved && styles.savedIcon]}>
+                {busy === home.id ? "…" : home.saved ? "♥" : "♡"}
+              </Text>
+            </Pressable>
+          </ImageBackground>
+        ))}
       </View>
 
       <View>
@@ -184,30 +257,6 @@ export default function Home() {
           onAction={() => router.push("/stories")}
         />
         <MomentRail />
-      </View>
-
-      <View>
-        <SectionTitle title="Nearby locations" />
-        <View style={styles.nearbyRow}>
-          {["Bengaluru", "Pune", "Mumbai", "Hyderabad"].map((city) => (
-            <Pressable
-              key={city}
-              accessibilityRole="button"
-              accessibilityState={{ selected: nearbyCity === city }}
-              onPress={() => setNearbyCity(city)}
-              style={[styles.nearbyChip, nearbyCity === city && styles.nearbySelected]}
-            >
-              <Text style={[styles.nearbyText, nearbyCity === city && styles.nearbyTextSelected]}>
-                {city}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        {nearbyCity ? (
-          <Text style={styles.disclaimer}>
-            {nearbyCity} selected for this preview. Search filters aren’t connected yet.
-          </Text>
-        ) : null}
       </View>
     </AppFrame>
   );

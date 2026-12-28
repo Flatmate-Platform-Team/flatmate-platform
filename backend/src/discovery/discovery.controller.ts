@@ -13,6 +13,7 @@ import { Prisma } from "@prisma/client";
 import { AuthService } from "../auth/auth.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { calculateCompatibility } from "./compatibility";
+import { listingBrowse } from "../listings/listing-browse";
 import { orderedMatchPair } from "./match-pair";
 
 @Controller("flatmates")
@@ -29,26 +30,92 @@ export class DiscoveryController {
       req.headers.authorization,
     );
     const city = typeof cityQuery === "string" ? cityQuery.trim().slice(0, 80) : "";
+    const where = await this.discoveryFilter(currentUser.id, city);
+    return this.discoveryList(currentUser.id, where);
+  }
+
+  private async discoveryFilter(userId: string, city = "") {
     const [passes, blocks] = await Promise.all([
       this.prisma.pass.findMany({
-        where: { fromUserId: currentUser.id },
+        where: { fromUserId: userId },
         select: { toUserId: true },
       }),
       this.prisma.block.findMany({
-        where: { OR: [{ blockerId: currentUser.id }, { blockedUserId: currentUser.id }] },
+        where: { OR: [{ blockerId: userId }, { blockedUserId: userId }] },
         select: { blockerId: true, blockedUserId: true },
       }),
     ]);
     const blockedIds = blocks.map((block) =>
-      block.blockerId === currentUser.id ? block.blockedUserId : block.blockerId,
+      block.blockerId === userId ? block.blockedUserId : block.blockerId,
     );
     const where: Prisma.UserWhereInput = {
-      id: { notIn: [currentUser.id, ...passes.map((pass) => pass.toUserId), ...blockedIds] },
+      id: { notIn: [userId, ...passes.map((pass) => pass.toUserId), ...blockedIds] },
       status: { not: "SUSPENDED" },
       profile: { isNot: null },
     };
     if (city) where.profile = { is: { city: { contains: city, mode: "insensitive" } } };
 
+    return where;
+  }
+
+  @Get("dashboard")
+  async dashboard(@Req() req: Request) {
+    const member = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    const where = await this.discoveryFilter(member.id);
+    const homes = listingBrowse({});
+    const fields = { city: true, budgetMin: true, budgetMax: true, preferences: true } as const;
+    const [profile, flatmates, people, total, listings] = await Promise.all([
+      this.prisma.profile.findUnique({ where: { userId: member.id }, select: fields }),
+      this.prisma.user.count({ where }),
+      this.prisma.user.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        take: 60,
+        select: { id: true, displayName: true, profile: { select: fields } },
+      }),
+      this.prisma.listing.count({ where: homes.where }),
+      this.prisma.listing.findMany({
+        where: homes.where,
+        orderBy: homes.orderBy,
+        take: 8,
+        select: {
+          id: true,
+          city: true,
+          title: true,
+          neighborhood: true,
+          monthlyRent: true,
+          bedrooms: true,
+          furnished: true,
+          photoUrls: true,
+          savedBy: { where: { userId: member.id }, select: { listingId: true } },
+        },
+      }),
+    ]);
+    const best =
+      people
+        .map(({ id, displayName, profile: other }) => {
+          const { aligned, compared, score } = calculateCompatibility(profile, other);
+          return { id, displayName, aligned, compared, score };
+        })
+        .filter((item) => item.compared >= 3 && item.aligned > 0)
+        .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.compared - a.compared)[0] ?? null;
+    return {
+      name: member.displayName,
+      city: profile?.city,
+      flatmates,
+      total,
+      best,
+      listings: listings.map(({ savedBy, ...listing }) => ({
+        ...listing,
+        saved: savedBy.length > 0,
+      })),
+    };
+  }
+
+  private async discoveryList(userId: string, where: Prisma.UserWhereInput) {
     const users = await this.prisma.user.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -62,7 +129,7 @@ export class DiscoveryController {
       },
     });
     const sentLikes = await this.prisma.like.findMany({
-      where: { fromUserId: currentUser.id, toUserId: { in: users.map((user) => user.id) } },
+      where: { fromUserId: userId, toUserId: { in: users.map((user) => user.id) } },
       select: { toUserId: true },
     });
     const likedIds = new Set(sentLikes.map((like) => like.toUserId));

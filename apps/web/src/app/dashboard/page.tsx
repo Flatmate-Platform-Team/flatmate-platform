@@ -1,28 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProductNav } from "../../components/product-nav";
 import { MomentsRail } from "../../components/moments-rail";
 
-function getApiUrl() {
-  return (
-    process.env.NEXT_PUBLIC_API_URL ??
-    `${window.location.protocol}//${window.location.hostname}:4000`
-  );
-}
-
-type Listing = {
-  id: string;
-  title: string;
-  city: string;
-  neighborhood: string | null;
-  monthlyRent: number;
-  bedrooms: number;
-  furnished: boolean;
-};
-type DashboardData = { name: string; city: string; flatmates: number; listings: Listing[] };
+import { listingPhotoUrl, type HomeDashboard } from "@flatmate/shared";
+import { listingApiBase, listingRequest } from "../../lib/listings";
 const money = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
@@ -31,59 +16,73 @@ const money = new Intl.NumberFormat("en-IN", {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [data, setData] = useState<DashboardData>({
-    name: "there",
-    city: "Add your location",
-    flatmates: 0,
-    listings: [],
-  });
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<HomeDashboard | null>(null);
   const [error, setError] = useState("");
-  const [savedListings, setSavedListings] = useState<string[]>([]);
-  const [nearby, setNearby] = useState("");
-
+  const [retry, setRetry] = useState(0);
+  const [city, setCity] = useState("");
+  const [busy, setBusy] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const cities = Array.from(new Set(data?.listings.map((l) => l.city)));
+  const selected = cities.includes(city) ? city : "";
+  const featured = (data?.listings ?? [])
+    .filter((l) => !selected || l.city === selected)
+    .slice(0, 2);
+  const best = data?.best;
+  async function toggle(id: string, saved: boolean) {
+    if (busy) return;
+    setBusy(id);
+    setSaveError("");
+    try {
+      const result = await listingRequest<{ saved: boolean }>(
+        "/" + encodeURIComponent(id) + "/save",
+        { method: saved ? "DELETE" : "POST" },
+      );
+      setData(
+        (prev) =>
+          prev && {
+            ...prev,
+            listings: prev.listings.map((l) => (l.id === id ? { ...l, saved: result.saved } : l)),
+          },
+      );
+    } catch {
+      setSaveError("Couldn't update saved homes. Please try again.");
+    } finally {
+      setBusy("");
+    }
+  }
   useEffect(() => {
-    let active = true;
-    Promise.all([
-      fetch(`${getApiUrl()}/profiles/me`, { credentials: "include" }),
-      fetch(`${getApiUrl()}/flatmates`, { credentials: "include" }),
-      fetch(`${getApiUrl()}/listings`, { credentials: "include" }),
-    ])
-      .then(async ([profileResponse, peopleResponse, listingsResponse]) => {
-        if (profileResponse.status === 401) {
+    const controller = new AbortController();
+    setError("");
+    fetch(listingApiBase() + "/flatmates/dashboard", {
+      credentials: "include",
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (res.status === 401) {
           router.replace("/login");
           return;
         }
-        const [profileData, peopleData, listingData] = await Promise.all([
-          profileResponse.json(),
-          peopleResponse.json(),
-          listingsResponse.json(),
-        ]);
-        if (!profileResponse.ok)
-          throw new Error(profileData.message ?? "Could not load your dashboard.");
-        if (active)
-          setData({
-            name: profileData.user?.displayName ?? "there",
-            city: profileData.profile?.city ?? "Add your location",
-            flatmates: peopleResponse.ok ? (peopleData.people?.length ?? 0) : 0,
-            listings: listingsResponse.ok ? (listingData.listings ?? []) : [],
-          });
+        if (!res.ok) throw Error();
+        const value = await res.json();
+        if (!controller.signal.aborted) setData(value);
       })
-      .catch((reason: unknown) => {
-        if (active)
-          setError(reason instanceof Error ? reason.message : "Could not load your dashboard.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Couldn’t load your dashboard.");
       });
-    return () => {
-      active = false;
-    };
-  }, [router]);
-
-  const featured = useMemo(() => data.listings.slice(0, 2), [data.listings]);
+    return () => controller.abort();
+  }, [router, retry]);
+  if (!data)
+    return (
+      <main className="product-page">
+        <ProductNav active="Discover" name="" />
+        <div className="dashboard-empty" role="status">
+          {error || "Loading your dashboard…"}{" "}
+          {error && <button onClick={() => setRetry((v) => v + 1)}>Retry</button>}
+        </div>
+      </main>
+    );
   const firstName = data.name.split(" ")[0];
-
   return (
     <main className="product-page">
       <ProductNav active="Discover" name={data.name} />
@@ -95,16 +94,15 @@ export default function DashboardPage() {
               Hey, {firstName} <span aria-hidden="true">👋</span>
             </h1>
             <Link href="/profile" className="dashboard-location">
-              ⌖ &nbsp;{data.city} <span>↗</span>
+              ⌖ &nbsp;{data.city || "Add your location"} <span>↗</span>
             </Link>
           </div>
           <Link
             className="dashboard-notification"
-            href="/messages"
-            aria-label="Open messages and notifications"
+            href="/notifications"
+            aria-label="Open notifications"
           >
             <span aria-hidden="true">◌</span>
-            <i />
           </Link>
         </section>
 
@@ -127,21 +125,10 @@ export default function DashboardPage() {
             <span>03</span>
           </div>
           <div className="dashboard-hero-note">
-            <strong>
-              {loading ? "Finding your people…" : `${data.flatmates} profiles to explore`}
-            </strong>
+            <strong>{`${data.flatmates} profiles to explore`}</strong>
             <span>Live from your discovery list</span>
           </div>
         </section>
-
-        {error ? (
-          <div className="dashboard-alert" role="alert">
-            {error}{" "}
-            <button type="button" onClick={() => window.location.reload()}>
-              Retry
-            </button>
-          </div>
-        ) : null}
 
         <section className="dashboard-section">
           <div className="dashboard-section-title">
@@ -157,13 +144,13 @@ export default function DashboardPage() {
             <article className="dashboard-feature dashboard-feature-people">
               <div
                 className="feature-image-people"
-                role="img"
-                aria-label="Sample flatmate portrait"
-              />
+                aria-hidden
+                style={{ background: "radial-gradient(circle at 75% 15%,#526dff,#101634 65%)" }}
+              />{" "}
               <div className="dashboard-feature-content">
                 <span className="feature-label">YOUR PEOPLE</span>
                 <h3>Find a flatmate</h3>
-                <p>{loading ? "Loading profiles" : `${data.flatmates} profiles available`}</p>
+                <p>{`${data.flatmates} profiles available`}</p>
                 <Link href="/flatmates">
                   Explore flatmates <span>↗</span>
                 </Link>
@@ -172,14 +159,14 @@ export default function DashboardPage() {
             <article className="dashboard-feature dashboard-feature-homes">
               <div
                 className="feature-image-home"
-                role="img"
-                aria-label="Illustrative apartment interior photograph"
-              />
+                aria-hidden
+                style={{ background: "linear-gradient(135deg,#151515,#35417b)" }}
+              />{" "}
               <div className="dashboard-feature-content">
                 <span className="feature-label">YOUR NEXT ADDRESS</span>
                 <h3>Explore flats</h3>
                 <p>
-                  <strong>86</strong> rooms · preview count
+                  <strong>{data.total}</strong> active listings
                 </p>
                 <Link href="/discover">
                   Explore homes <span>↗</span>
@@ -192,13 +179,23 @@ export default function DashboardPage() {
         <section className="dashboard-ai-card">
           <div>
             <p className="dashboard-kicker">FLATMATE COMPATIBILITY</p>
-            <h2>Compare home styles</h2>
+            <h2>
+              {best ? best.displayName + " · " + best.score + "% aligned" : "Compare home styles"}
+            </h2>
             <p>
-              Compare budgets, locations, and the little routines that make sharing a home work.
+              {best
+                ? best.aligned +
+                  " of " +
+                  best.compared +
+                  " preferences align. Based on your saved answers."
+                : "Compare budgets, locations and daily routines. Suggestions need at least three shared answers."}
             </p>
           </div>
-          <Link href="/flatmates" className="dashboard-ai-link">
-            Browse flatmates <span>↗</span>
+          <Link
+            href={best ? "/compatibility/" + encodeURIComponent(best.id) : "/flatmates"}
+            className="dashboard-ai-link"
+          >
+            {best ? "View comparison" : "Browse flatmates"} ↗{" "}
           </Link>
         </section>
 
@@ -212,47 +209,62 @@ export default function DashboardPage() {
               See all <span>↗</span>
             </Link>
           </div>
-          {loading ? (
-            <div className="dashboard-empty">Loading the latest listings…</div>
-          ) : featured.length ? (
+          {cities.length > 1 && (
+            <div className="dashboard-city-list">
+              {["", ...cities].map((c) => (
+                <button
+                  key={c}
+                  aria-pressed={selected === c}
+                  className={selected === c ? "is-selected" : ""}
+                  onClick={() => setCity(c)}
+                >
+                  {c || "All cities"}
+                </button>
+              ))}
+            </div>
+          )}
+          {saveError && <p role="alert">{saveError}</p>}
+          {featured.length ? (
             <div className="dashboard-listing-grid">
-              {featured.map((listing, index) => {
-                const isSaved = savedListings.includes(listing.id);
+              {featured.map((listing) => {
+                const isSaved = listing.saved;
                 return (
                   <article className="dashboard-listing" key={listing.id}>
                     <div
-                      className={`dashboard-listing-image listing-image-${index + 1}`}
-                      role="img"
-                      aria-label="Illustrative room photograph"
+                      className="dashboard-listing-image"
+                      style={{
+                        backgroundImage: listing.photoUrls[0]
+                          ? "url(" +
+                            JSON.stringify(
+                              listingPhotoUrl(listing.photoUrls[0], listingApiBase()),
+                            ) +
+                            ")"
+                          : "linear-gradient(120deg,#172558,#151515)",
+                      }}
                     >
-                      <span>LISTED BY COMMUNITY</span>
+                      <span>{listing.photoUrls[0] ? "COMMUNITY LISTING" : "NO PHOTO YET"}</span>
                       <button
-                        type="button"
-                        aria-label={
-                          isSaved ? "Remove this sample from saved homes" : "Save this sample home"
-                        }
+                        disabled={!!busy}
+                        aria-label={(isSaved ? "Unsave " : "Save ") + listing.title}
                         aria-pressed={isSaved}
-                        onClick={() =>
-                          setSavedListings((current) =>
-                            isSaved
-                              ? current.filter((id) => id !== listing.id)
-                              : [...current, listing.id],
-                          )
-                        }
+                        onClick={() => toggle(listing.id, isSaved)}
                       >
-                        {isSaved ? "♥" : "♡"}
+                        {busy === listing.id ? "…" : isSaved ? "♥" : "♡"}
                       </button>
-                    </div>
+                    </div>{" "}
                     <div className="dashboard-listing-body">
                       <p>
                         {listing.neighborhood ? `${listing.neighborhood} · ` : ""}
                         {listing.city}
                       </p>
-                      <h3>{listing.title}</h3>
+                      <h3>
+                        <Link href={"/listings/" + encodeURIComponent(listing.id)}>
+                          {listing.title} ↗
+                        </Link>
+                      </h3>
                       <div className="dashboard-listing-meta">
                         <span>{listing.bedrooms} bedrooms</span>
                         {listing.furnished ? <span>Furnished</span> : null}
-                        <span>Photo illustrative</span>
                       </div>
                       <strong>
                         {money.format(listing.monthlyRent)}
@@ -277,32 +289,6 @@ export default function DashboardPage() {
 
         <MomentsRail />
 
-        <section className="dashboard-section dashboard-nearby-section">
-          <div className="dashboard-section-title">
-            <div>
-              <p className="dashboard-kicker">FIND YOUR NEIGHBOURHOOD</p>
-              <h2>Nearby locations.</h2>
-            </div>
-          </div>
-          <div className="dashboard-city-list">
-            {["Bengaluru", "Pune", "Mumbai", "Hyderabad"].map((city) => (
-              <button
-                key={city}
-                type="button"
-                className={nearby === city ? "is-selected" : ""}
-                onClick={() => setNearby(city)}
-              >
-                {city}
-              </button>
-            ))}
-          </div>
-          {nearby ? (
-            <p className="dashboard-city-note">
-              {nearby} selected. Home search is available on the Explore page.
-            </p>
-          ) : null}
-        </section>
-
         <section className="dashboard-household-shortcuts">
           <Link href="/household">
             <span>◫</span>
@@ -317,10 +303,6 @@ export default function DashboardPage() {
             <b>↗</b>
           </Link>
         </section>
-        <p className="dashboard-disclaimer">
-          Property photos, stories, room count, and match score are illustrative. API listings show
-          community details; listing photos are not stored by this version.
-        </p>
       </div>
     </main>
   );
