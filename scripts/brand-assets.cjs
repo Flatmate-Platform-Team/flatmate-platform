@@ -11,7 +11,7 @@ function source(file) {
     .replace(/<\/svg>\s*$/, "");
 }
 const mark = source("brand-mark.svg");
-const wordmark = source("wordmark.svg");
+const wordmark = '<g fill="#000000">' + source("wordmark.svg") + "</g>";
 function svg(width, height, body) {
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
@@ -46,13 +46,21 @@ async function generate() {
   const stacked = svg(
     250,
     182,
-    '<g transform="translate(85 1)">' +
+    '<rect width="250" height="182" rx="22" fill="white"/><g transform="translate(17.5 12.74) scale(.86)"><g transform="translate(85 1)">' +
       mark +
       '</g><g transform="translate(0 106)">' +
       wordmark +
-      "</g>",
+      "</g></g>",
   );
-  const horizontal = svg(362, 80, mark + '<g transform="translate(107 3)">' + wordmark + "</g>");
+  const horizontal = svg(
+    362,
+    80,
+    '<rect width="362" height="80" rx="19" fill="white"/><g transform="translate(24.7 5.6) scale(.86)">' +
+      mark +
+      '<g transform="translate(107 3)">' +
+      wordmark +
+      "</g></g>",
+  );
   for (const [name, content] of [
     ["flattik", horizontal],
     ["flattik-stacked", stacked],
