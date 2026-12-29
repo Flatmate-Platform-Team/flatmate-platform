@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Animated,
   KeyboardAvoidingView,
   Platform,
@@ -112,9 +113,12 @@ export default function SignIn() {
           ],
         }}
       >
-        <Text style={styles.brand}>
-          flattik<Text style={styles.brandDot}>.</Text>
-        </Text>
+        <Image
+          source={require("../assets/flattik-stacked.png")}
+          accessibilityLabel="flattik"
+          resizeMode="contain"
+          style={styles.brand}
+        />
         <Text style={styles.eyebrow}>YOUR NEXT CHAPTER STARTS HERE</Text>
         <Text style={styles.title}>Welcome{"\n"}back.</Text>
         <Text style={styles.description}>
@@ -274,8 +278,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#080808",
   },
   loadingText: { color: "#A1A1AA", fontSize: 14 },
-  brand: { marginBottom: 42, color: "#FFFFFF", fontSize: 28, fontWeight: "900", letterSpacing: -1 },
-  brandDot: { color: "#526DFF" },
+  brand: { width: 130, height: 95, marginBottom: 24, alignSelf: "center" },
   eyebrow: { color: "#8798FF", fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
   title: {
     marginTop: 14,

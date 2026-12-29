@@ -14,7 +14,7 @@ export function ProductNav({ active = "Discover", name = "" }: { active?: string
   return (
     <header className="product-nav">
       <Link className="product-logo" href="/dashboard" aria-label="flattik dashboard">
-        flattik<span>.</span>
+        <img className="flattik-lockup" src="/flattik.svg" width="122" height="27" alt="flattik" />
       </Link>
       <nav className="product-links" aria-label="Product navigation">
         {links.map(([label, href]) => (

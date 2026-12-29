@@ -30,7 +30,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
-        "backgroundColor": "#304FFE"
+        "backgroundColor": "#306ff5"
       }
     }
   }

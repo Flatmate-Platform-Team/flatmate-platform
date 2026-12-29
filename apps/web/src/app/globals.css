@@ -5851,3 +5851,28 @@ button:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+.flattik-lockup,
+.flattik-stacked {
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.flattik-lockup {
+  width: 122px;
+  height: 27px;
+}
+.flattik-stacked {
+  width: 136px;
+  height: 99px;
+}
+@media (max-width: 480px) {
+  .flattik-lockup {
+    width: 104px;
+    height: 23px;
+  }
+  .flattik-stacked {
+    width: 116px;
+    height: 85px;
+  }
+}

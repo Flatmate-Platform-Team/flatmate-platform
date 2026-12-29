@@ -48,7 +48,13 @@ export default function Login() {
   return (
     <main className="auth-shell login-shell">
       <a className="logo login-brand" href="/" aria-label="flattik home">
-        flattik<span>.</span>
+        <img
+          className="flattik-stacked"
+          src="/flattik-stacked.svg"
+          width="136"
+          height="99"
+          alt="flattik"
+        />
       </a>
       <div className="login-layout">
         <section className="login-welcome" aria-labelledby="login-welcome-title">

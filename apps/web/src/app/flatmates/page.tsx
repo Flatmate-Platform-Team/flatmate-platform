@@ -445,7 +445,13 @@ export default function FlatmatesPage() {
       </section>
       <footer className="shell footer">
         <a className="logo" href="/">
-          flattik<span>.</span>
+          <img
+            className="flattik-lockup"
+            src="/flattik.svg"
+            width="122"
+            height="27"
+            alt="flattik"
+          />
         </a>
         <p>Find your people. Find your place.</p>
         <span>© {new Date().getFullYear()} flattik · Beta</span>

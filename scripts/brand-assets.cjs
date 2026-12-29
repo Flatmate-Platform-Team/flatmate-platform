@@ -1,23 +1,69 @@
 const sharp = require("sharp");
 const { resolve } = require("node:path");
-const { mkdirSync } = require("node:fs");
+const { mkdirSync, readFileSync, writeFileSync } = require("node:fs");
 const root = resolve(__dirname, "..");
-const mark = resolve(root, "design/brand-mark.svg");
-const folder = resolve(root, "apps/mobile/assets");
-mkdirSync(folder, { recursive: true });
-const blue = "#304ffe";
-async function generate() {
-  const icon = sharp(mark).flatten({ background: blue });
-  await icon.clone().png().toFile(resolve(folder, "icon.png"));
-  await icon.clone().resize(64).png().toFile(resolve(root, "apps/web/src/app/icon.png"));
-  await icon.clone().resize(180).png().toFile(resolve(root, "apps/web/src/app/apple-icon.png"));
-  await sharp(mark)
-    .resize(624)
-    .extend({ top: 200, bottom: 200, left: 200, right: 200, background: "#00000000" })
-    .png()
-    .toFile(resolve(folder, "adaptive-foreground.png"));
+const mobile = resolve(root, "apps/mobile/assets");
+const web = resolve(root, "apps/web/public");
+for (const folder of [mobile, web]) mkdirSync(folder, { recursive: true });
+function source(file) {
+  return readFileSync(resolve(root, "design", file), "utf8")
+    .replace(/^<svg[^>]*>/, "")
+    .replace(/<\/svg>\s*$/, "");
 }
-generate().catch((err) => {
-  console.error(err);
+const mark = source("brand-mark.svg");
+const wordmark = source("wordmark.svg");
+function svg(width, height, body) {
+  return (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
+    width +
+    " " +
+    height +
+    '" width="' +
+    width * 4 +
+    '" height="' +
+    height * 4 +
+    '" fill="white">' +
+    body +
+    "</svg>"
+  );
+}
+async function generate() {
+  const square = svg(80, 80, mark.replace('rx="27"', 'rx="0"'));
+  const icon = sharp(Buffer.from(square), { density: 288 })
+    .resize(1024)
+    .flatten({ background: "#306ff5" });
+  await icon.clone().png().toFile(resolve(mobile, "icon.png"));
+  await icon.clone().resize(180).png().toFile(resolve(root, "apps/web/src/app/apple-icon.png"));
+  await sharp(resolve(root, "design/brand-mark.svg"))
+    .resize(64)
+    .png()
+    .toFile(resolve(root, "apps/web/src/app/icon.png"));
+  await sharp(Buffer.from(svg(80, 80, mark.slice(mark.indexOf("<path")))), { density: 288 })
+    .resize(800)
+    .extend({ top: 112, bottom: 112, left: 112, right: 112, background: "#00000000" })
+    .png()
+    .toFile(resolve(mobile, "adaptive-foreground.png"));
+  const stacked = svg(
+    250,
+    182,
+    '<g transform="translate(85 1)">' +
+      mark +
+      '</g><g transform="translate(0 106)">' +
+      wordmark +
+      "</g>",
+  );
+  const horizontal = svg(362, 80, mark + '<g transform="translate(107 3)">' + wordmark + "</g>");
+  for (const [name, content] of [
+    ["flattik", horizontal],
+    ["flattik-stacked", stacked],
+  ]) {
+    writeFileSync(resolve(web, name + ".svg"), content + "\n");
+    await sharp(Buffer.from(content))
+      .png()
+      .toFile(resolve(mobile, name + ".png"));
+  }
+}
+generate().catch((error) => {
+  console.error(error);
   process.exitCode = 1;
 });

@@ -106,7 +106,13 @@ export default function AdminReportsPage() {
     <main>
       <header className="shell nav">
         <a className="logo" href="/">
-          flattik<span>.</span>
+          <img
+            className="flattik-lockup"
+            src="/flattik.svg"
+            width="122"
+            height="27"
+            alt="flattik"
+          />
         </a>
         <nav className="links" aria-label="Admin navigation">
           <a href="/admin/profiles">Member profiles</a>

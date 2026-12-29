@@ -47,7 +47,13 @@ export default function AdminLoginPage() {
   return (
     <main className="auth-shell">
       <a className="logo" href="/">
-        flattik<span>.</span>
+        <img
+          className="flattik-stacked"
+          src="/flattik-stacked.svg"
+          width="136"
+          height="99"
+          alt="flattik"
+        />
       </a>
       <section className="auth-card">
         <p className="eyebrow">

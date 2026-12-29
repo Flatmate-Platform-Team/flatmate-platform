@@ -2,8 +2,8 @@
 
 India-first Gen Z flatmate and property discovery platform scaffold.
 
-The beta icon source is in design/brand-mark.svg. Run `node scripts/brand-assets.cjs` to regenerate
-the mobile and web icons.
+The logo sources are design/brand-mark.svg and design/wordmark.svg. Run
+`node scripts/brand-assets.cjs` to regenerate the mobile and web icons.
 
 ## Included
 

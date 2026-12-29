@@ -1,7 +1,7 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { getSignedInUser } from "../lib/auth";
 
@@ -77,9 +77,12 @@ export function AppFrame({
           accessibilityLabel="flattik home"
           onPress={() => router.replace("/home")}
         >
-          <Text style={styles.brand}>
-            flattik<Text style={styles.brandDot}>.</Text>
-          </Text>
+          <Image
+            source={require("../assets/flattik.png")}
+            accessibilityLabel="flattik"
+            resizeMode="contain"
+            style={styles.brand}
+          />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -252,8 +255,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  brand: { color: palette.white, fontSize: 25, fontWeight: "900", letterSpacing: -1.2 },
-  brandDot: { color: palette.blueLight },
+  brand: { width: 122, height: 27 },
   notification: {
     width: 46,
     height: 46,

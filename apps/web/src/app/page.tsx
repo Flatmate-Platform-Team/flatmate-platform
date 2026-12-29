@@ -45,7 +45,13 @@ export default function Home() {
     <main>
       <header className="shell nav">
         <a className="logo" href="/" aria-label="flattik home">
-          flattik<span>.</span>
+          <img
+            className="flattik-lockup"
+            src="/flattik.svg"
+            width="122"
+            height="27"
+            alt="flattik"
+          />
         </a>
 
         <nav className="links" aria-label="Main navigation">
@@ -233,7 +239,13 @@ export default function Home() {
 
       <footer className="shell footer">
         <a className="logo" href="/" aria-label="flattik home">
-          flattik<span>.</span>
+          <img
+            className="flattik-lockup"
+            src="/flattik.svg"
+            width="122"
+            height="27"
+            alt="flattik"
+          />
         </a>
         <p>Find your people. Find your place.</p>
         <span>© {new Date().getFullYear()} flattik · Beta</span>
