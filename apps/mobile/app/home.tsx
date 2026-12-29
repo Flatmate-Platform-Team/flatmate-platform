@@ -96,7 +96,6 @@ export default function Home() {
       </View>
 
       <View style={styles.hero}>
-        {" "}
         <View style={styles.heroOverlay} />
         <View style={styles.heroContent}>
           <Eyebrow>THE RIGHT PEOPLE. A BETTER HOME.</Eyebrow>
@@ -111,7 +110,6 @@ export default function Home() {
         <SectionTitle title="Make your next move" />
         <View style={styles.featureRow}>
           <View style={[styles.featureCard, { backgroundColor: "#304ffe" }]}>
-            {" "}
             <View style={styles.imageShade} />
             <Text style={styles.featureEyebrow}>YOUR PEOPLE</Text>
             <Text style={styles.featureTitle}>Find a{"\n"}flatmate</Text>
@@ -125,7 +123,6 @@ export default function Home() {
             </Pressable>
           </View>
           <View style={[styles.featureCard, { backgroundColor: "#343757" }]}>
-            {" "}
             <View style={styles.imageShade} />
             <Text style={styles.featureEyebrow}>YOUR NEXT ADDRESS</Text>
             <Text style={styles.featureTitle}>Explore{"\n"}flats</Text>
