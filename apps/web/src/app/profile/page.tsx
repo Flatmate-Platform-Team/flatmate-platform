@@ -1,4 +1,5 @@
 "use client";
+import AccountSecurity from "@/components/account-security";
 
 import { Skeleton } from "@/components/skeleton";
 import { FormEvent, useEffect, useState } from "react";
@@ -209,6 +210,7 @@ export default function ProfilePage() {
             </div>
           </div>
         )}
+        <AccountSecurity />
         <ProfileMoments />
         <section className="blocked-members" aria-labelledby="blocked-members-heading">
           <h2 id="blocked-members-heading">Blocked profiles</h2>

@@ -131,7 +131,7 @@ export default function SignIn() {
           <OAuthButtons onSignedIn={() => router.replace("/home")} />
           <View style={styles.divider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or use email</Text>
+            <Text style={styles.dividerText}>Continue with email</Text>
             <View style={styles.dividerLine} />
           </View>
         </View>
@@ -221,6 +221,16 @@ export default function SignIn() {
           </Pressable>
         </View>
 
+        {mode === "sign-in" && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => router.push({ pathname: "/account-security", params: { recover: "1" } })}
+            style={styles.switchMode}
+          >
+            <Text style={styles.switchModeText}>Forgot password?</Text>
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           disabled={busy}

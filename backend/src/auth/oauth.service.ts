@@ -74,6 +74,25 @@ export class OAuthService {
     return Object.prototype.hasOwnProperty.call(PROVIDERS, provider);
   }
 
+  available(platform: string) {
+    return Object.keys(PROVIDERS).filter((name) => {
+      try {
+        const provider = name as ProviderKey;
+        this.providerConfig(provider);
+        const uri = this.apiCallbackUrl(provider);
+        if (provider === "apple" && !uri.startsWith("https://")) return false;
+        if (platform === "mobile") this.mobileCallbackUrl();
+        else {
+          this.webReturnUrl(true);
+          this.webReturnUrl(false);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  }
+
   async start(providerName: string, platformName: string, ip: string, handoffChallenge?: string) {
     if (!this.supports(providerName))
       throw new BadRequestException("This sign-in provider is not supported.");
@@ -89,16 +108,21 @@ export class OAuthService {
       throw new BadRequestException("Could not start secure mobile sign-in.");
     }
 
-    this.rateLimits.consume({ scope: "oauth-start", ip, ipLimit: 24, windowMs: 15 * 60 * 1000 });
+    await this.rateLimits.consume({
+      scope: "oauth-start",
+      ip,
+      ipLimit: 24,
+      windowMs: 15 * 60 * 1000,
+    });
     const provider = providerName as ProviderKey;
     const config = this.providerConfig(provider);
     const callbackUri = this.apiCallbackUrl(provider);
+    if (provider === "apple" && !callbackUri.startsWith("https://"))
+      throw new ServiceUnavailableException("Apple sign-in requires an HTTPS callback.");
     const state = randomBytes(32).toString("base64url");
     const nonce = provider === "apple" ? randomBytes(32).toString("base64url") : null;
-    const verifier = provider === "google" ? randomBytes(32).toString("base64url") : null;
-    const codeChallenge = verifier
-      ? base64Url(createHash("sha256").update(verifier).digest())
-      : null;
+    const verifier = randomBytes(32).toString("base64url");
+    const codeChallenge = base64Url(createHash("sha256").update(verifier).digest());
 
     await this.prisma.oAuthTransaction.create({
       data: {
@@ -142,7 +166,12 @@ export class OAuthService {
   ) {
     if (!this.supports(providerName))
       throw new BadRequestException("This sign-in provider is not supported.");
-    this.rateLimits.consume({ scope: "oauth-callback", ip, ipLimit: 80, windowMs: 15 * 60 * 1000 });
+    await this.rateLimits.consume({
+      scope: "oauth-callback",
+      ip,
+      ipLimit: 80,
+      windowMs: 15 * 60 * 1000,
+    });
 
     const state = readString(query.state);
     if (!state || state.length > 256)
@@ -225,7 +254,7 @@ export class OAuthService {
       };
     }
 
-    this.rateLimits.consume({
+    await this.rateLimits.consume({
       scope: "oauth-account",
       ip,
       identifier: identity.email ?? `${provider}:${identity.providerUserId}`,
@@ -293,7 +322,7 @@ export class OAuthService {
   }
 
   async completeMobile(input: { handoff?: unknown; verifier?: unknown }, ip: string) {
-    this.rateLimits.consume({
+    await this.rateLimits.consume({
       scope: "oauth-mobile-complete",
       ip,
       ipLimit: 40,
@@ -324,7 +353,7 @@ export class OAuthService {
       throw new UnauthorizedException("Unable to complete social sign-in. Please try again.");
     }
 
-    this.rateLimits.consume({
+    await this.rateLimits.consume({
       scope: "oauth-account",
       ip,
       identifier: transaction.user.email,
@@ -412,13 +441,14 @@ export class OAuthService {
     url.searchParams.set("response_type", "code");
     url.searchParams.set("state", state);
     if (provider === "google") url.searchParams.set("scope", "openid email profile");
+
     if (provider === "facebook") url.searchParams.set("scope", "email,public_profile");
     if (provider === "apple") {
       url.searchParams.set("scope", "name email");
-      url.searchParams.set("response_mode", "query");
+      url.searchParams.set("response_mode", "form_post");
       if (nonce) url.searchParams.set("nonce", nonce);
     }
-    if (challenge) {
+    if (challenge && provider === "google") {
       url.searchParams.set("code_challenge", challenge);
       url.searchParams.set("code_challenge_method", "S256");
     }

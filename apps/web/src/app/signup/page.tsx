@@ -72,7 +72,7 @@ export default function Signup() {
         </p>
         <SocialAuthButtons />
         <div className="auth-divider">
-          <span>or use email</span>
+          <span>Continue with email</span>
         </div>
         <form className="auth-form" onSubmit={submit}>
           <label>

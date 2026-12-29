@@ -26,7 +26,7 @@ function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-async function hashPassword(password: string) {
+export async function hashPassword(password: string) {
   const salt = randomBytes(16);
   const derived = await deriveKey(password, salt, 64, { N: 32768, r: 8, p: 1 });
   return `scrypt$32768$8$1$${salt.toString("hex")}$${derived.toString("hex")}`;
@@ -85,6 +85,8 @@ export class AuthService {
   async login(input: Record<string, unknown>, adminOnly = false) {
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
     const password = typeof input.password === "string" ? input.password : "";
+    if (!email || email.length > 254 || password.length > 128)
+      throw new UnauthorizedException("Email or password is incorrect.");
     const user = await this.prisma.user.findUnique({ where: { email } });
     const passwordHash = user?.passwordHash ?? (await DUMMY_PASSWORD_HASH);
     const passwordIsValid = await verifyPassword(password, passwordHash);
@@ -93,7 +95,20 @@ export class AuthService {
     }
     if (adminOnly && user.role !== "ADMIN")
       throw new UnauthorizedException("Email or password is incorrect.");
-    const token = await this.createSession(user.id);
+    // A reset that wins the lock must prevent sign-in using the old password hash.
+    const token = await this.prisma.$transaction(async (tx) => {
+      const [current] = await tx.$queryRaw<
+        { passwordHash: string; role: string; status: string }[]
+      >`SELECT "passwordHash",role::text,status::text FROM "User" WHERE id=${user.id} FOR UPDATE`;
+      if (
+        !current ||
+        current.passwordHash !== passwordHash ||
+        current.status === "SUSPENDED" ||
+        (adminOnly && current.role !== "ADMIN")
+      )
+        throw new UnauthorizedException("Email or password is incorrect.");
+      return this.createSession(user.id, tx);
+    });
     return { user: { id: user.id, email: user.email, displayName: user.displayName }, token };
   }
 
@@ -166,10 +181,10 @@ export class AuthService {
     }
   }
 
-  async createSession(userId: string) {
+  async createSession(userId: string, tx: Prisma.TransactionClient = this.prisma) {
     const token = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-    await this.prisma.session.create({ data: { userId, tokenHash: hashToken(token), expiresAt } });
+    await tx.session.create({ data: { userId, tokenHash: hashToken(token), expiresAt } });
     return token;
   }
 
@@ -198,7 +213,7 @@ export class AuthService {
       },
     });
     if (!session || session.expiresAt <= new Date() || session.user.status === "SUSPENDED") {
-      if (session) await this.prisma.session.delete({ where: { id: session.id } });
+      if (session) await this.prisma.session.deleteMany({ where: { id: session.id } });
       throw new UnauthorizedException("Your session has expired. Please sign in again.");
     }
     return session;

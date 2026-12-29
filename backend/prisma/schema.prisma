@@ -80,6 +80,8 @@ enum UserReportStatus {
 }
 
 model User {
+  accountProof AccountProof?
+  challenges AccountChallenge[]
   id                        String                              @id @default(cuid())
   email                     String                              @unique
   displayName               String
@@ -547,4 +549,35 @@ model Notification {
   moment      Moment?          @relation(fields: [momentId], references: [id], onDelete: Cascade)
 
   @@index([recipientId, createdAt])
+}
+
+model AccountProof {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailAt DateTime?
+  phoneAt DateTime?
+  phoneHash String? @unique
+}
+
+model AccountChallenge {
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose String
+  digest String
+  expiresAt DateTime
+  attempts Int @default(0)
+  @@id([userId, purpose])
+  @@index([expiresAt])
+}
+
+model AuthBucket {
+  key String @id
+  attempts Int
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model AccountMediaCleanup {
+  key String @id
+  kind String
 }

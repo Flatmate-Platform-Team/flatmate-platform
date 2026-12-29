@@ -167,6 +167,13 @@ export default function Profile() {
     );
   return (
     <AppFrame active="Profile">
+      <Pressable
+        accessibilityRole="button"
+        style={{ paddingVertical: 14 }}
+        onPress={() => router.push("/account-security")}
+      >
+        <Text style={styles.linkTitle}>Account security and deletion</Text>
+      </Pressable>
       <View style={styles.heading}>
         <Eyebrow>YOUR flattik PROFILE</Eyebrow>
         <Text style={ui.heading}>A little more{"\n"}about you.</Text>
@@ -185,7 +192,7 @@ export default function Profile() {
         <Text style={styles.email}>{user?.email ?? "Sign in to see your profile"}</Text>
         <View style={styles.badges}>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>EMAIL · STATUS NOT PROVIDED</Text>
+            <Text style={styles.badgeText}>CHECK EMAIL IN TRUST & VERIFICATION</Text>
           </View>
           <View style={styles.badge}>
             <Text style={styles.badgeText}>IDENTITY · NOT VERIFIED</Text>
@@ -378,6 +385,7 @@ export default function Profile() {
           <Text style={styles.linkIcon}>◈</Text>
           <View style={{ flex: 1 }}>
             <Text style={styles.linkTitle}>Trust & verification</Text>
+
             <Text style={ui.muted}>See current verification status</Text>
           </View>
           <Text style={styles.arrow}>↗</Text>

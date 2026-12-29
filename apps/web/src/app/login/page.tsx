@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import SocialAuthButtons from "../../components/social-auth-buttons";
 
@@ -15,6 +15,11 @@ export default function Login() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("error"))
+      setError("Social sign-in could not be completed. Try your original sign-in method.");
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,7 +114,7 @@ export default function Login() {
           </div>
           <SocialAuthButtons />
           <div className="auth-divider">
-            <span>or continue with email</span>
+            <span>Continue with email</span>
           </div>
           <form className="auth-form" onSubmit={submit}>
             <label>
@@ -125,6 +130,9 @@ export default function Login() {
                 {error}
               </p>
             )}
+            <a href="/recover" className="text-link">
+              Forgot password?
+            </a>
             <button className="btn auth-submit" disabled={busy}>
               {busy ? "Signing in…" : "Sign in"}
               <span>→</span>

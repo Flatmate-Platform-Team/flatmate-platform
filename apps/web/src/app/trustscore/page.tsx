@@ -61,6 +61,9 @@ export default function TrustScorePage() {
         <p className="copy">
           We only mark a detail verified when the app has evidence for that specific check.
         </p>
+        <a href="/profile#security" className="text-link">
+          Verify email or phone
+        </a>
         <div className="trust-summary">
           <span aria-hidden="true">◈</span>
           <div>

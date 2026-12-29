@@ -1,14 +1,13 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
+import { Interval } from "@nestjs/schedule";
 import { createHash } from "node:crypto";
-
-type RateLimit = { attempts: number; resetAt: number };
+import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class AuthRateLimitService {
-  private readonly buckets = new Map<string, RateLimit>();
-  private checks = 0;
+  constructor(private readonly db: PrismaService) {}
 
-  consume(input: {
+  async consume(input: {
     scope: string;
     ip: string;
     identifier?: string;
@@ -17,58 +16,35 @@ export class AuthRateLimitService {
     windowMs?: number;
   }) {
     const windowMs = input.windowMs ?? 15 * 60 * 1000;
-    const keys = [`ip:${input.scope}:${this.hash(input.ip || "unknown")}`];
-    const identifier = input.identifier?.trim().toLowerCase();
-    if (identifier) keys.push(`account:${input.scope}:${this.hash(identifier)}`);
-
-    const now = Date.now();
-    this.checks += 1;
-    if (this.checks % 128 === 0 || this.buckets.size > 10_000) this.removeExpired(now);
-
-    const limits = [
-      input.ipLimit,
-      ...(identifier && input.accountLimit ? [input.accountLimit] : []),
-    ];
-    const current = keys.map((key, index) => {
-      const bucket = this.buckets.get(key);
-      return bucket && bucket.resetAt > now
-        ? { key, limit: limits[index], bucket }
-        : { key, limit: limits[index], bucket: { attempts: 0, resetAt: now + windowMs } };
-    });
-
-    if (current.some(({ bucket, limit }) => bucket.attempts >= limit)) {
-      throw new HttpException(
-        "Too many authentication attempts. Please wait before trying again.",
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
-    for (const { key, bucket } of current) {
-      bucket.attempts += 1;
-      this.buckets.set(key, bucket);
-    }
-
-    if (this.buckets.size > 50_000) {
-      this.removeExpired(now);
-      if (this.buckets.size > 50_000) {
-        const excess = this.buckets.size - 45_000;
-        let evicted = 0;
-        for (const key of this.buckets.keys()) {
-          this.buckets.delete(key);
-          evicted += 1;
-          if (evicted >= excess) break;
-        }
-      }
-    }
+    // Charge the IP even when the account quota is exhausted.
+    const charge = async (kind: string, value: string, limit: number) => {
+      const key = createHash("sha256")
+        .update(JSON.stringify([input.scope, kind, value]))
+        .digest("hex");
+      const rows = await this.db.$queryRaw<{ attempts: number }[]>`
+        INSERT INTO "AuthBucket" ("key","attempts","expiresAt")
+        VALUES (${key},1,timezone('UTC',now()) + ${windowMs} * interval '1 millisecond')
+        ON CONFLICT ("key") DO UPDATE SET
+          "attempts" = CASE WHEN "AuthBucket"."expiresAt" <= timezone('UTC',now()) THEN 1 ELSE "AuthBucket"."attempts"+1 END,
+          "expiresAt" = CASE WHEN "AuthBucket"."expiresAt" <= timezone('UTC',now()) THEN EXCLUDED."expiresAt" ELSE "AuthBucket"."expiresAt" END
+        WHERE "AuthBucket"."attempts" < ${limit} OR "AuthBucket"."expiresAt" <= timezone('UTC',now())
+        RETURNING "attempts"`;
+      if (!rows.length)
+        throw new HttpException(
+          "Too many attempts. Please wait before trying again.",
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+    };
+    await charge("ip", input.ip || "unknown", input.ipLimit);
+    const identifier =
+      typeof input.identifier === "string" ? input.identifier.trim().toLowerCase() : "";
+    if (identifier && input.accountLimit) await charge("account", identifier, input.accountLimit);
   }
 
-  private hash(value: string) {
-    return createHash("sha256").update(value).digest("hex");
-  }
-
-  private removeExpired(now: number) {
-    for (const [key, bucket] of this.buckets) {
-      if (bucket.resetAt <= now) this.buckets.delete(key);
-    }
+  @Interval(600000)
+  async expire() {
+    await this.db.$executeRaw`DELETE FROM "AuthBucket" WHERE "expiresAt" <= timezone('UTC',now())`;
+    await this.db
+      .$executeRaw`DELETE FROM "AccountChallenge" WHERE "expiresAt" <= timezone('UTC',now())`;
   }
 }

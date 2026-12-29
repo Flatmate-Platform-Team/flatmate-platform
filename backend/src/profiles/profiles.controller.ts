@@ -30,7 +30,7 @@ export class ProfilesController {
   @Get("verification")
   async getVerification(@Req() req: Request) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    const [identities, reviews] = await Promise.all([
+    const [identities, reviews, proofs] = await Promise.all([
       this.prisma.oAuthIdentity.findMany({
         where: { userId: user.id },
         select: { provider: true },
@@ -41,12 +41,17 @@ export class ProfilesController {
         where: { ownerId: user.id, status: "ACTIVE" },
         _count: { _all: true },
       }),
+      this.prisma.$queryRaw<
+        { emailAt: Date | null; phoneAt: Date | null }[]
+      >`SELECT "emailAt","phoneAt" FROM "AccountProof" WHERE "userId"=${user.id}`,
     ]);
     const counts = { APPROVED: 0, PENDING: 0, REJECTED: 0, LEGACY: 0 };
     for (const review of reviews) counts[review.reviewStatus] = review._count._all;
-    const verifiedEmail = identities.some(
-      (identity) => identity.provider === "GOOGLE" || identity.provider === "APPLE",
-    );
+    const verifiedEmail =
+      !!proofs[0]?.emailAt ||
+      identities.some(
+        (identity) => identity.provider === "GOOGLE" || identity.provider === "APPLE",
+      );
     return {
       email: {
         status: verifiedEmail ? "VERIFIED" : "NOT_VERIFIED",
@@ -54,7 +59,7 @@ export class ProfilesController {
           .filter((identity) => identity.provider === "GOOGLE" || identity.provider === "APPLE")
           .map((identity) => identity.provider),
       },
-      phone: { status: "NOT_AVAILABLE" },
+      phone: { status: proofs[0]?.phoneAt ? "VERIFIED" : "NOT_VERIFIED" },
       identity: { status: "NOT_AVAILABLE" },
       listings: { status: "NOT_AVAILABLE", reviews: counts },
     };

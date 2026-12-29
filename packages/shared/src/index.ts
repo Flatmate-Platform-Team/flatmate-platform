@@ -239,7 +239,7 @@ export type HomeDashboard = {
 
 export type VerificationSummary = {
   email: { status: "VERIFIED" | "NOT_VERIFIED"; providers: string[] };
-  phone: { status: "NOT_AVAILABLE" };
+  phone: { status: "NOT_AVAILABLE" | "VERIFIED" | "NOT_VERIFIED" };
   identity: { status: "NOT_AVAILABLE" };
   listings: {
     status: "NOT_AVAILABLE";
@@ -269,9 +269,15 @@ export function verificationChecklist(data: VerificationSummary) {
       symbol: "@",
       title: "Email address",
       verified,
-      status: verified ? "Verified via " + providers : "Not verified",
+      status: verified
+        ? providers
+          ? "Verified via " + providers
+          : "Verified by email"
+        : "Not verified",
       detail: verified
-        ? "Your provider confirmed your email at sign-up."
+        ? providers
+          ? "Your provider confirmed your email at sign-up."
+          : "Your email address was confirmed with a code."
         : "No email confirmation is recorded for this account.",
     },
     {
@@ -285,9 +291,12 @@ export function verificationChecklist(data: VerificationSummary) {
     {
       symbol: "⌕",
       title: "Phone number",
-      verified: false,
-      status: "Not available",
-      detail: "Phone verification is not available yet.",
+      verified: data.phone.status === "VERIFIED",
+      status: data.phone.status === "VERIFIED" ? "Verified" : "Not verified",
+      detail:
+        data.phone.status === "VERIFIED"
+          ? "Phone confirmed by SMS."
+          : "No phone confirmation is recorded.",
     },
     {
       symbol: "◈",

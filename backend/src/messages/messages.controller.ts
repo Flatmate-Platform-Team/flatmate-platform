@@ -169,7 +169,7 @@ export class MessagesController {
     if (!body || body.length > 2000)
       throw new BadRequestException("Write a message up to 2,000 characters long.");
     const peer = await this.assertAvailableMatch(matchId, user.id);
-    this.rateLimits.consume({
+    await this.rateLimits.consume({
       scope: "messages",
       ip: req.ip ?? "unknown",
       identifier: user.id,

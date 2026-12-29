@@ -66,6 +66,13 @@ export default function TrustScore() {
           </Text>
         </View>
       </View>
+      <Pressable
+        accessibilityRole="button"
+        style={{ paddingVertical: 12 }}
+        onPress={() => router.push("/account-security")}
+      >
+        <Text style={styles.controlText}>Verify email or phone</Text>
+      </Pressable>
       <SectionTitle title="Verification checklist" />
       {loading ? <Skeleton shape="people" label="Loading verification details" /> : null}
       {error ? (

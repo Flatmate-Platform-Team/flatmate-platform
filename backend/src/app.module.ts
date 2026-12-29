@@ -1,3 +1,6 @@
+import { AccountController } from "./auth/account.controller";
+import { AccountRemoval } from "./auth/account-removal";
+import { CodeDelivery } from "./auth/code-delivery";
 import { DeviceAlerts, DeviceController } from "./moments/device-alerts";
 import { Module } from "@nestjs/common";
 import { AppController } from "./app.controller";
@@ -34,6 +37,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
     DeviceController,
     AppController,
     HealthController,
+    AccountController,
     AuthController,
     ProfilesController,
     ListingsController,
@@ -51,6 +55,8 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
   ],
   providers: [
     DeviceAlerts,
+    AccountRemoval,
+    CodeDelivery,
     AuthService,
     AuthRateLimitService,
     OAuthService,

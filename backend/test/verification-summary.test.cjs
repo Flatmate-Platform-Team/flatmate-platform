@@ -2,10 +2,11 @@ require("reflect-metadata");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { ProfilesController } = require("../dist/profiles/profiles.controller.js");
-async function summary(providers, reviews) {
+async function summary(providers, reviews, proofs = []) {
   const api = new ProfilesController(
     { getUserFromRequest: async () => ({ id: "member" }) },
     {
+      $queryRaw: async () => proofs,
       oAuthIdentity: {
         findMany: async ({ where }) => {
           assert.deepEqual(where, { userId: "member" });
@@ -41,7 +42,13 @@ test("review counts stay distinct from property ownership and email verification
 test("verified social email does not imply a phone or identity check", async () => {
   const result = await summary(["GOOGLE", "APPLE"], []);
   assert.equal(result.email.status, "VERIFIED");
-  assert.equal(result.phone.status, "NOT_AVAILABLE");
+  assert.equal(result.phone.status, "NOT_VERIFIED");
   assert.equal(result.identity.status, "NOT_AVAILABLE");
   assert.deepEqual(Object.values(result.listings.reviews), [0, 0, 0, 0]);
+});
+
+test("direct proofs count without a social identity", async () => {
+  const summaryResult = await summary([], [], [{ emailAt: new Date(), phoneAt: new Date() }]);
+  assert.equal(summaryResult.email.status, "VERIFIED");
+  assert.equal(summaryResult.phone.status, "VERIFIED");
 });

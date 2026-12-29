@@ -209,3 +209,14 @@ export async function signOut() {
     await SecureStore.deleteItemAsync(SESSION_KEY);
   }
 }
+
+export function accountAction(confirm: boolean, body: Record<string, string>) {
+  const path = "/auth/account/" + (confirm ? "confirm" : "request");
+  const init = { method: "POST", body: JSON.stringify(body) };
+  return body.purpose === "reset"
+    ? request<{ message?: string }>(path, init)
+    : mobileApiRequest<{ message?: string }>(path, init);
+}
+export function availableProviders() {
+  return request<{ providers: string[] }>("/auth/providers?platform=mobile");
+}

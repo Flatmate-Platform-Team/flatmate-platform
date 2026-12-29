@@ -46,6 +46,9 @@ export class MomentsGateway implements OnGatewayConnection, OnGatewayDisconnect 
   handleDisconnect(client: Socket) {
     delete client.data.userId;
   }
+  disconnectAccount(id: string) {
+    this.server?.in(`user:${id}`).disconnectSockets(true);
+  }
   notifyUser(id: string, item: unknown) {
     this.server?.to(`user:${id}`).emit("notification", item);
   }

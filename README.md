@@ -127,13 +127,13 @@ After setting the provider variables in your own private API environment:
 ### Authentication limits and proxy configuration
 
 The API returns HTTP 429 with a retry message when an authentication limit is exceeded. Current
-per-process fixed-window limits are 60 requests per IP and 12 per normalized account identifier for
-password sign-in (shared by web, mobile, and admin); 20 per IP and 6 per identifier per hour for
-registration; 24 OAuth starts per IP and 80 callbacks per IP per 15 minutes; 20 OAuth completions
-per account and 100 per IP per 15 minutes; and 120 logout requests per IP per 15 minutes. Limits use
-hashed IP/account keys, do not permanently lock accounts, and reset after their window. They reduce
-automated abuse but cannot stop every bot. They are process-local and are not a distributed limiter
-for multi-instance production deployments.
+PostgreSQL-backed fixed-window limits are 60 requests per IP and 12 per normalized account
+identifier for password sign-in (shared by web, mobile, and admin); 20 per IP and 6 per identifier
+per hour for registration; 24 OAuth starts per IP and 80 callbacks per IP per 15 minutes; 20 OAuth
+completions per account and 100 per IP per 15 minutes; and 120 logout requests per IP per 15
+minutes. Limits use hashed IP/account keys, do not permanently lock accounts, and reset after their
+window. They reduce automated abuse but cannot stop every bot. They persist across restarts and are
+shared by all API instances connected to the same database.
 
 Forwarded IP headers are ignored by default. `TRUST_PROXY_HOPS` defaults to `0` and accepts only `0`
 through `5`; configure it only to the exact number of trusted reverse-proxy hops, and prevent
@@ -141,8 +141,9 @@ clients from bypassing that proxy. Incorrect proxy trust can let clients spoof t
 limits. No CAPTCHA or paid anti-abuse service is required; one may be evaluated later as an optional
 addition.
 
-Password recovery and email verification are not configured in this project; no recovery endpoint is
-exposed until a delivery and verification flow is designed.
+Apply the account security migration before starting this API. Follow the
+[account security guide](docs/ACCOUNT_SECURITY.md) to enable recovery, deletion and verification.
+Email and SMS delivery are off by default.
 
 ### Password handling
 
@@ -194,9 +195,8 @@ payments and deployment remain TODOs. Admins can review or dismiss Moment report
 content or suspend an account. `flattik` is the beta name. It has not been trademark-cleared. No
 domain is purchased.
 
-Trust & verification reads linked Google and Apple sign-ins from the API and only labels an email
-identity verified when one of those providers confirms it. Password-only and Facebook-only accounts
-remain unverified. Phone, government identity, and property checks are not implemented.
+Trust & verification reflects direct email codes, Google or Apple proof, and SMS codes. Facebook
+sign-in alone does not verify an email. Government identity and property checks remain unavailable.
 
 The six lifestyle questionnaire answers are saved in each member profile and included with signed-in
 flatmate discovery details. The home-style label is a conversation starter only; the app does not
