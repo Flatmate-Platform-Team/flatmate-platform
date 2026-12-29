@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -107,7 +108,7 @@ export function ListingForm({ id }: { id?: string }) {
         <h1>{id ? "Edit your listing." : "List a room."}</h1>
         <p className="copy">Describe the space and add optional photo links and amenities.</p>
         {loading ? (
-          <p role="status">Loading listing…</p>
+          <Skeleton shape="form" label="Loading listing" />
         ) : loaded ? (
           <form className="auth-form" onSubmit={submit}>
             <label>

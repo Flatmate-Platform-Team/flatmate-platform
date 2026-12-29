@@ -1,6 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Linking,
   ImageBackground,
   Pressable,
@@ -52,7 +52,9 @@ export default function Explore() {
   const [error, setError] = useState("");
   const [mapMode, setMapMode] = useState(false);
   const [pinId, setPinId] = useState("");
+  const [savedLoading, setSavedLoading] = useState(true);
   const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const resultsLoading = showSavedOnly ? savedLoading : loading;
   const shown = useMemo(
     () => (showSavedOnly ? filterSavedListings(savedProperties, applied) : properties),
     [properties, applied, savedProperties, showSavedOnly],
@@ -104,7 +106,8 @@ export default function Explore() {
       })
       .catch((reason: unknown) =>
         setError(reason instanceof Error ? reason.message : "Could not load saved homes."),
-      );
+      )
+      .finally(() => setSavedLoading(false));
   }, [loadHomes]);
 
   async function toggleSave(id: string) {
@@ -281,11 +284,12 @@ export default function Explore() {
           {error}
         </Text>
       ) : null}
-      {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
-      <SectionTitle
-        title={`${shown.length} ${showSavedOnly ? "saved homes" : "homes to explore"}`}
-      />
-      {!loading && !shown.length ? (
+      {!resultsLoading || shown.length > 0 ? (
+        <SectionTitle
+          title={`${shown.length} ${showSavedOnly ? "saved homes" : "homes to explore"}`}
+        />
+      ) : null}
+      {!resultsLoading && !shown.length ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>
             {showSavedOnly ? "No saved homes yet" : "No community homes here yet"}
@@ -456,14 +460,16 @@ export default function Explore() {
           </View>
         </View>
       ))}
-      {!showSavedOnly && nextOffset !== null ? (
+      {resultsLoading ? (
+        <Skeleton shape="card" label="Loading homes" />
+      ) : !showSavedOnly && nextOffset !== null ? (
         <Pressable
           accessibilityRole="button"
           disabled={loading}
           onPress={() => void loadHomes(applied, nextOffset)}
           style={[styles.toggleButton, styles.toggleActive]}
         >
-          <Text style={styles.toggleSelected}>{loading ? "Loading…" : "Load more homes"}</Text>
+          <Text style={styles.toggleSelected}>Load more homes</Text>
         </Pressable>
       ) : null}
     </AppFrame>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -76,10 +77,15 @@ export default function DashboardPage() {
     return (
       <main className="product-page">
         <ProductNav active="Discover" name="" />
-        <div className="dashboard-empty" role="status">
-          {error || "Loading your dashboard…"}{" "}
-          {error && <button onClick={() => setRetry((v) => v + 1)}>Retry</button>}
-        </div>
+        {!error ? (
+          <div className="dashboard-shell">
+            <Skeleton shape="dashboard" label="Loading your dashboard" />
+          </div>
+        ) : (
+          <div className="dashboard-empty" role="status">
+            {error} {error && <button onClick={() => setRetry((v) => v + 1)}>Retry</button>}
+          </div>
+        )}
       </main>
     );
   const firstName = data.name.split(" ")[0];

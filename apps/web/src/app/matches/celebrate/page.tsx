@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CompatibilityResult, MatchDetails } from "@flatmate/shared";
@@ -64,7 +65,7 @@ export default function MatchCelebration() {
             </a>
           </div>
         ) : !details || !match ? (
-          <p className="listing-state">Loading your match…</p>
+          <Skeleton shape="people" label="Loading your match" />
         ) : (
           <div className="celebration-card">
             <p className="dashboard-kicker">A MUTUAL CONNECTION</p>

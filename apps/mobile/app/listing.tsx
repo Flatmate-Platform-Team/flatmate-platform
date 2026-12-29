@@ -1,5 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ListingDetails } from "@flatmate/shared";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
@@ -60,7 +61,7 @@ export default function ListingScreen() {
         <Text style={styles.link}>← Browse homes</Text>
       </Pressable>
       <Eyebrow>HOME DETAILS</Eyebrow>
-      {!item && !error && <ActivityIndicator color={palette.blueLight} />}
+      {!item && !error && <Skeleton shape="card" label="Loading listing" />}
       {error ? (
         <View>
           <Text accessibilityRole="alert" style={styles.error}>

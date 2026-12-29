@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -126,7 +127,7 @@ export default function AdminProfilesPage() {
             {message}
           </p>
         )}
-        {loading && <p className="listing-state">Loading saved profiles…</p>}
+        {loading && <Skeleton shape="people" label="Loading saved profiles" />}
         {!loading && !message && profiles.length === 0 && (
           <div className="listing-state">
             <h3>No saved profiles yet.</h3>

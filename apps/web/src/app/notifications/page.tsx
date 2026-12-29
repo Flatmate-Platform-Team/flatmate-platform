@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ProductNav } from "../../components/product-nav";
@@ -89,7 +90,7 @@ export default function NotificationsPage() {
             {error} <button onClick={() => void refresh()}>Retry</button>
           </p>
         )}
-        {loading && <p role="status">Loading notifications…</p>}
+        {loading && <Skeleton shape="people" label="Loading notifications" />}
         {!loading && !error && !items.length && <p>You’re all caught up.</p>}
         <div className="web-notice-list">
           {items.map((item) => (

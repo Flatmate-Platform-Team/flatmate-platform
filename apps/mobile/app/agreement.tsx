@@ -1,5 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
 import { getSignedInUser, mobileApiRequest } from "../lib/auth";
@@ -176,7 +177,7 @@ export default function Agreement() {
           {notice}
         </Text>
       ) : null}
-      {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
+      {loading ? <Skeleton shape="form" label="Loading agreement" /> : null}
       {!loading && !households.length ? (
         <View style={styles.card}>
           <Text style={styles.title}>Create a household first</Text>
@@ -186,7 +187,7 @@ export default function Agreement() {
           </Pressable>
         </View>
       ) : null}
-      {household ? (
+      {!loading && household ? (
         <>
           {households.length > 1 ? (
             <View style={styles.card}>

@@ -1,3 +1,4 @@
+import { Skeleton } from "../components/skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -229,8 +230,7 @@ export default function Discover() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator color="#526DFF" size="large" />
-        <Text style={styles.muted}>Finding flatmates…</Text>
+        <Skeleton shape="card" label="Loading flatmates" />
       </View>
     );
   }

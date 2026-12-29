@@ -1,6 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Image,
   PanResponder,
@@ -50,6 +50,7 @@ export default function Stories() {
   const [error, setError] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const [reply, setReply] = useState("");
+  const [repliesLoading, setRepliesLoading] = useState(false);
   const [replies, setReplies] = useState<Reply[]>([]);
   const [replyOpen, setReplyOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -193,6 +194,7 @@ export default function Stories() {
   async function openReplies() {
     if (!moment) return;
     setReplyOpen(true);
+    setRepliesLoading(true);
     try {
       const r = await mobileApiRequest<{ replies: Reply[] }>(
         `/moments/${encodeURIComponent(moment.id)}/replies`,
@@ -200,6 +202,8 @@ export default function Stories() {
       setReplies(r.replies);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not load replies.");
+    } finally {
+      setRepliesLoading(false);
     }
   }
   async function sendReply() {
@@ -264,8 +268,7 @@ export default function Stories() {
     return (
       <View style={s.center}>
         <StatusBar hidden />
-        <ActivityIndicator color="#8798FF" />
-        <Text style={s.copy}>Opening Moments…</Text>
+        <Skeleton shape="card" label="Loading Moments" />
       </View>
     );
   if (error || !moment)
@@ -412,12 +415,16 @@ export default function Stories() {
         ) : null}
         {replyOpen ? (
           <View style={s.panel}>
-            {replies.slice(-4).map((r) => (
-              <Text key={r.id} style={s.copy}>
-                <Text style={s.name}>{r.sender.displayName}: </Text>
-                {r.body}
-              </Text>
-            ))}
+            {repliesLoading ? (
+              <Skeleton shape="more" label="Loading replies" />
+            ) : (
+              replies.slice(-4).map((r) => (
+                <Text key={r.id} style={s.copy}>
+                  <Text style={s.name}>{r.sender.displayName}: </Text>
+                  {r.body}
+                </Text>
+              ))
+            )}
             {owner ? (
               <Text style={s.copy}>Private replies are only visible to you and their sender.</Text>
             ) : (
@@ -431,7 +438,10 @@ export default function Stories() {
                   placeholderTextColor="#aaa"
                   style={s.replyInput}
                 />
-                <Pressable onPress={() => void sendReply()} disabled={busy || !reply.trim()}>
+                <Pressable
+                  onPress={() => void sendReply()}
+                  disabled={repliesLoading || busy || !reply.trim()}
+                >
                   <Text style={s.action}>Send</Text>
                 </Pressable>
               </View>

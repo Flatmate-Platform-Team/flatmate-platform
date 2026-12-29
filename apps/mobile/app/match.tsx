@@ -1,5 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { CompatibilityResult, MatchDetails } from "@flatmate/shared";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
@@ -58,7 +59,7 @@ export default function MatchScreen() {
             </Pressable>
           </>
         ) : !details || !match ? (
-          <ActivityIndicator color={palette.blueLight} />
+          <Skeleton shape="people" label="Loading match" />
         ) : (
           <>
             <View style={styles.avatars}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ProductNav } from "../../components/product-nav";
@@ -281,7 +282,7 @@ export default function HouseholdPage() {
             {notice}
           </p>
         ) : null}
-        {loading && !selected ? <p className="listing-state">Loading household…</p> : null}
+        {loading ? <Skeleton shape="dashboard" label="Loading household" /> : null}
 
         {invites.map((invite) => (
           <section className="feature-card" key={invite.householdId}>
@@ -365,7 +366,7 @@ export default function HouseholdPage() {
           </section>
         ) : null}
 
-        {households.length > 0 ? (
+        {!loading && households.length > 0 ? (
           <>
             <div className="household-select-row">
               <label htmlFor="household-select">HOUSEHOLD</label>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ProductNav } from "../../components/product-nav";
@@ -214,7 +215,7 @@ export default function AgreementPage() {
             {notice}
           </p>
         ) : null}
-        {loading && !selected ? <p className="listing-state">Loading household…</p> : null}
+        {loading ? <Skeleton shape="form" label="Loading household" /> : null}
         {!loading && !error && !households.length ? (
           <div className="listing-state">
             <h3>Create a household first</h3>
@@ -224,7 +225,7 @@ export default function AgreementPage() {
             </a>
           </div>
         ) : null}
-        {selected ? (
+        {!loading && selected ? (
           <>
             <div className="household-select-row">
               <label htmlFor="agreement-household">HOUSEHOLD</label>

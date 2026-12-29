@@ -1,13 +1,6 @@
+import { Skeleton } from "./skeleton";
 import { useCallback, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { palette } from "./app-ui";
@@ -147,7 +140,7 @@ export default function MomentRail({ compact = false }: { compact?: boolean }) {
             </Pressable>
           );
         })}
-        {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
+        {loading ? <Skeleton shape="rail" label="Loading Moments" /> : null}
         {!loading && !groups.length && !error ? (
           <Text style={s.empty}>No Moments yet. Share your first one.</Text>
         ) : null}

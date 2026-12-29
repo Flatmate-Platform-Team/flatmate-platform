@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProductNav } from "../../components/product-nav";
@@ -28,6 +29,7 @@ export default function ProfilePage() {
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [saved, setSaved] = useState(false);
   const [blockedMembers, setBlockedMembers] = useState<BlockedMember[]>([]);
+  const [blocksLoading, setBlocksLoading] = useState(true);
   const [blocksError, setBlocksError] = useState("");
   const [unblockingId, setUnblockingId] = useState("");
 
@@ -61,7 +63,8 @@ export default function ProfilePage() {
         setBlocksError(
           reason instanceof Error ? reason.message : "Could not load blocked profiles.",
         ),
-      );
+      )
+      .finally(() => setBlocksLoading(false));
   }, [router]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -119,6 +122,15 @@ export default function ProfilePage() {
     }
   }
 
+  if (!profileLoaded && !message)
+    return (
+      <main className="product-page">
+        <ProductNav active="Profile" name="" />
+        <section className="auth-card profile-card">
+          <Skeleton shape="form" label="Loading profile" />
+        </section>
+      </main>
+    );
   return (
     <main className="product-page">
       <ProductNav active="Profile" name={name} />
@@ -206,7 +218,10 @@ export default function ProfilePage() {
               {blocksError}
             </p>
           )}
-          {!blocksError && blockedMembers.length === 0 && <p>You haven’t blocked anyone.</p>}
+          {blocksLoading && <Skeleton shape="people" label="Loading blocked members" />}
+          {!blocksLoading && !blocksError && blockedMembers.length === 0 && (
+            <p>You haven’t blocked anyone.</p>
+          )}
           {blockedMembers.map((member) => (
             <div className="blocked-member-row" key={member.id}>
               <span>

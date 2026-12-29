@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ProductNav } from "./product-nav";
@@ -191,7 +192,7 @@ export default function FeaturePreview({ feature }: { feature: string }) {
   const [history, setHistory] = useState(false);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [result, setResult] = useState(false);
-  const [preferencesLoading, setPreferencesLoading] = useState(false);
+  const [preferencesLoading, setPreferencesLoading] = useState(key === "personality");
   const [preferencesSaved, setPreferencesSaved] = useState(false);
   const [savingPreferences, setSavingPreferences] = useState(false);
   const [preferencesError, setPreferencesError] = useState("");
@@ -864,11 +865,8 @@ export default function FeaturePreview({ feature }: { feature: string }) {
               </p>
             ) : null}
             {preferencesLoading ? (
-              <p className="preview-help" role="status">
-                Loading your saved answers…
-              </p>
-            ) : null}
-            {!result ? (
+              <Skeleton shape="form" label="Loading your saved answers" />
+            ) : !result ? (
               <>
                 <div className="question-progress">
                   <span>YOUR PROGRESS</span>

@@ -1,3 +1,4 @@
+import { Skeleton } from "../components/skeleton";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -188,7 +189,7 @@ export default function CaptureMoment() {
     if (!permission)
       return (
         <View style={s.center}>
-          <ActivityIndicator color={palette.blueLight} />
+          <Skeleton shape="card" label="Loading camera" />
         </View>
       );
     if (!permission.granted)

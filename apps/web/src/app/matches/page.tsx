@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProductNav } from "../../components/product-nav";
@@ -67,7 +68,7 @@ export default function MatchesPage() {
             {error}
           </p>
         )}
-        {loading && <p className="listing-state">Loading your matches…</p>}
+        {loading && <Skeleton shape="people" label="Loading your matches" />}
         {!loading && !error && matches.length === 0 && (
           <div className="listing-state">
             <span className="empty-icon">♡</span>

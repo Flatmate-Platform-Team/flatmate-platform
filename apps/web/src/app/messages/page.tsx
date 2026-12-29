@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -60,11 +61,12 @@ function ChatPhoto({ item }: { item: ChatMessage }) {
       setLabel("Retry photo");
     }
   }
+  if (label === "Loading…") return <Skeleton shape="photo" label="Loading photo" />;
   return (
     <button
       className="chat-photo"
       type="button"
-      disabled={label === "Loading…"}
+
       onClick={() => (src ? setSrc("") : void open())}
     >
       {src ? <img src={src} alt="Shared photo · click to hide" /> : label}
@@ -323,7 +325,7 @@ export default function MessagesPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-            {loading && <p className="preview-help">Loading conversations…</p>}
+            {loading && <Skeleton shape="people" label="Loading conversations" />}
             {error && (
               <div role="alert" className="listing-error">
                 {error} <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>
@@ -388,17 +390,21 @@ export default function MessagesPage() {
                       nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
                   }}
                 >
-                  {cursor && (
-                    <button
-                      className="history-more"
-                      disabled={olderLoading}
-                      onClick={() => void older()}
-                    >
-                      {olderLoading ? "Loading…" : "Load older messages"}
-                    </button>
+                  {olderLoading ? (
+                    <Skeleton shape="more" label="Loading earlier messages" />
+                  ) : (
+                    cursor && (
+                      <button
+                        className="history-more"
+
+                        onClick={() => void older()}
+                      >
+                        Load older messages
+                      </button>
+                    )
                   )}
                   {chatLoading ? (
-                    <p className="preview-help">Loading conversation…</p>
+                    <Skeleton shape="chat" label="Loading conversation" />
                   ) : !messages.length && !chatError ? (
                     <p className="preview-help">Say hello to start the conversation.</p>
                   ) : null}
@@ -494,6 +500,8 @@ export default function MessagesPage() {
                   </button>
                 </form>
               </>
+            ) : loading && selectedId ? (
+              <Skeleton shape="chat" label="Loading messages" />
             ) : (
               <>
                 {selectedId && (

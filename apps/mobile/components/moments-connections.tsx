@@ -1,5 +1,6 @@
+import { Skeleton } from "./skeleton";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { getSignedInUser, mobileApiRequest } from "../lib/auth";
 import { palette } from "./app-ui";
 
@@ -99,7 +100,7 @@ export default function MomentsConnections({
           <Text style={s.refresh}>↻</Text>
         </Pressable>
       </View>
-      {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
+      {loading ? <Skeleton shape="people" label="Loading connections" /> : null}
       {error ? (
         <Text accessibilityRole="alert" style={s.error}>
           {error}

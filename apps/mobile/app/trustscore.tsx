@@ -1,5 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { AppFrame, Eyebrow, SectionTitle, palette, ui } from "../components/app-ui";
 import { MobileApiError, mobileApiRequest } from "../lib/auth";
@@ -66,7 +67,7 @@ export default function TrustScore() {
         </View>
       </View>
       <SectionTitle title="Verification checklist" />
-      {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
+      {loading ? <Skeleton shape="people" label="Loading verification details" /> : null}
       {error ? (
         <View style={styles.errorCard}>
           <Text style={styles.errorText}>{error}</Text>

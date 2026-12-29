@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -305,6 +306,7 @@ export default function FlatmatesPage() {
             {error}
           </p>
         )}
+        {loading && <Skeleton shape="card" label="Loading people" />}
         {!loading && !error && !currentPerson && (
           <div className="listing-state">
             <span className="empty-icon">♡</span>

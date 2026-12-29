@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -58,7 +59,7 @@ export default function MemberCompatibility() {
           <h1>{result ? "You and " + result.person.displayName : "Compare home styles"}</h1>
           <p>See how your saved preferences compare.</p>
         </header>
-        {loading && <p role="status">Loading compatibility…</p>}
+        {loading && <Skeleton shape="score" label="Loading compatibility" />}
         {error && (
           <div className="feature-card" role="alert">
             <p>{error}</p>

@@ -1,13 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -147,7 +140,7 @@ export default function ListingEditor() {
       <Eyebrow>SHARE A SPACE</Eyebrow>
       <Text style={ui.heading}>{id ? "Edit your listing" : "List a room"}</Text>
       {loading ? (
-        <ActivityIndicator color={palette.blueLight} />
+        <Skeleton shape="form" label="Loading listing" />
       ) : loaded ? (
         <View style={styles.card}>
           {fields.map(({ key, label, hint, numeric, multiline }) => (

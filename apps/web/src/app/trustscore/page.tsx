@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProductNav } from "../../components/product-nav";
@@ -83,6 +84,7 @@ export default function TrustScorePage() {
             </button>
           </p>
         )}
+        {loading && <Skeleton shape="people" label="Loading verification details" />}
         {verification && !loading && !error && (
           <>
             <h2>Verification checklist</h2>

@@ -1,3 +1,4 @@
+import { Skeleton } from "../components/skeleton";
 import { useCallback, useState } from "react";
 import { ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -63,7 +64,11 @@ export default function Home() {
   if (!data)
     return (
       <AppFrame active="Discover">
-        <Text style={styles.aiCopy}>{error || "Loading your dashboard…"}</Text>
+        {error ? (
+          <Text style={styles.aiCopy}>{error}</Text>
+        ) : (
+          <Skeleton shape="dashboard" label="Loading your dashboard" />
+        )}
         {error && <ActionButton label="Retry" onPress={() => setRetry((v) => v + 1)} />}
       </AppFrame>
     );

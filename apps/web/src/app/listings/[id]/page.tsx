@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
 import { listingPhotoUrl, type ListingDetails } from "@flatmate/shared";
 import { ProductNav } from "../../../components/product-nav";
@@ -64,7 +65,7 @@ export default function ListingDetail({ params }: { params: Promise<{ id: string
             {error} <button onClick={() => setAttempt((n) => n + 1)}>Reload</button>
           </p>
         )}
-        {!item && !error && <p role="status">Loading listing…</p>}
+        {!item && !error && <Skeleton shape="card" label="Loading listing" />}
         {item && (
           <article className="listing-detail">
             {item.photoUrls?.length ? (

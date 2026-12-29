@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { FormEvent, useEffect, useState } from "react";
 import { ProductNav } from "../../components/product-nav";
 import {
@@ -50,7 +51,9 @@ export default function DiscoverPage() {
   const [saveError, setSaveError] = useState("");
   const [mapMode, setMapMode] = useState(false);
   const [pinId, setPinId] = useState("");
+  const [savedLoading, setSavedLoading] = useState(true);
   const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const resultsLoading = showSavedOnly ? savedLoading : loading;
   const [filters, setFilters] = useState<ListingSearch>(defaultListingSearch);
   const [applied, setApplied] = useState<ListingSearch>(defaultListingSearch);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
@@ -111,7 +114,8 @@ export default function DiscoverPage() {
         setSavedListings(result.listings);
         setSavedIds(result.listings.map((listing: Listing) => listing.id));
       })
-      .catch(() => setSaveError("Saved homes are temporarily unavailable."));
+      .catch(() => setSaveError("Saved homes are temporarily unavailable."))
+      .finally(() => setSavedLoading(false));
   }, []);
 
   async function toggleSaved(id: string) {
@@ -249,7 +253,7 @@ export default function DiscoverPage() {
         </form>
         <div className="results-heading">
           <h2>
-            {loading
+            {resultsLoading
               ? "Finding homes…"
               : `${visibleListings.length} ${visibleListings.length === 1 ? "home" : "homes"} ${showSavedOnly ? "saved" : "to explore"}`}
           </h2>
@@ -282,7 +286,7 @@ export default function DiscoverPage() {
             {saveError}
           </p>
         )}
-        {!loading && !error && visibleListings.length === 0 && (
+        {!resultsLoading && !error && visibleListings.length === 0 && (
           <div className="listing-state">
             <span className="empty-icon">⌂</span>
             <h3>{showSavedOnly ? "No saved homes yet." : "No homes match just yet."}</h3>
@@ -413,15 +417,20 @@ export default function DiscoverPage() {
             </article>
           ))}
         </div>
-        {!showSavedOnly && nextOffset !== null && (
-          <button
-            className="btn"
-            type="button"
-            disabled={loading}
-            onClick={() => void loadListings(applied, nextOffset)}
-          >
-            {loading ? "Loading…" : "Load more homes"}
-          </button>
+        {resultsLoading ? (
+          <Skeleton shape="homes" label="Loading homes" />
+        ) : (
+          !showSavedOnly &&
+          nextOffset !== null && (
+            <button
+              className="btn"
+              type="button"
+              disabled={loading}
+              onClick={() => void loadListings(applied, nextOffset)}
+            >
+              Load more homes
+            </button>
+          )
         )}
       </section>
       <footer className="shell footer">

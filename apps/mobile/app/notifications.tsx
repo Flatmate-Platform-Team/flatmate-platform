@@ -1,6 +1,7 @@
+import { Skeleton } from "../components/skeleton";
 import { DeviceAlerts } from "../components/device-alerts";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import type { Socket } from "socket.io-client";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
@@ -78,7 +79,7 @@ export default function Notifications() {
         <Text style={ui.subheading}>{live}</Text>
       </View>
       <DeviceAlerts />
-      {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
+      {loading ? <Skeleton shape="people" label="Loading notifications" /> : null}
       {error ? (
         <Pressable onPress={() => void refresh()}>
           <Text accessibilityRole="alert" style={s.error}>

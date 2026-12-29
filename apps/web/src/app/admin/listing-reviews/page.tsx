@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { listingPhotoUrl, type ListingDetails } from "@flatmate/shared";
@@ -109,7 +110,7 @@ export default function ListingReviews() {
             </button>
           ))}
         </div>
-        {loading && <p role="status">Loading reviews…</p>}
+        {loading && <Skeleton shape="people" label="Loading reviews" />}
         {error && (
           <p role="alert" className="listing-error">
             {error} <button onClick={() => void load()}>Reload</button>

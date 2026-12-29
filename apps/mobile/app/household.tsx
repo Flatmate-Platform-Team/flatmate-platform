@@ -1,5 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { AppFrame, Eyebrow, SectionTitle, palette, ui } from "../components/app-ui";
 import MomentsConnections from "../components/moments-connections";
@@ -243,9 +244,9 @@ export default function Household() {
           </Text>
         </View>
       ) : null}
-      {loading && households.length ? <ActivityIndicator color={palette.blueLight} /> : null}
+      {loading ? <Skeleton shape="dashboard" label="Loading household" /> : null}
 
-      {household ? (
+      {!loading && household ? (
         <>
           <View style={styles.switcher}>
             <Pressable

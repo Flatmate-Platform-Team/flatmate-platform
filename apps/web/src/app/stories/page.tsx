@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ProductNav } from "../../components/product-nav";
@@ -26,6 +27,7 @@ export default function StoriesPage() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState("");
+  const [repliesLoading, setRepliesLoading] = useState(false);
   const [replies, setReplies] = useState<Reply[] | null>(null);
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -274,8 +276,13 @@ export default function StoriesPage() {
     }
   }
   async function openReplies() {
-    const result = await action(path + "/replies", "GET");
-    if (result) setReplies(result.replies);
+    setRepliesLoading(true);
+    try {
+      const result = await action(path + "/replies", "GET");
+      if (result) setReplies(result.replies);
+    } finally {
+      setRepliesLoading(false);
+    }
   }
   async function sendReply(event: FormEvent) {
     event.preventDefault();
@@ -339,7 +346,7 @@ export default function StoriesPage() {
           </p>
         )}
         {notice && !selected && !compose && <p role="status">{notice}</p>}
-        {loading && <p role="status">Loading Moments…</p>}
+        {loading && <Skeleton shape="homes" label="Loading Moments" />}
         {!loading && !deck.length && <p>No {tab === "feed" ? "Moments" : "Memories"} yet.</p>}
         <div className="web-moment-grid">
           {deck.map((item) => (
@@ -514,7 +521,7 @@ export default function StoriesPage() {
               ×
             </button>
             {!detail ? (
-              <p>Opening Moment…</p>
+              <Skeleton shape="card" label="Opening Moment" />
             ) : (
               <>
                 <div className="web-moment-progress">
@@ -657,26 +664,32 @@ export default function StoriesPage() {
                     </button>
                   )}
                 </div>
-                {replies !== null && (
+                {repliesLoading ? (
                   <div className="web-moment-replies">
-                    <button onClick={() => setReplies(null)}>Close replies</button>
-                    {replies.map((item) => (
-                      <p key={item.id}>
-                        <strong>{item.sender.displayName}</strong> {item.body}
-                      </p>
-                    ))}
-                    {detail.ownerId !== me && (
-                      <form onSubmit={sendReply}>
-                        <input
-                          aria-label="Private reply"
-                          maxLength={500}
-                          value={reply}
-                          onChange={(event) => setReply(event.target.value)}
-                        />
-                        <button disabled={busy || !reply.trim()}>Send privately</button>
-                      </form>
-                    )}
+                    <Skeleton shape="more" label="Loading replies" />
                   </div>
+                ) : (
+                  replies !== null && (
+                    <div className="web-moment-replies">
+                      <button onClick={() => setReplies(null)}>Close replies</button>
+                      {replies.map((item) => (
+                        <p key={item.id}>
+                          <strong>{item.sender.displayName}</strong> {item.body}
+                        </p>
+                      ))}
+                      {detail.ownerId !== me && (
+                        <form onSubmit={sendReply}>
+                          <input
+                            aria-label="Private reply"
+                            maxLength={500}
+                            value={reply}
+                            onChange={(event) => setReply(event.target.value)}
+                          />
+                          <button disabled={busy || !reply.trim()}>Send privately</button>
+                        </form>
+                      )}
+                    </div>
+                  )
                 )}
               </>
             )}

@@ -1,5 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Conversation } from "@flatmate/shared";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
@@ -56,7 +57,7 @@ export default function Messages() {
           onChangeText={setSearch}
           style={styles.search}
         />
-        {loading && <ActivityIndicator color={palette.blueLight} />}
+        {loading && <Skeleton shape="people" label="Loading conversations" />}
         {error ? (
           <View>
             <Text accessibilityRole="alert" style={styles.error}>

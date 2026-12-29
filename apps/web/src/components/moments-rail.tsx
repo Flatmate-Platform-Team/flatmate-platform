@@ -1,20 +1,27 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { loadMomentFeed, type WebMoment } from "../lib/moments";
 
 export function MomentsRail() {
   const [moments, setMoments] = useState<WebMoment[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError("");
     loadMomentFeed()
       .then((rows) => {
         if (active) setMoments(rows);
       })
       .catch(() => {
         if (active) setError("Moments are temporarily unavailable.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -39,6 +46,7 @@ export function MomentsRail() {
           See all <span>↗</span>
         </Link>
       </div>
+      {loading && <Skeleton shape="rail" label="Loading Moments" />}
       <div className="web-moment-rail">
         <Link href="/stories?compose=1" className="web-moment-item">
           <span className="web-moment-add">＋</span>

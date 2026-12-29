@@ -1,14 +1,19 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { momentsRequest, type WebMoment } from "../lib/moments";
 
 export function ProfileMoments({ ownerId }: { ownerId?: string }) {
   const [items, setItems] = useState<WebMoment[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError("");
+    setItems([]);
     setItems([]);
     setError("");
     const path = ownerId ? `/moments/profile/${encodeURIComponent(ownerId)}` : "/moments/mine";
@@ -18,11 +23,15 @@ export function ProfileMoments({ ownerId }: { ownerId?: string }) {
       })
       .catch(() => {
         if (active) setError("Moments are temporarily unavailable.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
   }, [ownerId]);
+  if (loading) return <Skeleton shape="rail" label="Loading Moments" />;
   if (ownerId && !items.length && !error) return null;
   return (
     <section className="profile-moment-section">

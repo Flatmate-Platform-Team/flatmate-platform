@@ -1,3 +1,4 @@
+import { Skeleton } from "../components/skeleton";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -90,8 +91,7 @@ export default function SignIn() {
   if (checkingSession) {
     return (
       <View style={styles.loadingPage}>
-        <ActivityIndicator color="#526dff" />
-        <Text style={styles.loadingText}>Checking your sign-in…</Text>
+        <Skeleton shape="form" label="Loading session" />
       </View>
     );
   }
@@ -271,13 +271,13 @@ const styles = StyleSheet.create({
     paddingBottom: 42,
   },
   loadingPage: {
+    paddingHorizontal: 24,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
     backgroundColor: "#080808",
   },
-  loadingText: { color: "#A1A1AA", fontSize: 14 },
   brand: { width: 130, height: 95, marginBottom: 24, alignSelf: "center" },
   eyebrow: { color: "#8798FF", fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
   title: {

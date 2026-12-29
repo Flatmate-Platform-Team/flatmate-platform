@@ -1,13 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { AppFrame, Eyebrow, SectionTitle, palette, ui } from "../components/app-ui";
 import { signOut } from "../lib/auth";
@@ -166,6 +159,12 @@ export default function Profile() {
     }
   }
 
+  if (loading)
+    return (
+      <AppFrame active="Profile">
+        <Skeleton shape="form" label="Loading profile" />
+      </AppFrame>
+    );
   return (
     <AppFrame active="Profile">
       <View style={styles.heading}>
@@ -175,7 +174,7 @@ export default function Profile() {
           Help future flatmates understand what living together could feel like.
         </Text>
       </View>
-      {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
+
       <Text style={styles.syncLabel}>PROFILE DETAILS · SYNCED TO YOUR ACCOUNT</Text>
       <View style={styles.profileCard}>
         <View style={styles.avatar}>
@@ -326,7 +325,6 @@ export default function Profile() {
           </View>
         ) : (
           <View style={styles.details}>
-            {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
             <Detail label="Profession" value="Not added" />
             <Detail label="Preferred location" value={profile?.city || "Not added"} />
             <Detail label="Monthly budget" value={budgetSummary} />
@@ -390,7 +388,7 @@ export default function Profile() {
         <Text style={ui.muted}>
           Blocked people are hidden from your flatmate discovery and messages.
         </Text>
-        {blocksLoading ? <ActivityIndicator color={palette.blueLight} /> : null}
+        {blocksLoading ? <Skeleton shape="people" label="Loading blocked members" /> : null}
         {blocksError ? (
           <Text accessibilityRole="alert" style={styles.profileError}>
             {blocksError}

@@ -1,13 +1,6 @@
+import { Skeleton } from "../../components/skeleton";
 import { useCallback, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { AppFrame, Eyebrow, palette, ui } from "../../components/app-ui";
 import { mobileApiRequest } from "../../lib/auth";
@@ -53,7 +46,7 @@ export default function MemberMoments() {
         <Text style={ui.heading}>{name.split(" ")[0]}'s Moments</Text>
         <Text style={ui.subheading}>Recent Moments shared with an audience you may see.</Text>
       </View>
-      {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
+      {loading ? <Skeleton shape="card" label="Loading member Moments" /> : null}
       {error ? (
         <Pressable onPress={() => void refresh()}>
           <Text accessibilityRole="alert" style={s.error}>

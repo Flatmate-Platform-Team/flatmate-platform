@@ -1,3 +1,4 @@
+import { Skeleton } from "../components/skeleton";
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -52,7 +53,9 @@ function ChatPhoto({ item }: { item: ChatMessage }) {
       onPress={open}
       style={styles.back}
     >
-      {uri ? (
+      {label === "Loading…" ? (
+        <Skeleton shape="photo" label="Loading photo" />
+      ) : uri ? (
         <Image
           source={{ uri }}
           resizeMode="contain"
@@ -217,7 +220,7 @@ export default function ConversationScreen() {
           </View>
         )}
         {loading ? (
-          <ActivityIndicator color={palette.blueLight} />
+          <Skeleton shape="chat" label="Loading conversation" />
         ) : (
           <FlatList
             ref={list}
@@ -236,16 +239,16 @@ export default function ConversationScreen() {
               if (nearBottom.current) list.current?.scrollToEnd({ animated: false });
             }}
             ListHeaderComponent={
-              cursor ? (
+              olderLoading ? (
+                <Skeleton shape="more" label="Loading earlier messages" />
+              ) : cursor ? (
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => void older()}
-                  disabled={olderLoading}
+
                   style={styles.back}
                 >
-                  <Text style={styles.link}>
-                    {olderLoading ? "Loading…" : "Load older messages"}
-                  </Text>
+                  <Text style={styles.link}>Load older messages</Text>
                 </Pressable>
               ) : undefined
             }

@@ -1,5 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { CompatibilityResult } from "@flatmate/shared";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
@@ -9,7 +10,7 @@ export default function Compatibility() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const [result, setResult] = useState<CompatibilityResult | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(id));
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
@@ -55,9 +56,7 @@ export default function Compatibility() {
       {!id && (
         <Text style={styles.copy}>Choose a flatmate in discovery to see your comparison.</Text>
       )}
-      {loading && (
-        <ActivityIndicator accessibilityLabel="Loading compatibility" color={palette.blueLight} />
-      )}
+      {loading && <Skeleton shape="score" label="Loading compatibility" />}
       {error ? (
         <View style={styles.card}>
           <Text accessibilityRole="alert" style={styles.copy}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import type { ListingDetails } from "@flatmate/shared";
 import { ProductNav } from "../../../components/product-nav";
@@ -58,7 +59,7 @@ export default function ManageListings() {
             List a room ↗
           </a>
         </div>
-        {loading && <p role="status">Loading listings…</p>}
+        {loading && <Skeleton shape="people" label="Loading listings" />}
         {error && (
           <p role="alert" className="listing-error">
             {error} <button onClick={() => void load()}>Reload</button>

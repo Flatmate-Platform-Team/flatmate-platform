@@ -1,5 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
 import { mobileApiRequest } from "../lib/auth";
 
@@ -119,6 +120,12 @@ export default function Personality() {
       ]
     : "Thoughtful balancer";
 
+  if (loading)
+    return (
+      <AppFrame active="Profile">
+        <Skeleton shape="form" label="Loading saved answers" />
+      </AppFrame>
+    );
   return (
     <AppFrame active="Profile">
       <View style={styles.heading}>
@@ -139,7 +146,7 @@ export default function Personality() {
             ? "LIFESTYLE ANSWERS · SAVED TO YOUR ACCOUNT"
             : "ANSWERS WILL BE PART OF YOUR PROFILE"}
       </Text>
-      {loading ? <ActivityIndicator color={palette.blueLight} /> : null}
+
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}

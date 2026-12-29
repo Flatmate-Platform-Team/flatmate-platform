@@ -1,5 +1,6 @@
+import { Skeleton } from "../components/skeleton";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import type { ListingDetails } from "@flatmate/shared";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
@@ -57,7 +58,7 @@ export default function MyListings() {
       >
         <Text style={styles.buttonText}>List a room ↗</Text>
       </Pressable>
-      {loading && <ActivityIndicator color={palette.blueLight} />}
+      {loading && <Skeleton shape="people" label="Loading your listings" />}
       {error ? (
         <View>
           <Text accessibilityRole="alert" style={styles.error}>

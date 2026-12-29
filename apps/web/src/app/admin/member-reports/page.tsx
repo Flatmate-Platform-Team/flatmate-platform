@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -145,7 +146,7 @@ export default function AdminMemberReportsPage() {
             {error}
           </p>
         )}
-        {loading && <p className="listing-state">Loading reports…</p>}
+        {loading && <Skeleton shape="people" label="Loading reports" />}
         {!loading && !error && reports.length === 0 && (
           <div className="listing-state">
             <h3>No {status === "ALL" ? "" : labels[status].toLowerCase() + " "}profile reports.</h3>
