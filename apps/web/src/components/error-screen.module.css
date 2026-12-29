@@ -1,0 +1,80 @@
+.screen {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 24%, #142355 0, #0b1020 32%, transparent 70%), #080808;
+  color: white;
+  font-family: system-ui, sans-serif;
+  padding: 48px 24px 88px;
+  text-align: center;
+}
+.content {
+  width: min(100%, 480px);
+}
+.code {
+  font-size: clamp(64px, 18vw, 144px);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.075em;
+  color: #829aff;
+  background: linear-gradient(165deg, #eef5ff 5%, #83c6ff 40%, #526dff 78%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-right: 0.08em;
+}
+.content h1 {
+  font-size: clamp(28px, 6vw, 42px);
+  letter-spacing: -0.045em;
+  margin: 24px 0 12px;
+  color: #fff;
+  line-height: 1.15;
+}
+.content p {
+  max-width: 36ch;
+  color: #bec4d6;
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 auto;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 32px auto 48px;
+}
+.actions button,
+.actions a {
+  border: 1px solid #414557;
+  border-radius: 16px;
+  color: white;
+  font:
+    600 16px system-ui,
+    sans-serif;
+  background: #171924;
+  padding: 14px 28px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.actions :first-child {
+  background: #304ffe;
+  border-color: #526dff;
+}
+.actions :is(button, a):hover {
+  filter: brightness(1.12);
+}
+.brand {
+  display: inline-flex;
+}
+.screen :focus-visible {
+  outline: 3px solid #e8ff00;
+  outline-offset: 5px;
+}
+@media (forced-colors: active) {
+  .code {
+    -webkit-text-fill-color: currentColor;
+  }
+}

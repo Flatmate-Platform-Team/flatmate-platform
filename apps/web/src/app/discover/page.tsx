@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersSavedHomes, rememberHomesView } from "@/lib/cookie-preferences";
 import { Skeleton } from "@/components/skeleton";
 import { FormEvent, useEffect, useState } from "react";
 import { ProductNav } from "../../components/product-nav";
@@ -53,6 +54,10 @@ export default function DiscoverPage() {
   const [pinId, setPinId] = useState("");
   const [savedLoading, setSavedLoading] = useState(true);
   const [showSavedOnly, setShowSavedOnly] = useState(false);
+  function selectView(saved: boolean) {
+    setShowSavedOnly(saved);
+    rememberHomesView(saved);
+  }
   const resultsLoading = showSavedOnly ? savedLoading : loading;
   const [filters, setFilters] = useState<ListingSearch>(defaultListingSearch);
   const [applied, setApplied] = useState<ListingSearch>(defaultListingSearch);
@@ -102,6 +107,7 @@ export default function DiscoverPage() {
   }
 
   useEffect(() => {
+    setShowSavedOnly(prefersSavedHomes());
     void loadListings(defaultListingSearch);
   }, []);
 
@@ -265,14 +271,10 @@ export default function DiscoverPage() {
           </a>
         </div>
         <div className="listing-view-tabs" role="group" aria-label="Listing filter">
-          <button
-            type="button"
-            aria-pressed={!showSavedOnly}
-            onClick={() => setShowSavedOnly(false)}
-          >
+          <button type="button" aria-pressed={!showSavedOnly} onClick={() => selectView(false)}>
             All homes
           </button>
-          <button type="button" aria-pressed={showSavedOnly} onClick={() => setShowSavedOnly(true)}>
+          <button type="button" aria-pressed={showSavedOnly} onClick={() => selectView(true)}>
             Saved homes
           </button>
         </div>
