@@ -427,11 +427,11 @@ export default function Household() {
               </View>
               <Text style={styles.disclaimer}>
                 Each expense is split equally across current members. Confirmed repayments adjust
-                balances; Avenli does not transfer money.
+                balances; flattik does not transfer money.
               </Text>
               <SectionTitle title="Repayments" />
               <Text style={styles.disclaimer}>
-                Record a repayment made outside Avenli. The recipient confirms it to update
+                Record a repayment made outside flattik. The recipient confirms it to update
                 balances.
               </Text>
               {myBalance < 0 && creditors.length > 0 ? (

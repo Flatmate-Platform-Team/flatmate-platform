@@ -30,7 +30,7 @@ export function DeviceAlerts() {
         const api = await import("expo-notifications");
         if (Platform.OS === "android")
           await api.setNotificationChannelAsync("updates", {
-            name: "Avenli updates",
+            name: "flattik updates",
             importance: api.AndroidImportance.DEFAULT,
           });
         if (!(await api.requestPermissionsAsync()).granted) {

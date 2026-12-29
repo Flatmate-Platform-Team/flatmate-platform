@@ -1,6 +1,9 @@
-# Flatmate Platform
+# flattik
 
 India-first Gen Z flatmate and property discovery platform scaffold.
+
+The beta icon source is in design/brand-mark.svg. Run `node scripts/brand-assets.cjs` to regenerate
+the mobile and web icons.
 
 ## Included
 
@@ -188,8 +191,8 @@ This is an early-stage application, not a production service. Mutual-match text 
 Moment and member-profile report review are implemented; identity verification, broader moderation,
 payments and deployment remain TODOs. Admins can review or dismiss Moment reports at
 `/admin/reports` and profile reports at `/admin/member-reports`; status changes do not remove
-content or suspend an account. `Avenli` is a temporary visual placeholder only; it is not
-trademark-cleared. No domain is purchased.
+content or suspend an account. `flattik` is the beta name. It has not been trademark-cleared. No
+domain is purchased.
 
 Trust & verification reads linked Google and Apple sign-ins from the API and only labels an email
 identity verified when one of those providers confirms it. Password-only and Facebook-only accounts
@@ -355,7 +358,7 @@ npm run dev:api
 Start `npm run dev:web` or `npm run dev:mobile` in another terminal. Open **Household**, then
 **Expenses**. A member who owes money can record an amount repaid to a member with a positive
 balance. The recipient confirms it, and only then do the balances change. The sender can cancel an
-unconfirmed record. Repayments are records of transfers made outside the app. Avenli does not
+unconfirmed record. Repayments are records of transfers made outside the app. flattik does not
 collect or transfer money. If balances change before confirmation, refresh and check the amount.
 
 ## Property search filters

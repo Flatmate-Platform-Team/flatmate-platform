@@ -80,7 +80,7 @@ export default function ListingReviews() {
     <main className="product-page">
       <header className="shell header">
         <a className="logo" href="/">
-          avenli<span>.</span>
+          flattik<span>.</span>
         </a>
         <nav className="links" aria-label="Admin navigation">
           <a href="/admin/profiles">Member profiles</a>

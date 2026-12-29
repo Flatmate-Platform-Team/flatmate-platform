@@ -117,10 +117,10 @@ export default function MatchesPage() {
       </section>
       <footer className="shell footer">
         <a className="logo" href="/">
-          avenli<span>.</span>
+          flattik<span>.</span>
         </a>
         <p>Find your people. Find your place.</p>
-        <span>© {new Date().getFullYear()} Avenli · Early concept</span>
+        <span>© {new Date().getFullYear()} flattik · Beta</span>
       </footer>
     </main>
   );

@@ -563,7 +563,7 @@ export default function HouseholdPage() {
                 <section className="feature-card">
                   <h2>Repayments</h2>
                   <p className="household-hint">
-                    Record a repayment made outside Avenli. The recipient confirms it to update
+                    Record a repayment made outside flattik. The recipient confirms it to update
                     balances.
                   </p>
                   {myBalance < 0 && creditors.length > 0 ? (

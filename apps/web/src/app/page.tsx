@@ -44,8 +44,8 @@ export default function Home() {
   return (
     <main>
       <header className="shell nav">
-        <a className="logo" href="/" aria-label="Avenli home">
-          avenli<span>.</span>
+        <a className="logo" href="/" aria-label="flattik home">
+          flattik<span>.</span>
         </a>
 
         <nav className="links" aria-label="Main navigation">
@@ -232,11 +232,11 @@ export default function Home() {
       </section>
 
       <footer className="shell footer">
-        <a className="logo" href="/" aria-label="Avenli home">
-          avenli<span>.</span>
+        <a className="logo" href="/" aria-label="flattik home">
+          flattik<span>.</span>
         </a>
         <p>Find your people. Find your place.</p>
-        <span>© {new Date().getFullYear()} Avenli · Early concept</span>
+        <span>© {new Date().getFullYear()} flattik · Beta</span>
       </footer>
     </main>
   );

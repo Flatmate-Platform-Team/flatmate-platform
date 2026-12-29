@@ -54,7 +54,7 @@ export default function Signup() {
   return (
     <main className="auth-shell">
       <a className="logo" href="/">
-        avenli<span>.</span>
+        flattik<span>.</span>
       </a>
       <section className="auth-card">
         <p className="eyebrow">

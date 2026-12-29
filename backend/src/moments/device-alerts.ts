@@ -15,7 +15,7 @@ export function alertAddress(value: unknown) {
 export function alertPayload(to: string, destination: "messages" | "notifications") {
   return {
     to,
-    title: "Avenli",
+    title: "flattik",
     body: destination === "messages" ? "You have a new message." : "You have a new update.",
     data: { destination },
     sound: "default",

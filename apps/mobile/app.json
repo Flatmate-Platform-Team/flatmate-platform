@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Flatmate",
+    "name": "flattik",
     "slug": "flatmate-platform",
     "scheme": "flatmate",
     "version": "0.1.0",
@@ -14,12 +14,24 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Find My FlatMate to capture Moments.",
+          "cameraPermission": "Allow flattik to capture Moments.",
           "microphonePermission": "Allow short videos to include sound.",
           "recordAudioAndroid": true
         }
       ],
-      ["expo-image-picker", { "photosPermission": "Choose a photo or video for your Moment." }]
-    ]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo or video for your Moment."
+        }
+      ]
+    ],
+    "icon": "./assets/icon.png",
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundColor": "#304FFE"
+      }
+    }
   }
 }

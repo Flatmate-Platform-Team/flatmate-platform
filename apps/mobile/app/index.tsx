@@ -113,7 +113,7 @@ export default function SignIn() {
         }}
       >
         <Text style={styles.brand}>
-          avenli<Text style={styles.brandDot}>.</Text>
+          flattik<Text style={styles.brandDot}>.</Text>
         </Text>
         <Text style={styles.eyebrow}>YOUR NEXT CHAPTER STARTS HERE</Text>
         <Text style={styles.title}>Welcome{"\n"}back.</Text>

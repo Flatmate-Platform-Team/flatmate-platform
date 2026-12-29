@@ -1,4 +1,4 @@
-# Avenli release checklist
+# flattik release checklist
 
 Run **npm run release:check** from the repository root. It checks static app configuration and local
 public pages only. A nonzero exit means at least one item needs review. If a policy page is hosted
@@ -6,7 +6,8 @@ separately, record its public URL and adapt the local check before signing off.
 
 ## Decisions for the team
 
-- Confirm the public brand. The website says Avenli and the app configuration says Flatmate.
+- Use flattik for the beta. Keep the existing flatmate scheme and project slug for sign-in
+  compatibility.
 - Confirm the legal operator, support contact, data retention periods, report handling and account
   deletion workflow. Review and publish accurate privacy and terms pages.
 - Confirm the organization’s iOS bundle identifier, Android application ID, icon, store assets, Expo

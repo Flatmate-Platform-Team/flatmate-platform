@@ -47,8 +47,8 @@ export default function Login() {
 
   return (
     <main className="auth-shell login-shell">
-      <a className="logo login-brand" href="/" aria-label="Avenli home">
-        avenli<span>.</span>
+      <a className="logo login-brand" href="/" aria-label="flattik home">
+        flattik<span>.</span>
       </a>
       <div className="login-layout">
         <section className="login-welcome" aria-labelledby="login-welcome-title">
@@ -69,7 +69,7 @@ export default function Login() {
                 ⌂
               </span>
               <span>
-                <strong>YOUR AVENLI PROFILE</strong>
+                <strong>YOUR flattik PROFILE</strong>
                 <small>A place to make it yours.</small>
               </span>
               <span className="login-preview-spark" aria-hidden="true">
@@ -97,7 +97,7 @@ export default function Login() {
             </span>
             <div>
               <p className="login-card-kicker">SECURE SIGN-IN</p>
-              <h2 id="login-form-title">Sign in to Avenli</h2>
+              <h2 id="login-form-title">Sign in to flattik</h2>
               <p>Welcome back. Your next chapter is waiting.</p>
             </div>
           </div>
@@ -125,7 +125,7 @@ export default function Login() {
             </button>
           </form>
           <p className="auth-switch">
-            New to Avenli? <a href="/signup">Create an account</a>
+            New to flattik? <a href="/signup">Create an account</a>
           </p>
           <p className="auth-switch admin-login-link">
             <a href="/admin/login">Administrator sign in</a>

@@ -74,11 +74,11 @@ export function AppFrame({
       <View style={styles.topbar}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Avenli home"
+          accessibilityLabel="flattik home"
           onPress={() => router.replace("/home")}
         >
           <Text style={styles.brand}>
-            avenli<Text style={styles.brandDot}>.</Text>
+            flattik<Text style={styles.brandDot}>.</Text>
           </Text>
         </Pressable>
         <Pressable

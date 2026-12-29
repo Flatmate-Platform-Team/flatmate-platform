@@ -2,7 +2,7 @@ import "./globals.css";
 import "./moments.css";
 
 export const metadata = {
-  title: "Avenli — Find your people. Find your place.",
+  title: "flattik — Find your people. Find your place.",
   description: "Discover spaces and compatible flatmates.",
 };
 

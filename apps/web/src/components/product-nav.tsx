@@ -13,8 +13,8 @@ const links = [
 export function ProductNav({ active = "Discover", name = "" }: { active?: string; name?: string }) {
   return (
     <header className="product-nav">
-      <Link className="product-logo" href="/dashboard" aria-label="Avenli dashboard">
-        avenli<span>.</span>
+      <Link className="product-logo" href="/dashboard" aria-label="flattik dashboard">
+        flattik<span>.</span>
       </Link>
       <nav className="product-links" aria-label="Product navigation">
         {links.map(([label, href]) => (

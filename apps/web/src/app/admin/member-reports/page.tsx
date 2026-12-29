@@ -99,7 +99,7 @@ export default function AdminMemberReportsPage() {
     <main>
       <header className="shell nav">
         <a className="logo" href="/">
-          avenli<span>.</span>
+          flattik<span>.</span>
         </a>
         <nav className="links" aria-label="Admin navigation">
           <a href="/admin/profiles">Member profiles</a>

@@ -2150,7 +2150,7 @@ h1 em {
   cursor: wait;
 }
 
-/* Avenli dark glass system: one shared surface language across every route. */
+/* flattik dark theme */
 :root {
   color-scheme: dark;
   --ink: #f3f2eb;

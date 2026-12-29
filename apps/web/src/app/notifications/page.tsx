@@ -95,7 +95,7 @@ export default function NotificationsPage() {
           {items.map((item) => (
             <article key={item.id} className={item.readAt ? "" : "is-unread"}>
               <div>
-                <strong>{item.actor?.displayName ?? "Avenli"}</strong> {item.message}
+                <strong>{item.actor?.displayName ?? "flattik"}</strong> {item.message}
                 <small>{new Date(item.createdAt).toLocaleString()}</small>
               </div>
               <div className="web-moment-actions">

@@ -47,7 +47,7 @@ export default function AdminLoginPage() {
   return (
     <main className="auth-shell">
       <a className="logo" href="/">
-        avenli<span>.</span>
+        flattik<span>.</span>
       </a>
       <section className="auth-card">
         <p className="eyebrow">
@@ -55,7 +55,7 @@ export default function AdminLoginPage() {
         </p>
         <h1>Administrator sign in.</h1>
         <p className="copy">
-          Use your Avenli account credentials. Only accounts granted the admin role can continue.
+          Use your flattik account credentials. Only accounts granted the admin role can continue.
         </p>
         <form className="auth-form" onSubmit={submit}>
           <label>

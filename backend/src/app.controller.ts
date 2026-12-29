@@ -5,7 +5,7 @@ export class AppController {
   @Get()
   status() {
     return {
-      name: "Flatmate Platform API",
+      name: "flattik API",
       status: "ok",
     };
   }

@@ -169,7 +169,7 @@ export default function Profile() {
   return (
     <AppFrame active="Profile">
       <View style={styles.heading}>
-        <Eyebrow>YOUR AVENLI PROFILE</Eyebrow>
+        <Eyebrow>YOUR flattik PROFILE</Eyebrow>
         <Text style={ui.heading}>A little more{"\n"}about you.</Text>
         <Text style={ui.subheading}>
           Help future flatmates understand what living together could feel like.

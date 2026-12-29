@@ -71,7 +71,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
     response = await fetch(baseUrl + path, { ...init, headers });
   } catch {
     throw new MobileApiError(
-      "Cannot reach the Flatmate API at " +
+      "Cannot reach the flattik API at " +
         baseUrl +
         ". Confirm the API is running and that your phone and computer can reach this address.",
     );
@@ -81,7 +81,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
   if (!response.ok) {
     const message = responseMessage(
       payload,
-      `The Flatmate API returned HTTP ${response.status} for ${path}. Check the API terminal for the matching error.`,
+      `The flattik API returned HTTP ${response.status} for ${path}. Check the API terminal for the matching error.`,
     );
     throw new MobileApiError(message, response.status);
   }
