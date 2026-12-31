@@ -33,6 +33,7 @@ export function listingBrowse(query: Query) {
     throw new BadRequestException("Choose a valid sort order.");
   const where: Prisma.ListingWhereInput = {
     status: "ACTIVE",
+    owner: { status: { not: "SUSPENDED" } },
     reviewStatus: { in: ["APPROVED", "LEGACY"] },
     ...(location
       ? {

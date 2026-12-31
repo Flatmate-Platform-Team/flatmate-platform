@@ -240,9 +240,9 @@ export type HomeDashboard = {
 export type VerificationSummary = {
   email: { status: "VERIFIED" | "NOT_VERIFIED"; providers: string[] };
   phone: { status: "NOT_AVAILABLE" | "VERIFIED" | "NOT_VERIFIED" };
-  identity: { status: "NOT_AVAILABLE" };
+  identity: { status: "PENDING_PROVIDER" | "NOT_AVAILABLE" };
   listings: {
-    status: "NOT_AVAILABLE";
+    status: "PENDING_PROVIDER" | "NOT_AVAILABLE";
     reviews?: Record<"APPROVED" | "PENDING" | "REJECTED" | "LEGACY", number>;
   };
 };
@@ -302,8 +302,16 @@ export function verificationChecklist(data: VerificationSummary) {
       symbol: "◈",
       title: "Identity",
       verified: false,
-      status: "Not available",
-      detail: "This app does not check identity documents.",
+      status: "Pending provider selection",
+      detail: "Identity checks have not started. Do not send identification documents.",
+    },
+    {
+      symbol: "⌂",
+      title: "Property ownership",
+      verified: false,
+      status: "Pending provider selection",
+      detail:
+        "Listing approval covers content only. No ownership or right to rent has been confirmed.",
     },
   ];
 }
@@ -333,3 +341,77 @@ export function listingMap(home: ListingDetails) {
     link: base + "/?mlat=" + lat + "&mlon=" + lon + "#map=14/" + lat + "/" + lon,
   };
 }
+
+export const betaPolicies = {
+  privacy: {
+    title: "Privacy notice",
+    intro:
+      "This draft describes how flattik handles information on the beta website and apps. The team is still reviewing retention periods and jurisdiction.",
+    sections: [
+      [
+        "Your account",
+        "We use your name, email, session information and profile to run your account. Passwords are stored as salted hashes. Social sign-in can provide a provider identifier, name and email. Phone verification records a keyed digest of the number and confirmation time.",
+      ],
+      [
+        "What people can see",
+        "Members can see profile information you choose to share, including lifestyle preferences, budget, photos and location. Published listings and listing photos can be public. Matches see messages and attachments you send them. Household members can see shared expenses, chores and agreement details.",
+      ],
+      [
+        "Moments and media",
+        "Your audience settings control who can view a Moment. Moments normally expire after 24 hours. Saved copies may remain available in Memories. Avoid posting documents, faces without permission or precise home access details.",
+      ],
+      [
+        "Safety reviews",
+        "Administrators can review profiles, reported content and reports. We flag repeated bios and open reports for human review. Flags never suspend a member automatically. We keep a record of moderation decisions. Identity and property checks are pending provider selection. We do not ask for identity or property documents.",
+      ],
+      [
+        "Cookies and device storage",
+        "Essential website cookies manage sessions, sign-in and your cookie choice. Optional cookies remember your Explore view for up to 180 days. Use the cookie icon to change your choice. The mobile app uses secure session storage and may register a push token if you enable notifications.",
+      ],
+      [
+        "Service providers",
+        "Depending on which features you use, social sign-in, hosting, storage, maps, notification and delivery services may process data. When enabled, Resend handles email and Twilio handles verification texts. External images and maps may receive your network address.",
+      ],
+      [
+        "Control and deletion",
+        "Edit your profile, manage blocks or request deletion in Profile under Account security. Email confirmation is required. If delivery is unavailable, contact support. Deletion removes the account and schedules eligible media for cleanup. Shared household history can remain under a former member label. Backup, support and moderation retention periods are still under review.",
+      ],
+      [
+        "Questions and requests",
+        "Contact flattik for access, correction or deletion requests. Share only the details needed to identify your request. Never send a password, verification code or identity document.",
+      ],
+    ],
+  },
+  terms: {
+    title: "Terms of use",
+    intro:
+      "Draft terms for the flattik beta. Governing jurisdiction and final terms are pending team review.",
+    sections: [
+      [
+        "Using the beta",
+        "Flattik helps people find flatmates, explore rooms and coordinate shared living. Features may change or be unavailable. Use accurate information, keep your account secure and only post material you have permission to share.",
+      ],
+      [
+        "Treat people respectfully",
+        "Do not impersonate others, harass, discriminate, threaten, spam, scrape profiles, evade restrictions or publish private information without permission. Report suspicious accounts and block unwanted contact.",
+      ],
+      [
+        "Homes and money",
+        "List only spaces you have authority to offer. Describe rent, deposits, availability and conditions accurately. A listing review checks content. It does not prove ownership, authority to rent, identity or safety. Inspect the property and verify the parties and documents independently before paying.",
+      ],
+      [
+        "Shared living",
+        "Compatibility suggestions are estimates. Expense tracking records amounts and repayments but does not move funds. Household agreements record members’ arrangements. Review them together and seek appropriate advice before relying on them.",
+      ],
+      [
+        "Moderation and appeals",
+        "Admins may review reports and restrict access for abuse. An account suspension ends sessions and hides the member from discovery. For a review, contact flattik with the account email and relevant context. Do not include sensitive documents.",
+      ],
+      [
+        "Leaving flattik",
+        "Use Account security to delete your account or contact support if you cannot sign in. Read the privacy notice for details about shared records, stored media and pending retention decisions.",
+      ],
+    ],
+  },
+} as const;
+export const supportEmail = "flattik.app@gmail.com";

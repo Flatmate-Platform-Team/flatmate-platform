@@ -60,8 +60,8 @@ export class ProfilesController {
           .map((identity) => identity.provider),
       },
       phone: { status: proofs[0]?.phoneAt ? "VERIFIED" : "NOT_VERIFIED" },
-      identity: { status: "NOT_AVAILABLE" },
-      listings: { status: "NOT_AVAILABLE", reviews: counts },
+      identity: { status: "PENDING_PROVIDER" },
+      listings: { status: "PENDING_PROVIDER", reviews: counts },
     };
   }
 

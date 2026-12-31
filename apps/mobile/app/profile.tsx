@@ -1,3 +1,4 @@
+import { PolicyLinks } from "../components/policy-links";
 import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
@@ -195,7 +196,7 @@ export default function Profile() {
             <Text style={styles.badgeText}>CHECK EMAIL IN TRUST & VERIFICATION</Text>
           </View>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>IDENTITY · NOT VERIFIED</Text>
+            <Text style={styles.badgeText}>IDENTITY · PROVIDER PENDING</Text>
           </View>
         </View>
       </View>
@@ -431,6 +432,7 @@ export default function Profile() {
       >
         <Text style={styles.signOutText}>{signingOut ? "Signing out…" : "Sign out"}</Text>
       </Pressable>
+      <PolicyLinks />
       <Text style={styles.disclaimer}>
         We only show a verified badge when verification has actually been completed and recorded.
       </Text>

@@ -116,6 +116,7 @@ export default function AdminReportsPage() {
           />
         </a>
         <nav className="links" aria-label="Admin navigation">
+          <a href="/admin/safety">Safety queue</a>
           <a href="/admin/profiles">Member profiles</a>
           <a href="/admin/reports" aria-current="page">
             Moment reports
@@ -179,7 +180,7 @@ export default function AdminReportsPage() {
                     <img
                       className="admin-report-media"
                       src={report.moment.mediaUrl}
-                      alt={`Reported Moment from ${report.moment.owner.displayName}`}
+                      alt={`Reported Moment from ${report.moment.owner.displayName} <a className="text-link" href={"/admin/safety?member="+encodeURIComponent(report.moment.owner.id)}>Review account</a>`}
                     />
                   ))}
                 <div className="admin-report-copy">

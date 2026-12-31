@@ -1,3 +1,4 @@
+import { PolicyLinks } from "../components/policy-links";
 import { Skeleton } from "../components/skeleton";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -247,6 +248,7 @@ export default function SignIn() {
               : "Already have an account? Sign in"}
           </Text>
         </Pressable>
+        <PolicyLinks />
         <Text style={styles.footer}>Your sign-in session is stored securely on this device.</Text>
       </Animated.ScrollView>
     </KeyboardAvoidingView>

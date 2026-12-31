@@ -36,14 +36,14 @@ test("review counts stay distinct from property ownership and email verification
     ],
   );
   assert.deepEqual(result.listings.reviews, { APPROVED: 2, REJECTED: 1, LEGACY: 3, PENDING: 0 });
-  assert.equal(result.listings.status, "NOT_AVAILABLE");
+  assert.equal(result.listings.status, "PENDING_PROVIDER");
   assert.equal(result.email.status, "NOT_VERIFIED");
 });
 test("verified social email does not imply a phone or identity check", async () => {
   const result = await summary(["GOOGLE", "APPLE"], []);
   assert.equal(result.email.status, "VERIFIED");
   assert.equal(result.phone.status, "NOT_VERIFIED");
-  assert.equal(result.identity.status, "NOT_AVAILABLE");
+  assert.equal(result.identity.status, "PENDING_PROVIDER");
   assert.deepEqual(Object.values(result.listings.reviews), [0, 0, 0, 0]);
 });
 

@@ -8,8 +8,9 @@ separately, record its public URL and adapt the local check before signing off.
 
 - Use flattik for the beta. Keep the existing flatmate scheme and project slug for sign-in
   compatibility.
-- Confirm the legal operator, support contact, data retention periods, report handling and account
-  deletion workflow. Review and publish accurate privacy and terms pages.
+- The beta uses flattik and flattik.app@gmail.com. Review the draft privacy and terms screens with
+  the team, confirm jurisdiction and retention periods, and test support, appeals and deletion
+  before approval. Identity and property checks are pending provider selection.
 - Confirm the organization’s iOS bundle identifier, Android application ID, icon, store assets, Expo
   project and signing accounts. Keep signing material outside Git.
 - Approve the hosting plan, costs, region, domain and media storage before provisioning.

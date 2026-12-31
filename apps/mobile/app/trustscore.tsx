@@ -99,7 +99,7 @@ export default function TrustScore() {
                   {item.status}
                 </Text>
                 <Text style={styles.detail}>{item.detail}</Text>
-                {item.symbol === "⌂" && (
+                {item.title === "Listing reviews" && (
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => router.push("/my-listings")}

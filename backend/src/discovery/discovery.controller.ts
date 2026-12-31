@@ -270,6 +270,8 @@ export class MatchesController {
     );
     const matches = await this.prisma.match.findMany({
       where: {
+        firstUser: { status: { not: "SUSPENDED" } },
+        secondUser: { status: { not: "SUSPENDED" } },
         OR: [
           { firstUserId: currentUser.id, secondUserId: { notIn: blockedIds } },
           { secondUserId: currentUser.id, firstUserId: { notIn: blockedIds } },

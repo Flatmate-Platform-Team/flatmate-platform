@@ -109,6 +109,7 @@ export default function AdminMemberReportsPage() {
           />
         </a>
         <nav className="links" aria-label="Admin navigation">
+          <a href="/admin/safety">Safety queue</a>
           <a href="/admin/profiles">Member profiles</a>
           <a href="/admin/reports">Moment reports</a>
           <a href="/admin/listing-reviews">Listing reviews</a>
@@ -171,7 +172,13 @@ export default function AdminMemberReportsPage() {
                 <p>
                   <strong>Reported profile</strong>
                   <br />
-                  {report.target.displayName}
+                  {report.target.displayName}{" "}
+                  <a
+                    className="text-link"
+                    href={"/admin/safety?member=" + encodeURIComponent(report.target.id)}
+                  >
+                    Review account
+                  </a>
                 </p>
                 <p>
                   <strong>Submitted by</strong>

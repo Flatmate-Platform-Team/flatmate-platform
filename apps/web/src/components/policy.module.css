@@ -1,0 +1,55 @@
+.page {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 15% 0, #142259, transparent 560px), #090a0e;
+  padding: 36px 24px 100px;
+  color: white;
+}
+.page article {
+  max-width: 740px;
+  margin: auto;
+}
+.page nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 64px;
+  flex-wrap: wrap;
+}
+.page small {
+  color: #c2caff;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.page h1 {
+  margin: 16px 0;
+  font-size: clamp(38px, 7vw, 66px);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+.page h2 {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.page p {
+  font-size: 17px;
+  line-height: 1.75;
+  color: #c8cddd;
+  margin: 12px 0 28px;
+}
+.page section {
+  border-top: 1px solid #303346;
+  padding-top: 24px;
+}
+.page a {
+  color: #acbcff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.page footer {
+  background: #1a223f;
+  border-radius: 20px;
+  padding: 22px;
+  overflow-wrap: anywhere;
+}

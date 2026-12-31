@@ -104,6 +104,7 @@ export default function AdminProfilesPage() {
           />
         </a>
         <nav className="links" aria-label="Admin navigation">
+          <a href="/admin/safety">Safety queue</a>
           <a href="/admin/profiles">Member profiles</a>
           <a href="/admin/reports">Moment reports</a>
           <a href="/admin/member-reports">Profile reports</a>

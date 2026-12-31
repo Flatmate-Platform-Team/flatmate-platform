@@ -14,6 +14,7 @@ import { ProfilesController } from "./profiles/profiles.controller";
 import { ListingsController } from "./listings/listings.controller";
 import { ListingMediaController } from "./listings/listing-media.controller";
 import { DiscoveryController, MatchesController } from "./discovery/discovery.controller";
+import { SafetyController } from "./admin/safety.controller";
 import { AdminController } from "./admin/admin.controller";
 import { ScheduleModule } from "@nestjs/schedule";
 import {
@@ -45,6 +46,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
     DiscoveryController,
     MatchesController,
     AdminController,
+    SafetyController,
     MomentsController,
     NotificationsController,
     UserBlocksController,

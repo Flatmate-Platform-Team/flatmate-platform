@@ -111,6 +111,9 @@ export default function Signup() {
           </button>
         </form>
         <p className="auth-switch">
+          <a href="/privacy">Privacy notice</a> · <a href="/terms">Terms of use</a>
+        </p>
+        <p className="auth-switch">
           Already have an account? <a href="/login">Sign in</a>
         </p>
       </section>

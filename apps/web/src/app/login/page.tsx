@@ -139,6 +139,9 @@ export default function Login() {
             </button>
           </form>
           <p className="auth-switch">
+            <a href="/privacy">Privacy notice</a> · <a href="/terms">Terms of use</a>
+          </p>
+          <p className="auth-switch">
             New to flattik? <a href="/signup">Create an account</a>
           </p>
           <p className="auth-switch admin-login-link">

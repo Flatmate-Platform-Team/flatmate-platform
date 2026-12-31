@@ -22,6 +22,8 @@ function listingRepository() {
   const now = () => new Date(++clock);
   function matches(row, where = {}) {
     return Object.entries(where).every(([key, value]) => {
+      if (key === "owner") return matches(row.owner, value);
+      if (value && typeof value === "object" && "not" in value) return row[key] !== value.not;
       if (value instanceof Date) return row[key]?.getTime() === value.getTime();
       if (value && typeof value === "object" && "in" in value) return value.in.includes(row[key]);
       return row[key] === value;
@@ -42,6 +44,7 @@ function listingRepository() {
       const row = {
         id: "listing-" + (rows.size + 1),
         status: "ACTIVE",
+        owner: { status: "ACTIVE" },
         reviewStatus: "PENDING",
         reviewNote: null,
         reviewedAt: null,

@@ -80,6 +80,8 @@ enum UserReportStatus {
 }
 
 model User {
+  moderationActions MemberModeration[] @relation("ModerationActor")
+  moderationHistory MemberModeration[] @relation("ModerationTarget")
   accountProof AccountProof?
   challenges AccountChallenge[]
   id                        String                              @id @default(cuid())
@@ -580,4 +582,18 @@ model AuthBucket {
 model AccountMediaCleanup {
   key String @id
   kind String
+}
+
+model MemberModeration {
+  id        Int        @id @default(autoincrement())
+  targetId  String
+  actorId   String?
+  previous  UserStatus
+  next      UserStatus
+  reason    String     @db.VarChar(500)
+  createdAt DateTime   @default(now())
+  target    User       @relation("ModerationTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  actor     User?      @relation("ModerationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([targetId, id])
 }

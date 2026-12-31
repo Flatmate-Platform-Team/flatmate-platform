@@ -188,15 +188,20 @@ these fake accounts. Sign in to `/admin/login`, open the saved member profiles p
 **Remove test account** after testing. That action permanently deletes the selected test account and
 its related profile, likes, and matches.
 
-This is an early-stage application, not a production service. Mutual-match text messaging and basic
-Moment and member-profile report review are implemented; identity verification, broader moderation,
-payments and deployment remain TODOs. Admins can review or dismiss Moment reports at
-`/admin/reports` and profile reports at `/admin/member-reports`; status changes do not remove
-content or suspend an account. `flattik` is the beta name. It has not been trademark-cleared. No
-domain is purchased.
+Flattik is in beta. The admin safety queue at `/admin/safety` combines open profile and Moment
+reports with exact matches of normalized profile bios of at least 60 characters. Flags do not
+establish fraud. Review evidence before taking action. Changing a report's status alone does not
+suspend anyone. A separate suspension requires a reason, revokes sessions and removes the member
+from discovery. Restoration returns their prior account status and requires a fresh sign-in. Apply
+the member moderation migration before using the queue.
+
+The website and app share draft [privacy](apps/web/src/app/privacy/page.tsx) and
+[terms](apps/web/src/app/terms/page.tsx) screens. Confirm jurisdiction, retention periods and final
+wording before launch. A static page check does not constitute policy approval.
 
 Trust & verification reflects direct email codes, Google or Apple proof, and SMS codes. Facebook
-sign-in alone does not verify an email. Government identity and property checks remain unavailable.
+sign-in alone does not verify an email. Identity and property checks are pending provider selection.
+Do not collect documents or award verification based on listing approval.
 
 The six lifestyle questionnaire answers are saved in each member profile and included with signed-in
 flatmate discovery details. The home-style label is a conversation starter only; the app does not

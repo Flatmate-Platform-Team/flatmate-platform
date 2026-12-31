@@ -16,6 +16,7 @@ const EMOJIS = new Set(["❤️", "😂", "😍", "👏", "🔥", "🥹", "✨"]
 const STICKERS = new Set(["", "✨", "🪴", "☀️", "🏠", "☕", "🎧", "🐈", "🌿", "🫶"]);
 const OWNER = {
   select: {
+    status: true,
     id: true,
     displayName: true,
     profile: { select: { avatarUrl: true, momentsPublic: true, city: true } },
@@ -268,11 +269,15 @@ export class MomentsService {
     return {
       moments: await Promise.all(
         rows
-          .filter((m: any) => m.moment.ownerId === userId || m.moment.expiresAt > new Date())
+          .filter(
+            (m: any) =>
+              m.moment.owner?.status !== "SUSPENDED" &&
+              (m.moment.ownerId === userId || m.moment.expiresAt > new Date()),
+          )
           .map(async ({ moment, savedAt }: any) => ({
             id: moment.id,
             ownerId: moment.ownerId,
-            owner: moment.owner,
+            owner: this.publicOwner(moment.owner),
             mediaType: moment.mediaType,
             mediaUrl: await this.storage.readUrl(moment.mediaKey),
             caption: moment.caption,
@@ -440,6 +445,7 @@ export class MomentsService {
     return row;
   }
   private async assertVisible(userId: string, m: any, allowSavedExpired = false) {
+    if (m.owner?.status === "SUSPENDED") throw new NotFoundException("This Moment is unavailable.");
     if (m.expiresAt <= new Date()) {
       const saved =
         allowSavedExpired &&
@@ -508,11 +514,14 @@ export class MomentsService {
   private async card(row: any, userId: string, c: any) {
     return { ...this.fields(row, userId, c), mediaUrl: await this.storage.readUrl(row.mediaKey) };
   }
+  private publicOwner(owner: any) {
+    return { id: owner.id, displayName: owner.displayName, profile: owner.profile };
+  }
   private fields(row: any, userId: string, c: any) {
     return {
       id: row.id,
       ownerId: row.ownerId,
-      owner: row.owner,
+      owner: this.publicOwner(row.owner),
       mediaType: row.mediaType,
       caption: row.caption,
       overlayText: row.overlayText,

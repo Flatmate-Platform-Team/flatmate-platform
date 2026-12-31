@@ -101,7 +101,7 @@ export default function TrustScorePage() {
                       {item.status}
                     </b>
                     <p>{item.detail}</p>
-                    {item.symbol === "⌂" && (
+                    {item.title === "Listing reviews" && (
                       <a className="text-link" href="/listings/manage">
                         View my listings ↗
                       </a>

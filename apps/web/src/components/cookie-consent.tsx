@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { consent, saveConsent, type Consent } from "@/lib/cookie-preferences";
 import styles from "./cookie-consent.module.css";
 
 export default function CookieConsent() {
+  const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState<Consent | null>(null);
   const [blocked, setBlocked] = useState(false);
@@ -12,8 +14,9 @@ export default function CookieConsent() {
   useEffect(() => {
     const initial = consent();
     setCurrent(initial);
-    if (!initial) dialog.current?.showModal();
-  }, []);
+    if (pathname === "/privacy" || pathname === "/terms") dialog.current?.close();
+    else if (!initial) dialog.current?.showModal();
+  }, [pathname]);
 
   function choose(value: Consent) {
     const saved = saveConsent(value);
@@ -62,6 +65,11 @@ export default function CookieConsent() {
         <p id="cookies-description">
           Essential cookies keep you signed in and store your choice for 180 days on this browser.
           Optional cookies remember whether you last viewed all homes or saved homes in Explore.
+        </p>
+        <p>
+          <a style={{ textDecoration: "underline" }} href="/privacy">
+            Read the privacy notice
+          </a>
         </p>
         {current && (
           <p>

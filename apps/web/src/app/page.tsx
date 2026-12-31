@@ -247,7 +247,9 @@ export default function Home() {
             alt="flattik"
           />
         </a>
-        <p>Find your people. Find your place.</p>
+        <p>
+          <a href="/privacy">Privacy notice</a> · <a href="/terms">Terms of use</a>
+        </p>
         <span>© {new Date().getFullYear()} flattik · Beta</span>
       </footer>
     </main>

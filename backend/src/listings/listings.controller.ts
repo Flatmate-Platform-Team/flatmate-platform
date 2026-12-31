@@ -68,7 +68,11 @@ export class ListingsController {
     const saves = await db.savedListing.findMany({
       where: {
         userId: user.id,
-        listing: { status: "ACTIVE", reviewStatus: { in: ["APPROVED", "LEGACY"] } },
+        listing: {
+          status: "ACTIVE",
+          owner: { status: { not: "SUSPENDED" } },
+          reviewStatus: { in: ["APPROVED", "LEGACY"] },
+        },
       },
       orderBy: { createdAt: "desc" },
       select: { createdAt: true, listing: { select: this.listingSummary } },
@@ -90,7 +94,12 @@ export class ListingsController {
   @Get(":id")
   async detail(@Param("id") id: string) {
     const listing = await this.prisma.listing.findFirst({
-      where: { id, status: "ACTIVE", reviewStatus: { in: ["APPROVED", "LEGACY"] } },
+      where: {
+        id,
+        status: "ACTIVE",
+        owner: { status: { not: "SUSPENDED" } },
+        reviewStatus: { in: ["APPROVED", "LEGACY"] },
+      },
       select: this.listingSummary,
     });
     if (!listing) throw new NotFoundException("This listing is no longer available.");
@@ -135,7 +144,12 @@ export class ListingsController {
   async save(@Req() req: Request, @Param("id") listingId: string) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
     const listing = await this.prisma.listing.findFirst({
-      where: { id: listingId, status: "ACTIVE", reviewStatus: { in: ["APPROVED", "LEGACY"] } },
+      where: {
+        id: listingId,
+        status: "ACTIVE",
+        owner: { status: { not: "SUSPENDED" } },
+        reviewStatus: { in: ["APPROVED", "LEGACY"] },
+      },
       select: { id: true },
     });
     if (!listing) throw new BadRequestException("This listing is no longer available.");
