@@ -24,9 +24,10 @@ This creates JavaScript bundles only. Close this shell before resuming normal de
 
 ## After separate approval for external services
 
-1. Verify ownership of the identifiers. Create or link the Expo project with the existing slug under
-   the approved owner. Set FLATTIK_EXPO_OWNER and FLATTIK_EXPO_PROJECT_ID in the build shell and
-   matching Expo environments. Use the real public UUID. Never substitute a sample value.
+1. Verify ownership of the identifiers. The mobile app is linked to
+   [@khalifausaid/flatmate-platform](https://expo.dev/accounts/khalifausaid/projects/flatmate-platform).
+   Verify the team has appropriate access before releasing. Leave FLATTIK_EXPO_OWNER and
+   FLATTIK_EXPO_PROJECT_ID unset to use the checked-in link.
 2. Set EXPO_PUBLIC_API_URL to the HTTPS API origin for each environment. Client configuration is
    public. Keep all signing keys, push provider keys and server secrets outside the checkout.
 3. Register the Android application with Firebase. Set GOOGLE_SERVICES_JSON to the Android client

@@ -20,7 +20,8 @@ test("both native targets use the approved identifiers and local mode needs no c
   const app = configure({ config }, {});
   assert.equal(app.ios.bundleIdentifier, "app.flattik.mobile");
   assert.equal(app.android.package, "app.flattik.mobile");
-  assert.equal(app.extra.eas?.projectId, config.extra?.eas?.projectId);
+  assert.equal(app.owner, "khalifausaid");
+  assert.equal(app.extra.eas.projectId, "a92d763f-b0b5-474a-a4a1-30fa9331ddfb");
   assert.equal(app.extra.localAlertTest, false);
   assert.equal(profiles.preview.distribution, "internal");
   assert.equal(profiles.preview.android.buildType, "apk");
@@ -36,7 +37,9 @@ test("preview and store builds require real configuration and hide preview contr
     EXPO_PUBLIC_API_URL: "https://api.example.test",
   };
   for (const key of ["FLATTIK_EXPO_PROJECT_ID", "FLATTIK_EXPO_OWNER", "EXPO_PUBLIC_API_URL"])
-    assert.throws(() => configure({ config }, { ...env, [key]: "" }));
+    assert.throws(() =>
+      configure({ config: { ...config, owner: undefined, extra: {} } }, { ...env, [key]: "" }),
+    );
   for (const url of [
     "http://example.test",
     "https://localhost",

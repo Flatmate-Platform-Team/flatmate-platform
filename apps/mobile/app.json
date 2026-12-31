@@ -2,6 +2,8 @@
   "expo": {
     "name": "flattik",
     "slug": "flatmate-platform",
+    "owner": "khalifausaid",
+    "extra": { "eas": { "projectId": "a92d763f-b0b5-474a-a4a1-30fa9331ddfb" } },
     "scheme": "flatmate",
     "version": "0.1.0",
     "plugins": [
