@@ -14,9 +14,22 @@ export default function Layout() {
     void import("expo-notifications")
       .then((api) => {
         if (!active) return;
+        api.setNotificationHandler({
+          handleNotification: async () => ({
+            shouldShowBanner: true,
+            shouldShowList: true,
+            shouldPlaySound: false,
+            shouldSetBadge: false,
+          }),
+        });
+        let opened: string | undefined;
         function open(response: import("expo-notifications").NotificationResponse) {
-          const destination = response.notification.request.content.data?.destination;
+          const { identifier, content } = response.notification.request;
+          if (response.actionIdentifier !== api.DEFAULT_ACTION_IDENTIFIER || opened === identifier)
+            return;
+          const destination = content.data?.destination;
           if (destination === "messages" || destination === "notifications") {
+            opened = identifier;
             router.push(destination === "messages" ? "/messages" : "/notifications");
             api.clearLastNotificationResponse();
           }

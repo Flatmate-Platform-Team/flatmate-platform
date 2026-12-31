@@ -4,6 +4,8 @@ Run **npm run release:check** from the repository root. It checks static app con
 public pages only. A nonzero exit means at least one item needs review. If a policy page is hosted
 separately, record its public URL and adapt the local check before signing off.
 
+See [mobile release preparation](MOBILE_RELEASE.md) for build settings and the device checklist.
+
 ## Decisions for the team
 
 - Use flattik for the beta. Keep the existing flatmate scheme and project slug for sign-in
@@ -11,8 +13,8 @@ separately, record its public URL and adapt the local check before signing off.
 - The beta uses flattik and flattik.app@gmail.com. Review the draft privacy and terms screens with
   the team, confirm jurisdiction and retention periods, and test support, appeals and deletion
   before approval. Identity and property checks are pending provider selection.
-- Confirm the organization’s iOS bundle identifier, Android application ID, icon, store assets, Expo
-  project and signing accounts. Keep signing material outside Git.
+- Register app.flattik.mobile for iOS and Android. Confirm the icon, store assets, Expo project and
+  signing accounts. Keep signing material outside Git.
 - Approve the hosting plan, costs, region, domain and media storage before provisioning.
 
 ## Candidate verification

@@ -21,6 +21,41 @@ export function DeviceAlerts() {
   useEffect(() => {
     if (supported) void load();
   }, [supported]);
+  const [notice, setNotice] = useState("");
+  async function testLocal() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const api = await import("expo-notifications");
+      if (Platform.OS === "android")
+        await api.setNotificationChannelAsync("updates", {
+          name: "flattik updates",
+          importance: api.AndroidImportance.DEFAULT,
+        });
+      if (!(await api.requestPermissionsAsync()).granted) {
+        setError("Allow notifications in device settings to test alerts.");
+        return;
+      }
+      await api.scheduleNotificationAsync({
+        content: {
+          title: "flattik",
+          body: "Local test alert. Tap to open notifications.",
+          data: { destination: "notifications" },
+        },
+        trigger: {
+          type: api.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: 5,
+          channelId: "updates",
+        },
+      });
+      setNotice("Local alert scheduled for five seconds from now. This checks this device only.");
+    } catch {
+      setError("Local alert failed. Check notification permissions and retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function toggle() {
     setBusy(true);
     setError("");
@@ -57,12 +92,27 @@ export function DeviceAlerts() {
           ? "Receive private alerts for messages and activity during this sign-in. Message content stays in the app."
           : "Device alerts need a configured app build. You can still view updates here."}
       </Text>
+      {Constants.executionEnvironment !== "storeClient" &&
+        Platform.OS !== "web" &&
+        Constants.expoConfig?.extra?.localAlertTest === true && (
+          <ActionButton
+            label={busy ? "Please wait…" : "Test a local alert"}
+            onPress={() => {
+              if (!busy) void testLocal();
+            }}
+          />
+        )}
+      {notice ? (
+        <Text accessibilityLiveRegion="polite" style={ui.muted}>
+          {notice}
+        </Text>
+      ) : null}
       {error && (
         <Text accessibilityRole="alert" style={ui.muted}>
           {error}
         </Text>
       )}
-      {supported && (enabled !== null || error) && (
+      {supported && (enabled !== null || !!error) && (
         <ActionButton
           label={
             busy

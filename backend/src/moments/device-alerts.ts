@@ -32,7 +32,7 @@ export class DeviceAlerts {
       select: { pushAddress: true },
       take: 100,
     });
-    const targets = rows.flatMap((row) => (row.pushAddress ? [row.pushAddress] : []));
+    const targets = [...new Set(rows.flatMap((row) => (row.pushAddress ? [row.pushAddress] : [])))];
     if (!targets.length) return;
     const response = await fetch("https://exp.host/--/api/v2/push/send", {
       method: "POST",

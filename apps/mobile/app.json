@@ -6,7 +6,7 @@
     "version": "0.1.0",
     "plugins": [
       "expo-router",
-      "expo-notifications",
+      ["expo-notifications", { "defaultChannel": "updates" }],
       "expo-status-bar",
       "expo-secure-store",
       "expo-web-browser",
@@ -27,7 +27,10 @@
       ]
     ],
     "icon": "./assets/icon.png",
+    "ios": { "bundleIdentifier": "app.flattik.mobile", "buildNumber": "1" },
     "android": {
+      "package": "app.flattik.mobile",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "backgroundColor": "#306ff5"
