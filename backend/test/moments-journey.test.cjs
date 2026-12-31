@@ -176,6 +176,9 @@ test("Moment publishing, viewing, reactions, replies and memories over HTTP", as
   const form = new FormData();
   form.append("media", new Blob([png], { type: "image/png" }), "moment.png");
   form.append("caption", "A quiet morning");
+  form.append("overlayText", "");
+  form.append("sticker", "");
+  form.append("locationLabel", "");
   form.append("audience", "FRIENDS");
   form.append("allowSaving", "true");
   form.append("filter", "natural");

@@ -105,6 +105,10 @@ export async function connectNotifications(): Promise<Socket> {
 }
 
 export async function mobileApiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return withSession((token) => request<T>(path, init, token));
+}
+
+async function withSession<T>(send: (token: string) => Promise<T>): Promise<T> {
   let token: string | null;
   try {
     token = await SecureStore.getItemAsync(SESSION_KEY);
@@ -116,13 +120,78 @@ export async function mobileApiRequest<T>(path: string, init: RequestInit = {}):
   if (!token) throw new MobileApiError("Please sign in to continue.", 401);
 
   try {
-    return await request<T>(path, init, token);
+    return await send(token);
   } catch (error) {
     if (error instanceof MobileApiError && error.status === 401) {
       await SecureStore.deleteItemAsync(SESSION_KEY);
     }
     throw error;
   }
+}
+
+export async function uploadMoment(uri: string, mime: string, parameters: Record<string, string>) {
+  const base = apiBaseUrl();
+  return withSession(async (token) => {
+    const { File, UploadType } = await import("expo-file-system");
+    const file = new File(uri);
+    if (!file.exists || !file.size)
+      throw new MobileApiError("This file is unavailable. Choose it again or retake the photo.");
+    const video = mime.startsWith("video/");
+    if (file.size > (video ? 50 : 10) * 1048576)
+      throw new MobileApiError(
+        video ? "Videos must be 50 MB or smaller." : "Photos must be 10 MB or smaller.",
+      );
+    let result;
+    try {
+      result = await file.upload(base + "/moments", {
+        httpMethod: "POST",
+        uploadType: UploadType.MULTIPART,
+        fieldName: "media",
+        mimeType: mime,
+        parameters,
+        headers: { Accept: "application/json", Authorization: "Bearer " + token },
+      });
+    } catch {
+      // Do not retry automatically. The first upload may already have been saved.
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        const health = await fetch(base + "/health/ready", { signal: controller.signal });
+        if (!health.ok)
+          throw new MobileApiError(
+            "The API is online but not ready. Check your Moments before retrying.",
+          );
+      } catch (error) {
+        if (error instanceof MobileApiError) throw error;
+        throw new MobileApiError(
+          "Your phone cannot reach " +
+            base +
+            ". Check the hotspot and Local Network access for Expo Go.",
+        );
+      } finally {
+        clearTimeout(timeout);
+      }
+      throw new MobileApiError(
+        "The API is reachable, but the file transfer was interrupted. Check your Moments before retrying.",
+      );
+    }
+    let payload;
+    try {
+      payload = JSON.parse(result.body);
+    } catch {
+      payload = null;
+    }
+    if (result.status < 200 || result.status >= 300)
+      throw new MobileApiError(
+        responseMessage(payload, "Moment upload failed (HTTP " + result.status + ")."),
+        result.status,
+      );
+    if (typeof payload?.moment?.id !== "string")
+      throw new MobileApiError(
+        "Upload could not be confirmed. Check your Moments before retrying.",
+      );
+    return payload.moment.id as string;
+  });
 }
 
 export async function signIn(email: string, password: string) {

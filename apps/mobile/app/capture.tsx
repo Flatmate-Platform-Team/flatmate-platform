@@ -18,7 +18,7 @@ import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo
 import * as ImagePicker from "expo-image-picker";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { useRouter } from "expo-router";
-import { mobileApiRequest, mobileApiUpload } from "../lib/auth";
+import { mobileApiRequest, uploadMoment } from "../lib/auth";
 import { palette } from "../components/app-ui";
 type Media = "PHOTO" | "VIDEO";
 type Audience = "EVERYONE" | "FRIENDS" | "MATCHES" | "HOUSEHOLD";
@@ -46,7 +46,7 @@ export default function CaptureMoment() {
   const [overlay, setOverlay] = useState("");
   const [sticker, setSticker] = useState("");
   const [filter, setFilter] = useState("natural");
-  const [audience, setAudience] = useState<Audience>("FRIENDS");
+  const [audience, setAudience] = useState<Audience | null>(null);
   const [allowSaving, setAllowSaving] = useState(false);
   const [withLocation, setWithLocation] = useState(false);
   const [location, setLocation] = useState("");
@@ -55,7 +55,9 @@ export default function CaptureMoment() {
   const [matches, setMatches] = useState(false);
   const [household, setHousehold] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
+  const [audienceState, setAudienceState] = useState<"loading" | "ready" | "failed">("loading");
+  function loadAudiences() {
+    setAudienceState("loading");
     Promise.all([
       mobileApiRequest<{ momentsPublic: boolean }>("/moments/settings"),
       mobileApiRequest<{ friends: unknown[] }>("/friends"),
@@ -68,8 +70,10 @@ export default function CaptureMoment() {
         setMatches(m.matches.length > 0);
         setHousehold(h.households.length > 0);
       })
-      .catch(() => undefined);
-  }, []);
+      .then(() => setAudienceState("ready"))
+      .catch(() => setAudienceState("failed"));
+  }
+  useEffect(loadAudiences, []);
   async function gallery() {
     setError("");
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -144,26 +148,32 @@ export default function CaptureMoment() {
       setWorking(false);
     }
   }
+  const enabled: Record<Audience, boolean> = {
+    EVERYONE: privacy,
+    FRIENDS: friends,
+    MATCHES: matches,
+    HOUSEHOLD: household,
+  };
+  const canShare = audienceState === "ready" && audience !== null && enabled[audience];
   async function publish() {
-    if (!draft) return;
+    if (!draft || working || !audience || !canShare) return;
     if (withLocation && location.trim().length < 2) {
       setError("Enter a city or neighbourhood, or turn location off.");
       return;
     }
     setWorking(true);
     setError("");
-    const form = new FormData();
-    form.append("media", { uri: draft.uri, name: draft.name, type: draft.mime } as unknown as Blob);
-    form.append("caption", caption.trim());
-    form.append("overlayText", overlay.trim());
-    form.append("sticker", sticker);
-    form.append("filter", filter);
-    form.append("audience", audience);
-    form.append("allowSaving", String(allowSaving));
-    form.append("locationLabel", withLocation ? location.trim() : "");
     try {
-      const r = await mobileApiUpload<{ moment: { id: string } }>("/moments", form);
-      router.replace(`/stories?momentId=${encodeURIComponent(r.moment.id)}`);
+      const id = await uploadMoment(draft.uri, draft.mime, {
+        caption: caption.trim(),
+        overlayText: overlay.trim(),
+        sticker,
+        filter,
+        audience,
+        allowSaving: String(allowSaving),
+        locationLabel: withLocation ? location.trim() : "",
+      });
+      router.replace(`/stories?momentId=${encodeURIComponent(id)}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not publish this Moment.");
     } finally {
@@ -281,12 +291,7 @@ export default function CaptureMoment() {
       </View>
     );
   }
-  const enabled: Record<Audience, boolean> = {
-    EVERYONE: privacy,
-    FRIENDS: friends,
-    MATCHES: matches,
-    HOUSEHOLD: household,
-  };
+
   return (
     <KeyboardAvoidingView
       style={s.compose}
@@ -359,7 +364,9 @@ export default function CaptureMoment() {
         {audiences.map((a) => (
           <Pressable
             key={a.id}
-            disabled={!enabled[a.id]}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: audience === a.id, disabled: !enabled[a.id] || working }}
+            disabled={!enabled[a.id] || working}
             onPress={() => setAudience(a.id)}
             style={[
               s.audience,
@@ -411,7 +418,25 @@ export default function CaptureMoment() {
             {error}
           </Text>
         ) : null}
-        <Pressable disabled={working} onPress={() => void publish()} style={s.primary}>
+        {audienceState === "failed" ? (
+          <Pressable accessibilityRole="button" onPress={loadAudiences}>
+            <Text style={s.copy}>Couldn’t load audiences. Tap to retry.</Text>
+          </Pressable>
+        ) : !canShare ? (
+          <Text style={s.copy}>
+            {audienceState === "loading"
+              ? "Checking audiences…"
+              : Object.values(enabled).some(Boolean)
+                ? "Select who can see your Moment before sharing."
+                : "Add a friend, match with someone, join a household or enable public Moments in Profile."}
+          </Text>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          disabled={working || !canShare}
+          onPress={() => void publish()}
+          style={[s.primary, !canShare && { opacity: 0.55 }]}
+        >
           {working ? (
             <ActivityIndicator color="#fff" />
           ) : (
