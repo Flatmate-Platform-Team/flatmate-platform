@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import { loadEnvFile } from "node:process";
+import { Operations } from "./operations";
 import { AppModule } from "./app.module";
 
 const backendEnvFile = resolve(process.cwd(), ".env");
@@ -11,7 +12,12 @@ if (existsSync(backendEnvFile)) {
 }
 
 async function bootstrap() {
+  process.on("uncaughtExceptionMonitor", (_error, origin) =>
+    console.error(JSON.stringify({ event: "api.fatal", origin })),
+  );
   const app = await NestFactory.create(AppModule);
+  app.enableShutdownHooks();
+  app.use(app.get(Operations).middleware);
   const proxyHopsSetting = process.env.TRUST_PROXY_HOPS ?? "0";
   if (!/^[0-5]$/.test(proxyHopsSetting)) {
     throw new Error("TRUST_PROXY_HOPS must be an integer from 0 to 5.");

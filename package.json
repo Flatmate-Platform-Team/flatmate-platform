@@ -25,6 +25,8 @@
     "verify:local": "node scripts/verify-local.cjs",
     "check:api": "node scripts/check-api.cjs",
     "test:integration:local": "npm run build:api && node --test backend/integration/member-journey.cjs backend/integration/account-security.cjs backend/integration/safety.cjs",
+    "db:backup": "node scripts/database-snapshot.cjs backup",
+    "db:verify-backup": "node scripts/database-snapshot.cjs verify",
     "db:generate": "npm run prisma:generate --workspace backend",
     "db:check": "node backend/scripts/check-migrations.cjs",
     "db:migrate": "npm run db:check && npm run prisma:deploy --workspace backend",

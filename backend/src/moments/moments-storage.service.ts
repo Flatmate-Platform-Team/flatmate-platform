@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import {
+  NotFoundException,
+  BadRequestException,
+  Injectable,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -52,6 +57,28 @@ export class MomentsStorageService {
         ServerSideEncryption: "AES256",
       }),
     );
+  }
+  async readListingPhoto(key: string) {
+    if (!key.startsWith("listing-photos/")) throw new NotFoundException("Photo not found.");
+    try {
+      const result = await this.s3().send(
+        new GetObjectCommand({ Bucket: this.bucket(), Key: key }),
+        { abortSignal: AbortSignal.timeout(10000) },
+      );
+      if (
+        !result.Body ||
+        !result.ContentLength ||
+        result.ContentLength > 8 * 1024 * 1024 ||
+        result.ContentType !== "image/jpeg"
+      ) {
+        if (result.Body && "destroy" in result.Body) result.Body.destroy();
+        throw new Error("Invalid listing object");
+      }
+      return Buffer.from(await result.Body.transformToByteArray());
+    } catch (e) {
+      if ((e as Error).name === "NoSuchKey") throw new NotFoundException("Photo not found.");
+      throw new ServiceUnavailableException("Photo storage unavailable.");
+    }
   }
   async readUrl(key: string) {
     return getSignedUrl(this.s3(), new GetObjectCommand({ Bucket: this.bucket(), Key: key }), {

@@ -5,12 +5,13 @@ const profile = { city: "Pune", budgetMin: 9000, budgetMax: 14000, preferences: 
 function dashboard(people) {
   const auth = { getUserFromRequest: async () => ({ id: "me", displayName: "Sam" }) };
   const prisma = {
-    pass: { findMany: async () => [{ toUserId: "skip" }] },
-    block: { findMany: async () => [{ blockerId: "other", blockedUserId: "me" }] },
     profile: { findUnique: async () => profile },
     user: {
       count: async ({ where }) => {
-        assert.deepEqual(where.id.notIn, ["me", "skip", "other"]);
+        assert.equal(where.id.not, "me");
+        assert.deepEqual(where.passesReceived, { none: { fromUserId: "me" } });
+        assert.deepEqual(where.blocksSent, { none: { blockedUserId: "me" } });
+        assert.deepEqual(where.blocksReceived, { none: { blockerId: "me" } });
         return 87;
       },
       findMany: async () => people,

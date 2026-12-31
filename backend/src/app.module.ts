@@ -1,3 +1,4 @@
+import { Operations, OperationsController } from "./operations";
 import { AccountController } from "./auth/account.controller";
 import { AccountRemoval } from "./auth/account-removal";
 import { CodeDelivery } from "./auth/code-delivery";
@@ -12,6 +13,7 @@ import { AuthRateLimitService } from "./auth/auth-rate-limit.service";
 import { OAuthService } from "./auth/oauth.service";
 import { ProfilesController } from "./profiles/profiles.controller";
 import { ListingsController } from "./listings/listings.controller";
+import { ListingStorage } from "./listings/listing-storage";
 import { ListingMediaController } from "./listings/listing-media.controller";
 import { DiscoveryController, MatchesController } from "./discovery/discovery.controller";
 import { SafetyController } from "./admin/safety.controller";
@@ -35,6 +37,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
 @Module({
   imports: [PrismaModule, ScheduleModule.forRoot()],
   controllers: [
+    OperationsController,
     DeviceController,
     AppController,
     HealthController,
@@ -56,7 +59,9 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
     MessagesController,
   ],
   providers: [
+    Operations,
     DeviceAlerts,
+    ListingStorage,
     AccountRemoval,
     CodeDelivery,
     AuthService,

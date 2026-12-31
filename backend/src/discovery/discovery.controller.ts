@@ -30,28 +30,19 @@ export class DiscoveryController {
       req.headers.authorization,
     );
     const city = typeof cityQuery === "string" ? cityQuery.trim().slice(0, 80) : "";
-    const where = await this.discoveryFilter(currentUser.id, city);
+    const where = this.discoveryFilter(currentUser.id, city);
     return this.discoveryList(currentUser.id, where);
   }
 
-  private async discoveryFilter(userId: string, city = "") {
-    const [passes, blocks] = await Promise.all([
-      this.prisma.pass.findMany({
-        where: { fromUserId: userId },
-        select: { toUserId: true },
-      }),
-      this.prisma.block.findMany({
-        where: { OR: [{ blockerId: userId }, { blockedUserId: userId }] },
-        select: { blockerId: true, blockedUserId: true },
-      }),
-    ]);
-    const blockedIds = blocks.map((block) =>
-      block.blockerId === userId ? block.blockedUserId : block.blockerId,
-    );
+  private discoveryFilter(userId: string, city = "") {
+    // Filter on indexed relations without materializing the member's full history.
     const where: Prisma.UserWhereInput = {
-      id: { notIn: [userId, ...passes.map((pass) => pass.toUserId), ...blockedIds] },
+      id: { not: userId },
       status: { not: "SUSPENDED" },
       profile: { isNot: null },
+      passesReceived: { none: { fromUserId: userId } },
+      blocksReceived: { none: { blockerId: userId } },
+      blocksSent: { none: { blockedUserId: userId } },
     };
     if (city) where.profile = { is: { city: { contains: city, mode: "insensitive" } } };
 
@@ -64,7 +55,7 @@ export class DiscoveryController {
       req.headers.cookie,
       req.headers.authorization,
     );
-    const where = await this.discoveryFilter(member.id);
+    const where = this.discoveryFilter(member.id);
     const homes = listingBrowse({});
     const fields = { city: true, budgetMin: true, budgetMax: true, preferences: true } as const;
     const [profile, flatmates, people, total, listings] = await Promise.all([
@@ -72,7 +63,7 @@ export class DiscoveryController {
       this.prisma.user.count({ where }),
       this.prisma.user.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 60,
         select: { id: true, displayName: true, profile: { select: fields } },
       }),
@@ -118,7 +109,7 @@ export class DiscoveryController {
   private async discoveryList(userId: string, where: Prisma.UserWhereInput) {
     const users = await this.prisma.user.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 60,
       select: {
         id: true,

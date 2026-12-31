@@ -100,6 +100,7 @@ function listingRepository() {
 
 test("photo upload, review, publication, editing and saving work over HTTP", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "avenli-listing-test-"));
+  process.env.LISTING_STORAGE = "local";
   process.env.LISTING_MEDIA_DIR = directory;
   let app;
   t.after(async () => {
@@ -115,6 +116,7 @@ test("photo upload, review, publication, editing and saving work over HTTP", asy
   Module({
     controllers: [ListingsController, ListingMediaController, AdminController],
     providers: [
+      require("../dist/listings/listing-storage.js").ListingStorage,
       { provide: AuthService, useValue: identity },
       { provide: PrismaService, useValue: listingRepository() },
       { provide: MomentsStorageService, useValue: {} },
@@ -144,6 +146,7 @@ test("photo upload, review, publication, editing and saving work over HTTP", asy
   const { url } = await upload.json();
   const photo = await fetch(base + url);
   assert.equal(photo.status, 200);
+  assert.equal(photo.headers.get("cache-control"), "private, max-age=60");
   assert.match(photo.headers.get("content-type"), /image\/jpeg/);
   assert.equal((await sharp(Buffer.from(await photo.arrayBuffer())).metadata()).format, "jpeg");
 

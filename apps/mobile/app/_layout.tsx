@@ -39,3 +39,5 @@ export default function Layout() {
     </>
   );
 }
+
+export { RenderFallback as ErrorBoundary } from "../components/render-fallback";

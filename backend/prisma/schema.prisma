@@ -127,6 +127,7 @@ model User {
   notificationsSent         Notification[]                      @relation("NotificationActor")
   blocksSent                Block[]                             @relation("Blocker")
   blocksReceived            Block[]                             @relation("BlockedUser")
+  @@index([createdAt, id])
 }
 
 model Session {
@@ -228,6 +229,8 @@ model Listing {
 
   @@index([status, city])
   @@index([status, createdAt, id])
+  @@index([status, monthlyRent, id])
+  @@index([status, availableFrom, id])
   @@index([monthlyRent])
   @@index([ownerId])
   @@index([reviewStatus, createdAt])
@@ -243,6 +246,7 @@ model SavedListing {
 
   @@unique([userId, listingId])
   @@index([listingId])
+  @@index([userId, createdAt])
 }
 
 model Like {

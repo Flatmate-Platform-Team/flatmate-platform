@@ -2,8 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Interval } from "@nestjs/schedule";
 import type { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
-import { unlink } from "node:fs/promises";
-import { resolve } from "node:path";
+import { ListingStorage } from "../listings/listing-storage";
 import { PrismaService } from "../prisma/prisma.service";
 import { MomentsStorageService } from "../moments/moments-storage.service";
 
@@ -12,6 +11,7 @@ export class AccountRemoval {
   constructor(
     private readonly db: PrismaService,
     private readonly storage: MomentsStorageService,
+    private readonly photos: ListingStorage,
   ) {}
 
   async erase(tx: Prisma.TransactionClient, id: string) {
@@ -96,15 +96,7 @@ export class AccountRemoval {
         if (kind === "moment") await this.storage.remove(key);
         else if (/^\/listing-media\/[a-f0-9-]{36}\.jpg$/i.test(key)) {
           const referenced = await this.db.listing.count({ where: { photoUrls: { has: key } } });
-          if (!referenced)
-            await unlink(
-              resolve(
-                process.env.LISTING_MEDIA_DIR || "storage/listings",
-                key.slice("/listing-media/".length),
-              ),
-            ).catch((e) => {
-              if (e.code !== "ENOENT") throw e;
-            });
+          if (!referenced) await this.photos.remove(key.slice("/listing-media/".length));
         }
         await this.db.$executeRaw`DELETE FROM "AccountMediaCleanup" WHERE "key"=${key}`;
       } catch {

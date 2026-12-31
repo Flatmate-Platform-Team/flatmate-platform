@@ -349,6 +349,10 @@ export const betaPolicies = {
       "This draft describes how flattik handles information on the beta website and apps. The team is still reviewing retention periods and jurisdiction.",
     sections: [
       [
+        "Service diagnostics",
+        "If a screen fails to render we send a failure category to the API. It excludes screen contents and error messages. We use IP addresses for rate limiting and track request timing and errors to investigate reliability.",
+      ],
+      [
         "Your account",
         "We use your name, email, session information and profile to run your account. Passwords are stored as salted hashes. Social sign-in can provide a provider identifier, name and email. Phone verification records a keyed digest of the number and confirmation time.",
       ],

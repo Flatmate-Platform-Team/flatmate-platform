@@ -3,7 +3,7 @@ const sharp = require("sharp") as typeof import("sharp").default;
 
 export async function prepareListingPhoto(buffer: Buffer) {
   try {
-    const source = sharp(buffer);
+    const source = sharp(buffer, { limitInputPixels: 40_000_000 });
     const metadata = await source.metadata();
     if (!["jpeg", "png", "webp"].includes(metadata.format ?? "")) throw new Error();
     return await source

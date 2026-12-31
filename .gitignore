@@ -20,3 +20,6 @@ build/
 *.tsbuildinfo
 *.log
 **/storage/listings/
+
+*.dump
+*.dump.sha256

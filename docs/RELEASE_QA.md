@@ -136,10 +136,10 @@ could not be run and the reason.
 
 ## Bounded local performance check
 
-Set FLATMATE_LOCAL_BENCHMARK to 1 for the dedicated PostgreSQL integration run. Eight workers share
-two test accounts and issue 96 reads against the local test API. The report includes throughput and
-95th percentile latency. The test fails on unsuccessful responses. This small fixture does not
-measure production user capacity or sustained traffic.
+Set FLATMATE_LOCAL_BENCHMARK to 1 for the dedicated PostgreSQL integration run. Stages of 1, 8, 24
+and 48 workers share two test accounts and issue 972 reads against the local test API. The report
+includes throughput and 95th percentile latency. The test fails on unsuccessful responses. This
+small fixture does not measure production user capacity or sustained traffic.
 
 ## Local verification at 686755c
 

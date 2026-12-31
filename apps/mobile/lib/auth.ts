@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { io, type Socket } from "socket.io-client";
 
@@ -219,4 +220,27 @@ export function accountAction(confirm: boolean, body: Record<string, string>) {
 }
 export function availableProviders() {
   return request<{ providers: string[] }>("/auth/providers?platform=mobile");
+}
+
+let reportedAt = 0;
+export function reportRender() {
+  if (Date.now() - reportedAt < 30000) return;
+  reportedAt = Date.now();
+  try {
+    void fetch(apiBaseUrl() + "/diagnostics/render", {
+      method: "POST",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kind:
+          Platform.OS === "ios"
+            ? "ios-render"
+            : Platform.OS === "android"
+              ? "android-render"
+              : "expo-render",
+      }),
+    }).catch(() => undefined);
+  } catch {
+    /* Recovery must also work without an API address. */
+  }
 }

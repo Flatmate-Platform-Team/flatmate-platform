@@ -65,6 +65,7 @@ test("registration, profiles, discovery, matching and messaging persist in Postg
     const base = "http://127.0.0.1:" + app.getHttpServer().address().port;
     async function request(member, path, method = "GET", body) {
       const response = await fetch(base + path, {
+        signal: AbortSignal.timeout(20000),
         method,
         headers: {
           ...(sessions[member] ? { authorization: "Bearer " + sessions[member] } : {}),
@@ -168,31 +169,36 @@ test("registration, profiles, discovery, matching and messaging persist in Postg
     assert.equal(stale.status, 409);
     await request("second", terms + "/acknowledge", "POST", revised.agreement);
     if (process.env.FLATMATE_LOCAL_BENCHMARK === "1") {
-      const times = [];
-      const paths = ["/messages", "/profiles/me", "/flatmates/dashboard", path];
-      const started = performance.now();
-      const workers = await Promise.allSettled(
-        Array.from({ length: 8 }, async (_, worker) => {
-          for (let iteration = 0; iteration < 12; iteration++) {
-            const start = performance.now();
-            await request(
-              worker % 2 ? "first" : "second",
-              paths[(worker + iteration) % paths.length],
-            );
-            times.push(performance.now() - start);
-          }
-        }),
-      );
-      const duration = performance.now() - started;
-      times.sort((a, b) => a - b);
-      console.log("Local read workload", {
-        requests: times.length,
-        failedWorkers: workers.filter((w) => w.status === "rejected").length,
-        p95ms: Math.ceil(times[Math.ceil(times.length * 0.95) - 1]),
-        requestsPerSecond: Math.round((times.length * 1000) / duration),
-      });
-      for (const worker of workers) if (worker.status === "rejected") throw worker.reason;
-      assert.equal(times.length, 96);
+      for (const concurrency of [1, 8, 24, 48]) {
+        const times = [];
+        const paths = ["/messages", "/profiles/me", "/flatmates/dashboard", path];
+        const started = performance.now();
+        const workers = await Promise.allSettled(
+          Array.from({ length: concurrency }, async (_, worker) => {
+            for (let iteration = 0; iteration < 12; iteration++) {
+              const start = performance.now();
+              await request(
+                worker % 2 ? "first" : "second",
+                paths[(worker + iteration) % paths.length],
+              );
+              times.push(performance.now() - start);
+            }
+          }),
+        );
+        const duration = performance.now() - started;
+        times.sort((a, b) => a - b);
+        console.log("Local read workload", {
+          concurrency,
+          requests: times.length,
+          p50ms: Math.ceil(times[Math.ceil(times.length / 2) - 1]),
+          maxMs: Math.ceil(times.at(-1)),
+          failedWorkers: workers.filter((w) => w.status === "rejected").length,
+          p95ms: Math.ceil(times[Math.ceil(times.length * 0.95) - 1]),
+          requestsPerSecond: Math.round((times.length * 1000) / duration),
+        });
+        for (const worker of workers) if (worker.status === "rejected") throw worker.reason;
+        assert.equal(times.length, concurrency * 12);
+      }
     }
     assert.equal(await db.match.count({ where: { id: match.matchId } }), 1);
   } finally {
