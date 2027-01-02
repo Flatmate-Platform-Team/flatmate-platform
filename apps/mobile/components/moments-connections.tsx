@@ -1,20 +1,18 @@
+import { FriendActions } from "./friend-actions";
+import { useFocusEffect } from "expo-router";
 import { Skeleton } from "./skeleton";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { getSignedInUser, mobileApiRequest } from "../lib/auth";
+import { mobileApiRequest } from "../lib/auth";
 import { palette } from "./app-ui";
 
 type Person = { id: string; displayName: string };
 type Home = { id: string; name: string; creatorId: string; members: Person[] };
-type FriendRequest = { id: string; user: Person };
 type Invite = { householdId: string; name: string; invitedBy: Person };
 
 export default function MomentsConnections({
   onHouseholdsChanged,
 }: { onHouseholdsChanged?: () => void } = {}) {
-  const [me, setMe] = useState("");
-  const [friends, setFriends] = useState<Person[]>([]);
-  const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [homes, setHomes] = useState<Home[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [name, setName] = useState("");
@@ -27,18 +25,12 @@ export default function MomentsConnections({
     setLoading(true);
     setError("");
     try {
-      const [friendResult, requestResult, homeResult, inviteResult, user] = await Promise.all([
-        mobileApiRequest<{ friends: Person[] }>("/friends"),
-        mobileApiRequest<{ incoming: FriendRequest[] }>("/friends/requests"),
+      const [homeResult, inviteResult] = await Promise.all([
         mobileApiRequest<{ households: Home[] }>("/households/me"),
         mobileApiRequest<{ invitations: Invite[] }>("/households/invitations"),
-        getSignedInUser(),
       ]);
-      setFriends(friendResult.friends);
-      setRequests(requestResult.incoming);
       setHomes(homeResult.households);
       setInvites(inviteResult.invitations);
-      setMe(user?.id ?? "");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not load connections.");
     } finally {
@@ -46,9 +38,11 @@ export default function MomentsConnections({
     }
   }, []);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+    }, [refresh]),
+  );
 
   async function action(run: () => Promise<unknown>, success: string) {
     setBusy(true);
@@ -90,12 +84,16 @@ export default function MomentsConnections({
       <View style={s.header}>
         <View style={{ flex: 1 }}>
           <Text style={s.kicker}>YOUR CIRCLE</Text>
-          <Text style={s.title}>Friends & household</Text>
+          <Text style={s.title}>Household members</Text>
         </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Refresh connections"
-          onPress={() => void refresh()}
+          disabled={busy || loading}
+          onPress={() => {
+            void refresh();
+            onHouseholdsChanged?.();
+          }}
         >
           <Text style={s.refresh}>↻</Text>
         </Pressable>
@@ -108,36 +106,9 @@ export default function MomentsConnections({
       ) : null}
       {notice ? <Text style={s.notice}>{notice}</Text> : null}
 
-      {requests.length ? (
-        <View style={s.group}>
-          <Text style={s.label}>FRIEND REQUESTS</Text>
-          {requests.map((request) => (
-            <View key={request.id} style={s.row}>
-              <Text style={s.person}>{request.user.displayName}</Text>
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                style={s.button}
-                onPress={() =>
-                  void action(
-                    () =>
-                      mobileApiRequest(`/friends/${encodeURIComponent(request.user.id)}/accept`, {
-                        method: "POST",
-                      }),
-                    "Friend request accepted.",
-                  )
-                }
-              >
-                <Text style={s.buttonText}>Accept</Text>
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      ) : null}
-
       {invites.map((invite) => (
-        <View key={invite.householdId} style={s.row}>
-          <View style={{ flex: 1 }}>
+        <View key={invite.householdId} style={s.group}>
+          <View>
             <Text style={s.person}>{invite.name}</Text>
             <Text style={s.sub}>Invited by {invite.invitedBy.displayName}</Text>
           </View>
@@ -155,7 +126,24 @@ export default function MomentsConnections({
               )
             }
           >
-            <Text style={s.buttonText}>Join</Text>
+            <Text style={s.buttonText}>Join household</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            style={s.invite}
+            onPress={() =>
+              void action(
+                () =>
+                  mobileApiRequest(
+                    "/households/" + encodeURIComponent(invite.householdId) + "/invitations/me",
+                    { method: "DELETE" },
+                  ),
+                "Invitation declined.",
+              )
+            }
+          >
+            <Text style={s.buttonText}>Decline</Text>
           </Pressable>
         </View>
       ))}
@@ -197,37 +185,9 @@ export default function MomentsConnections({
               {member.id === home.creatorId ? " · host" : ""}
             </Text>
           ))}
-          {home.creatorId === me ? (
-            <View style={s.invites}>
-              {friends
-                .filter((friend) => !home.members.some((member) => member.id === friend.id))
-                .map((friend) => (
-                  <Pressable
-                    key={friend.id}
-                    accessibilityRole="button"
-                    disabled={busy}
-                    style={s.invite}
-                    onPress={() =>
-                      void action(
-                        () =>
-                          mobileApiRequest(
-                            `/households/${encodeURIComponent(home.id)}/invitations`,
-                            { method: "POST", body: JSON.stringify({ userId: friend.id }) },
-                          ),
-                        `Invitation sent to ${friend.displayName}.`,
-                      )
-                    }
-                  >
-                    <Text style={s.inviteText}>＋ {friend.displayName}</Text>
-                  </Pressable>
-                ))}
-            </View>
-          ) : null}
         </View>
       ))}
-      {!loading && !friends.length ? (
-        <Text style={s.sub}>Add friends from their Moments to invite them here.</Text>
-      ) : null}
+      <FriendActions key={homes.map((home) => home.id).join(",")} />
     </View>
   );
 }
@@ -248,16 +208,16 @@ const s = StyleSheet.create({
   group: { gap: 8, paddingTop: 9, borderTopWidth: 1, borderTopColor: palette.line },
   label: { color: palette.muted, fontSize: 8, fontWeight: "900", letterSpacing: 0.8 },
   row: { minHeight: 37, flexDirection: "row", alignItems: "center", gap: 9 },
-  person: { flex: 1, color: palette.white, fontSize: 10, fontWeight: "800" },
-  sub: { color: palette.muted, fontSize: 9, lineHeight: 14 },
+  person: { color: palette.white, fontSize: 14, fontWeight: "800" },
+  sub: { color: palette.muted, fontSize: 14, lineHeight: 20 },
   button: {
-    minHeight: 32,
+    minHeight: 44,
     justifyContent: "center",
     paddingHorizontal: 12,
     borderRadius: 11,
     backgroundColor: palette.blue,
   },
-  buttonText: { color: palette.white, fontSize: 10, fontWeight: "900" },
+  buttonText: { color: palette.white, fontSize: 14, fontWeight: "900" },
   input: {
     flex: 1,
     minHeight: 40,
@@ -268,16 +228,14 @@ const s = StyleSheet.create({
     borderRadius: 11,
   },
   createRow: { flexDirection: "row", gap: 7 },
-  invites: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   invite: {
-    minHeight: 32,
+    minHeight: 44,
     justifyContent: "center",
     paddingHorizontal: 9,
     borderWidth: 1,
     borderColor: palette.blueLight,
     borderRadius: 10,
   },
-  inviteText: { color: palette.blueLight, fontSize: 9, fontWeight: "800" },
   error: { color: palette.danger, fontSize: 10 },
   notice: { color: palette.success, fontSize: 10 },
 });

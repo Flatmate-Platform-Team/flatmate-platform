@@ -53,12 +53,15 @@ export default function NotificationsPage() {
     }, 30000);
     return () => window.clearInterval(timer);
   }, [refresh]);
-  async function respondToFriend(id: string, remove = false) {
+  async function respondToFriend(id: string, remove = false, pending = false) {
     setBusy(id);
     try {
-      await momentsRequest(`/friends/${encodeURIComponent(id)}${remove ? "" : "/accept"}`, {
-        method: remove ? "DELETE" : "POST",
-      });
+      await momentsRequest(
+        `/friends/${encodeURIComponent(id)}${pending ? "/request" : remove ? "" : "/accept"}`,
+        {
+          method: remove ? "DELETE" : "POST",
+        },
+      );
       await refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not update this connection.");
@@ -101,6 +104,11 @@ export default function NotificationsPage() {
               </div>
               <div className="web-moment-actions">
                 {!item.readAt && <button onClick={() => void markRead(item)}>Mark read</button>}
+                {item.type === "FRIEND_ACCEPTED" && (
+                  <Link href="/household" onClick={() => void markRead(item)}>
+                    Manage household ↗
+                  </Link>
+                )}
                 {item.type === "HOUSEHOLD_INVITE" && (
                   <Link href="/household" onClick={() => void markRead(item)}>
                     Review invitation ↗
@@ -129,10 +137,24 @@ export default function NotificationsPage() {
             >
               Accept
             </button>
+            <button
+              disabled={busy === item.user.id}
+              onClick={() => void respondToFriend(item.user.id, true, true)}
+            >
+              Decline
+            </button>
           </article>
         ))}
         {outgoing.map((item) => (
-          <p key={item.id}>{item.user.displayName} · Awaiting response</p>
+          <article className="web-connection-row" key={item.id}>
+            <span>{item.user.displayName} · Awaiting response</span>
+            <button
+              disabled={busy === item.user.id}
+              onClick={() => void respondToFriend(item.user.id, true, true)}
+            >
+              Cancel request
+            </button>
+          </article>
         ))}
         <h2>Friends</h2>
         {!friends.length && <p>No friends yet.</p>}

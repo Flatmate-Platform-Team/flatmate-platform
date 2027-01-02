@@ -1,3 +1,4 @@
+import { between, lockPair, checkPair, removeConnection } from "./connections";
 import {
   BadRequestException,
   Controller,
@@ -18,14 +19,11 @@ const PERSON = {
 
 @Controller("friends")
 export class FriendsController {
-  private readonly db: any;
   constructor(
     private readonly auth: AuthService,
-    prisma: PrismaService,
+    private readonly db: PrismaService,
     private readonly moments: MomentsService,
-  ) {
-    this.db = prisma as any;
-  }
+  ) {}
   @Get() async list(@Req() req: Request) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
     const rows = await this.db.friendship.findMany({
@@ -34,7 +32,7 @@ export class FriendsController {
       orderBy: { acceptedAt: "desc" },
     });
     return {
-      friends: rows.map((r: any) => (r.requesterId === user.id ? r.recipient : r.requester)),
+      friends: rows.map((r) => (r.requesterId === user.id ? r.recipient : r.requester)),
     };
   }
   @Get("requests") async requests(@Req() req: Request) {
@@ -50,87 +48,154 @@ export class FriendsController {
       }),
     ]);
     return {
-      incoming: incoming.map((r: any) => ({ id: r.id, user: r.requester, createdAt: r.createdAt })),
-      outgoing: outgoing.map((r: any) => ({ id: r.id, user: r.recipient, createdAt: r.createdAt })),
+      incoming: incoming.map((r) => ({ id: r.id, user: r.requester, createdAt: r.createdAt })),
+      outgoing: outgoing.map((r) => ({ id: r.id, user: r.recipient, createdAt: r.createdAt })),
     };
   }
-  @Post(":userId/request") async request(@Req() req: Request, @Param("userId") targetId: string) {
-    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    if (!targetId || targetId === user.id) throw new BadRequestException("Choose another user.");
-    const target = await this.db.user.findFirst({
-      where: { id: targetId, status: "ACTIVE" },
-      select: { id: true },
-    });
-    if (
-      !target ||
-      (await this.db.block.findFirst({
+
+  @Get("circle")
+  async circle(@Req() req: Request) {
+    const { id: me } = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    const sent = { recipientId: me },
+      received = { requesterId: me };
+    const first = { secondUserId: me },
+      second = { firstUserId: me };
+    const [people, homes] = await Promise.all([
+      this.db.user.findMany({
         where: {
+          status: "ACTIVE",
+          id: { not: me },
+          blocksSent: { none: { blockedUserId: me } },
+          blocksReceived: { none: { blockerId: me } },
           OR: [
-            { blockerId: user.id, blockedUserId: targetId },
-            { blockerId: targetId, blockedUserId: user.id },
+            { matchesAsFirst: { some: first } },
+            { matchesAsSecond: { some: second } },
+            { friendshipsSent: { some: sent } },
+            { friendshipsReceived: { some: received } },
           ],
         },
-      }))
-    )
-      throw new NotFoundException("This user is unavailable.");
-    const reverse = await this.db.friendship.findUnique({
-      where: { requesterId_recipientId: { requesterId: targetId, recipientId: user.id } },
+        select: {
+          id: true,
+          displayName: true,
+          profile: { select: { avatarUrl: true } },
+          matchesAsFirst: { where: first, select: { id: true } },
+          matchesAsSecond: { where: second, select: { id: true } },
+          friendshipsSent: { where: sent, select: { status: true } },
+          friendshipsReceived: { where: received, select: { status: true } },
+          householdMemberships: {
+            where: { household: { creatorId: me } },
+            select: { householdId: true, status: true },
+          },
+        },
+        orderBy: [{ displayName: "asc" }, { id: "asc" }],
+      }),
+      this.db.household.findMany({
+        where: { creatorId: me },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      }),
+    ]);
+    return {
+      homes,
+      people: people.map((p) => {
+        const incoming = p.friendshipsSent[0],
+          outgoing = p.friendshipsReceived[0];
+        return {
+          id: p.id,
+          displayName: p.displayName,
+          avatarUrl: p.profile?.avatarUrl ?? null,
+          matched: !!(p.matchesAsFirst.length || p.matchesAsSecond.length),
+          state:
+            incoming?.status === "ACCEPTED" || outgoing?.status === "ACCEPTED"
+              ? "FRIENDS"
+              : incoming
+                ? "INCOMING"
+                : outgoing
+                  ? "SENT"
+                  : "NONE",
+          memberships: p.householdMemberships,
+        };
+      }),
+    };
+  }
+
+  @Post(":userId/request") async request(@Req() req: Request, @Param("userId") targetId: string) {
+    const { id: me } = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    if (!targetId || me === targetId) throw new BadRequestException("Choose another user.");
+    const result = await this.db.$transaction(async (tx) => {
+      await checkPair(tx, me, targetId);
+      const existing = await tx.friendship.findFirst({ where: between(me, targetId) });
+      if (existing) {
+        if (existing.status === "ACCEPTED" || existing.requesterId === me)
+          return { status: existing.status, notify: false };
+        await tx.friendship.update({
+          where: { id: existing.id },
+          data: { status: "ACCEPTED", acceptedAt: new Date() },
+        });
+        return { status: "ACCEPTED", notify: true };
+      }
+      await tx.friendship.create({ data: { requesterId: me, recipientId: targetId } });
+      return { status: "PENDING", notify: true };
     });
-    if (reverse?.status === "ACCEPTED") return { status: "ACCEPTED" };
-    if (reverse?.status === "PENDING") {
-      await this.db.friendship.update({
-        where: { id: reverse.id },
-        data: { status: "ACCEPTED", acceptedAt: new Date() },
-      });
+    if (result.notify) {
+      const accepted = result.status === "ACCEPTED";
       await this.moments.notify(
         targetId,
-        user.id,
+        me,
         null,
-        "FRIEND_ACCEPTED",
-        "accepted your friend request",
+        accepted ? "FRIEND_ACCEPTED" : "FRIEND_REQUEST",
+        accepted ? "accepted your friend request" : "sent you a friend request",
       );
-      return { status: "ACCEPTED" };
     }
-    const edge = await this.db.friendship.upsert({
-      where: { requesterId_recipientId: { requesterId: user.id, recipientId: targetId } },
-      update: {},
-      create: { requesterId: user.id, recipientId: targetId },
-    });
-    if (edge.status === "PENDING")
-      await this.moments.notify(
-        targetId,
-        user.id,
-        null,
-        "FRIEND_REQUEST",
-        "sent you a friend request",
-      );
-    return { status: edge.status };
+    return { status: result.status };
   }
   @Post(":userId/accept") async accept(@Req() req: Request, @Param("userId") requesterId: string) {
-    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    const updated = await this.db.friendship.updateMany({
-      where: { requesterId, recipientId: user.id, status: "PENDING" },
-      data: { status: "ACCEPTED", acceptedAt: new Date() },
+    const { id: me } = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    await this.db.$transaction(async (tx) => {
+      await checkPair(tx, me, requesterId);
+      const result = await tx.friendship.updateMany({
+        where: { requesterId, recipientId: me, status: "PENDING" },
+        data: { status: "ACCEPTED", acceptedAt: new Date() },
+      });
+      if (!result.count) throw new NotFoundException("This friend request is unavailable.");
     });
-    if (!updated.count) throw new NotFoundException("This friend request is unavailable.");
     await this.moments.notify(
       requesterId,
-      user.id,
+      me,
       null,
       "FRIEND_ACCEPTED",
       "accepted your friend request",
     );
     return { status: "ACCEPTED" };
   }
-  @Delete(":userId") async remove(@Req() req: Request, @Param("userId") friendId: string) {
-    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    await this.db.friendship.deleteMany({
-      where: {
-        OR: [
-          { requesterId: user.id, recipientId: friendId },
-          { requesterId: friendId, recipientId: user.id },
-        ],
-      },
+  @Delete(":userId/request") async dismiss(@Req() req: Request, @Param("userId") other: string) {
+    const { id: me } = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    const result = await this.db.friendship.deleteMany({
+      where: { ...between(me, other), status: "PENDING" },
+    });
+    if (!result.count) throw new NotFoundException("This friend request is no longer pending.");
+    return { removed: true };
+  }
+  @Delete(":userId") async remove(@Req() req: Request, @Param("userId") other: string) {
+    const { id: me } = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    await this.db.$transaction(async (tx) => {
+      await lockPair(tx, me, other);
+      await removeConnection(tx, me, other);
     });
     return { removed: true };
   }

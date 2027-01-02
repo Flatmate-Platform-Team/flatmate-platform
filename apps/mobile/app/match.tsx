@@ -1,3 +1,4 @@
+import { FriendActions } from "../components/friend-actions";
 import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -87,6 +88,7 @@ export default function MatchScreen() {
             >
               <Text style={styles.buttonText}>Send Message ↗</Text>
             </Pressable>
+            <FriendActions personId={match.person.id} />
             <Pressable accessibilityRole="button" onPress={() => router.replace("/discover")}>
               <Text style={ui.muted}>Keep Exploring</Text>
             </Pressable>

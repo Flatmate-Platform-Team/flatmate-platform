@@ -1,0 +1,82 @@
+.circle-card {
+  display: grid;
+  gap: 12px;
+}
+.circle-title,
+.circle-actions,
+.circle-row,
+.invite-reply {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.circle-title {
+  justify-content: space-between;
+}
+.circle-row {
+  border-top: 1px solid #ffffff21;
+  padding: 16px 0 4px;
+}
+.circle-row strong {
+  flex: 1;
+  min-width: 100px;
+  overflow-wrap: anywhere;
+}
+.circle-actions {
+  margin-block: 10px;
+  line-height: 1.4;
+  text-align: left;
+}
+.circle-actions span {
+  font-size: 14px;
+  color: #c4cdff;
+  overflow-wrap: anywhere;
+}
+.circle-actions button,
+.circle-title button,
+.circle-more,
+.circle-error button,
+.invite-reply button {
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 650;
+  color: white;
+  background: #304ffe;
+  border-radius: 14px;
+  cursor: pointer;
+  border: 1px solid #ffffff22;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.circle-actions button.is-secondary,
+.circle-title button,
+.circle-more,
+.invite-reply button:last-child {
+  background: #212335;
+}
+.circle-actions a,
+.circle-card a {
+  color: #acbaff;
+  font-weight: 600;
+}
+.circle-error {
+  color: #ffb8bc;
+}
+.circle-actions button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.celebration-card .circle-actions {
+  justify-content: center;
+}
+@media (max-width: 640px) {
+  .circle-row .circle-actions {
+    width: 100%;
+    margin: 0;
+  }
+  .circle-row .circle-actions span {
+    flex: 1 1 100%;
+  }
+}

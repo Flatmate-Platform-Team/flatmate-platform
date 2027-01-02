@@ -1,3 +1,4 @@
+import { lockPair, removeConnection } from "./connections";
 import { useLocalMoments } from "./local-media";
 import { Optional } from "@nestjs/common";
 import { DeviceAlerts } from "../moments/device-alerts";
@@ -324,18 +325,14 @@ export class MomentsService {
   async block(userId: string, targetId: string) {
     if (!targetId || targetId === userId)
       throw new BadRequestException("Choose another user to block.");
-    await this.db.block.upsert({
-      where: { blockerId_blockedUserId: { blockerId: userId, blockedUserId: targetId } },
-      update: {},
-      create: { blockerId: userId, blockedUserId: targetId },
-    });
-    await this.db.friendship.deleteMany({
-      where: {
-        OR: [
-          { requesterId: userId, recipientId: targetId },
-          { requesterId: targetId, recipientId: userId },
-        ],
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await lockPair(tx, userId, targetId);
+      await tx.block.upsert({
+        where: { blockerId_blockedUserId: { blockerId: userId, blockedUserId: targetId } },
+        update: {},
+        create: { blockerId: userId, blockedUserId: targetId },
+      });
+      await removeConnection(tx, userId, targetId);
     });
     return { blocked: true };
   }

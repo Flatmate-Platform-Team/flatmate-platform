@@ -1,4 +1,5 @@
 "use client";
+import { CircleFeedback, FriendActions, useCircle } from "@/components/friend-actions";
 
 import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
@@ -9,6 +10,7 @@ import { MessageAvatar } from "../../../components/message-avatar";
 
 export default function MatchCelebration() {
   const router = useRouter();
+  const circle = useCircle();
   const [details, setDetails] = useState<MatchDetails | null>(null);
   const [matchId, setMatchId] = useState("");
   const [compatibility, setCompatibility] = useState<CompatibilityResult | null>(null);
@@ -85,6 +87,12 @@ export default function MatchCelebration() {
                 {compatibility.score}% aligned across {compatibility.compared} shared preferences
               </p>
             ) : null}
+            <CircleFeedback circle={circle} />
+            <FriendActions
+              circle={circle}
+              person={circle.people.find((p) => p.id === match.person.id)}
+              inline
+            />
             <div className="celebration-actions">
               <a
                 className="dashboard-primary"

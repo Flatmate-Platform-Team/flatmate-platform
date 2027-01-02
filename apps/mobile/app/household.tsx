@@ -203,7 +203,7 @@ export default function Household() {
       </View>
       <MomentsConnections
         onHouseholdsChanged={() => {
-          void refreshHouseholds();
+          void refreshHouseholds().catch(() => setError("Could not refresh household members."));
         }}
       />
       {error ? (

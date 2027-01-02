@@ -1,3 +1,4 @@
+import { between, checkPair } from "./connections";
 import {
   BadRequestException,
   Controller,
@@ -19,14 +20,11 @@ const PERSON = {
 
 @Controller("households")
 export class HouseholdsController {
-  private readonly db: any;
   constructor(
     private readonly auth: AuthService,
-    prisma: PrismaService,
+    private readonly db: PrismaService,
     private readonly moments: MomentsService,
-  ) {
-    this.db = prisma as any;
-  }
+  ) {}
   @Get("me") async mine(@Req() req: Request) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
     const rows = await this.db.householdMember.findMany({
@@ -45,11 +43,11 @@ export class HouseholdsController {
       orderBy: { joinedAt: "desc" },
     });
     return {
-      households: rows.map((r: any) => ({
+      households: rows.map((r) => ({
         id: r.household.id,
         name: r.household.name,
         creatorId: r.household.creatorId,
-        members: r.household.members.map((m: any) => m.user),
+        members: r.household.members.map((m) => m.user),
       })),
     };
   }
@@ -61,7 +59,7 @@ export class HouseholdsController {
       orderBy: { invitedAt: "desc" },
     });
     return {
-      invitations: rows.map((r: any) => ({
+      invitations: rows.map((r) => ({
         householdId: r.householdId,
         name: r.household.name,
         invitedBy: r.household.creator,
@@ -86,68 +84,82 @@ export class HouseholdsController {
     });
     return { household };
   }
+
   @Post(":id/invitations") async invite(
     @Req() req: Request,
     @Param("id") id: string,
-    @Body() body: any,
+    @Body() body: { userId?: string },
   ) {
-    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    const targetId = typeof body.userId === "string" ? body.userId : "";
-    const home = await this.db.household.findFirst({ where: { id, creatorId: user.id } });
-    if (!home) throw new NotFoundException("This household is unavailable.");
-    const friend = await this.db.friendship.findFirst({
-      where: {
-        status: "ACCEPTED",
-        OR: [
-          { requesterId: user.id, recipientId: targetId },
-          { requesterId: targetId, recipientId: user.id },
-        ],
-      },
-    });
-    if (!friend || !targetId || targetId === user.id)
-      throw new NotFoundException("Only an accepted friend can be invited.");
-    if (
-      await this.db.block.findFirst({
-        where: {
-          OR: [
-            { blockerId: user.id, blockedUserId: targetId },
-            { blockerId: targetId, blockedUserId: user.id },
-          ],
-        },
-      })
-    )
-      throw new NotFoundException("This user is unavailable.");
-    const existing = await this.db.householdMember.findUnique({
-      where: { householdId_userId: { householdId: id, userId: targetId } },
-    });
-    if (existing?.status === "INVITED") return { status: "INVITED" };
-    if (existing?.status === "ACTIVE") return { status: "ACTIVE" };
-    if (existing)
-      await this.db.householdMember.update({
-        where: { id: existing.id },
-        data: { status: "INVITED", invitedById: user.id, invitedAt: new Date(), joinedAt: null },
-      });
-    else
-      await this.db.householdMember.create({
-        data: { householdId: id, userId: targetId, invitedById: user.id },
-      });
-    await this.moments.notify(
-      targetId,
-      user.id,
-      null,
-      "HOUSEHOLD_INVITE",
-      `invited you to ${home.name}`,
+    const { id: me } = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
     );
-    return { status: "INVITED" };
+    const target = typeof body?.userId === "string" ? body.userId : "";
+    const result = await this.db.$transaction(async (tx) => {
+      const home = await tx.household.findFirst({ where: { id, creatorId: me } });
+      if (!home) throw new NotFoundException("This household is unavailable.");
+      await checkPair(tx, me, target);
+      if (
+        !(await tx.friendship.findFirst({ where: { ...between(me, target), status: "ACCEPTED" } }))
+      )
+        throw new NotFoundException("Only an accepted friend can be invited.");
+      const existing = await tx.householdMember.findUnique({
+        where: { householdId_userId: { householdId: id, userId: target } },
+      });
+      if (existing) return { status: existing.status, notify: "" };
+      await tx.householdMember.create({
+        data: { householdId: id, userId: target, invitedById: me, status: "INVITED" },
+      });
+      return { status: "INVITED", notify: home.name };
+    });
+    if (result.notify)
+      await this.moments.notify(
+        target,
+        me,
+        null,
+        "HOUSEHOLD_INVITE",
+        `invited you to ${result.notify}`,
+      );
+    return { status: result.status };
   }
   @Post(":id/accept") async accept(@Req() req: Request, @Param("id") id: string) {
-    const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    const result = await this.db.householdMember.updateMany({
-      where: { householdId: id, userId: user.id, status: "INVITED" },
-      data: { status: "ACTIVE", joinedAt: new Date() },
+    const { id: me } = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    return this.db.$transaction(async (tx) => {
+      const invite = await tx.householdMember.findFirst({
+        where: { householdId: id, userId: me, status: "INVITED" },
+        include: { household: { select: { creatorId: true } } },
+      });
+      const unavailable = new NotFoundException("This household invitation is unavailable.");
+      if (!invite || invite.household.creatorId !== invite.invitedById) throw unavailable;
+      await checkPair(tx, me, invite.invitedById);
+      if (
+        !(await tx.friendship.findFirst({
+          where: { ...between(me, invite.invitedById), status: "ACCEPTED" },
+        }))
+      )
+        throw unavailable;
+      const result = await tx.householdMember.updateMany({
+        where: { id: invite.id, userId: me, status: "INVITED" },
+        data: { status: "ACTIVE", joinedAt: new Date() },
+      });
+      if (!result.count) throw unavailable;
+      return { status: "ACTIVE" };
     });
-    if (!result.count) throw new NotFoundException("This household invitation is unavailable.");
-    return { status: "ACTIVE" };
+  }
+  @Delete(":id/invitations/me") async decline(@Req() req: Request, @Param("id") id: string) {
+    const { id: me } = await this.auth.getUserFromRequest(
+      req.headers.cookie,
+      req.headers.authorization,
+    );
+    const result = await this.db.householdMember.deleteMany({
+      where: { householdId: id, userId: me, status: "INVITED" },
+    });
+    if (!result.count)
+      throw new NotFoundException("This household invitation is no longer pending.");
+    return { declined: true };
   }
   @Delete(":id/members/:userId") async remove(
     @Req() req: Request,

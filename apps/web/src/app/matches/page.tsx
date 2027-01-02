@@ -1,4 +1,6 @@
 "use client";
+import { MessageAvatar } from "@/components/message-avatar";
+import { CircleFeedback, FriendActions, useCircle } from "@/components/friend-actions";
 
 import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
@@ -16,6 +18,7 @@ type MatchPerson = {
   id: string;
   displayName: string;
   profile: {
+    avatarUrl?: string | null;
     bio: string | null;
     city: string | null;
     budgetMin: number | null;
@@ -26,6 +29,8 @@ type Match = { id: string; createdAt: string; person: MatchPerson };
 
 export default function MatchesPage() {
   const router = useRouter();
+  const circle = useCircle();
+  const connections = new Map(circle.people.map((p) => [p.id, p]));
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -79,12 +84,14 @@ export default function MatchesPage() {
             </a>
           </div>
         )}
+        <CircleFeedback circle={circle} />
         <div className="people-grid">
           {matches.map((match) => (
             <article className="person-card match-card" key={match.id}>
-              <div className="person-avatar match-avatar" aria-hidden="true">
-                {match.person.displayName.trim().charAt(0).toUpperCase()}
-              </div>
+              <MessageAvatar
+                name={match.person.displayName}
+                url={match.person.profile?.avatarUrl}
+              />
               <div className="person-main">
                 <p className="person-city">{match.person.profile?.city || "City not added"}</p>
                 <h3>{match.person.displayName}</h3>
@@ -99,6 +106,7 @@ export default function MatchesPage() {
                     year: "numeric",
                   })}
                 </span>
+                <FriendActions circle={circle} person={connections.get(match.person.id)} inline />
                 <a
                   className="dashboard-primary"
                   href={`/messages?matchId=${encodeURIComponent(match.id)}`}
