@@ -1,3 +1,4 @@
+import { momentMediaUrl } from "../lib/auth";
 import { Skeleton } from "../components/skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -39,9 +40,10 @@ const emojis = ["❤️", "😂", "😍", "👏", "🔥", "🥹", "✨"];
 const SLIDE = 7000;
 export default function Stories() {
   const router = useRouter();
-  const q = useLocalSearchParams<{ momentId?: string; memory?: string }>();
+  const q = useLocalSearchParams<{ momentId?: string; memory?: string; mine?: string }>();
   const start = Array.isArray(q.momentId) ? q.momentId[0] : q.momentId;
   const isMemory = q.memory === "true";
+  const mine = q.mine === "1" && !isMemory;
   const [list, setList] = useState<Moment[]>([]);
   const [index, setIndex] = useState(0);
   const [me, setMe] = useState("");
@@ -69,14 +71,20 @@ export default function Stories() {
     setError("");
     try {
       const [feed, own, user, requests] = await Promise.all([
-        mobileApiRequest<{ moments: Moment[] }>("/moments/feed"),
+        mine ? { moments: [] } : mobileApiRequest<{ moments: Moment[] }>("/moments/feed"),
         mobileApiRequest<{ moments: Moment[] }>("/moments/mine"),
         mobileApiRequest<{ user: { id: string } }>("/auth/mobile/me"),
-        mobileApiRequest<{ outgoing: { user: { id: string } }[] }>("/friends/requests"),
+        mine
+          ? { outgoing: [] }
+          : mobileApiRequest<{ outgoing: { user: { id: string } }[] }>("/friends/requests"),
       ]);
       let rows = [
         ...new Map([...feed.moments, ...own.moments].map((m) => [m.id, m])).values(),
       ].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+      if (mine)
+        rows = rows.filter(
+          (m) => m.ownerId === user.user.id && Date.parse(m.expiresAt) > Date.now(),
+        );
       if (isMemory && start) {
         const memory = await mobileApiRequest<{ moment: Moment }>(
           `/moments/${encodeURIComponent(start)}/memory`,
@@ -94,7 +102,7 @@ export default function Stories() {
     } finally {
       setLoading(false);
     }
-  }, [isMemory, start]);
+  }, [isMemory, start, mine]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -107,7 +115,10 @@ export default function Stories() {
     }
     setIndex((i) => i + 1);
   }, [index, list.length, router]);
-  const prev = useCallback(() => setIndex((i) => Math.max(0, i - 1)), []);
+  const prev = useCallback(() => {
+    if (index > 0 && (isMemory || Date.parse(list[index - 1].expiresAt) > Date.now()))
+      setIndex(index - 1);
+  }, [list, index, isMemory]);
   const pan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) =>
@@ -133,20 +144,26 @@ export default function Stories() {
           ? "PENDING"
           : "NONE",
     );
-    void mobileApiRequest(`/moments/${encodeURIComponent(moment.id)}/views`, {
-      method: "POST",
-    }).catch(() => undefined);
-    void mobileApiRequest<{ moment: Moment }>(
-      `/moments/${encodeURIComponent(moment.id)}${isMemory ? "/memory" : ""}`,
-    )
-      .then((r) => setList((items) => items.map((m) => (m.id === moment.id ? r.moment : m))))
-      .catch(() => undefined);
+    if (!owner)
+      void mobileApiRequest(`/moments/${encodeURIComponent(moment.id)}/views`, {
+        method: "POST",
+      }).catch(() => undefined);
+    if (!mine)
+      void mobileApiRequest<{ moment: Moment }>(
+        `/moments/${encodeURIComponent(moment.id)}${isMemory ? "/memory" : ""}`,
+      )
+        .then((r) => setList((items) => items.map((m) => (m.id === moment.id ? r.moment : m))))
+        .catch(() => undefined);
     if (owner)
       void mobileApiRequest<{ views: number; privateReplies: number }>(
         `/moments/${encodeURIComponent(moment.id)}/analytics`,
       )
         .then(setAnalytics)
         .catch(() => undefined);
+    const expiry = isMemory
+      ? undefined
+      : setTimeout(next, Math.max(0, Date.parse(moment.expiresAt) - Date.now()));
+    if (moment.mediaType === "VIDEO") return () => clearTimeout(expiry);
     const t = setInterval(
       () =>
         setElapsed((v) => {
@@ -160,8 +177,11 @@ export default function Stories() {
         }),
       250,
     );
-    return () => clearInterval(t);
-  }, [moment?.id, index, owner, isMemory, next, pendingIds]);
+    return () => {
+      clearInterval(t);
+      clearTimeout(expiry);
+    };
+  }, [moment?.id, index, owner, isMemory, mine, next, pendingIds]);
   const act = async (path: string, method = "POST", body?: object) => {
     if (!moment) return;
     setBusy(true);
@@ -293,12 +313,17 @@ export default function Stories() {
       <StatusBar hidden />
       {moment.mediaType === "PHOTO" ? (
         <Image
-          source={{ uri: moment.mediaUrl }}
+          source={{ uri: momentMediaUrl(moment.mediaUrl) }}
           resizeMode="cover"
           style={StyleSheet.absoluteFill}
         />
       ) : (
-        <StoryVideo uri={moment.mediaUrl} />
+        <StoryVideo
+          key={moment.id}
+          uri={momentMediaUrl(moment.mediaUrl)}
+          next={next}
+          progress={setElapsed}
+        />
       )}
       {moment.filter === "warm" ? (
         <View
@@ -515,11 +540,30 @@ export default function Stories() {
     </View>
   );
 }
-function StoryVideo({ uri }: { uri: string }) {
+function StoryVideo({
+  uri,
+  next,
+  progress,
+}: {
+  uri: string;
+  next: () => void;
+  progress: (value: number) => void;
+}) {
   const player = useVideoPlayer(uri, (p) => {
-    p.loop = true;
+    p.loop = false;
+    p.timeUpdateEventInterval = 0.25;
     p.play();
   });
+  useEffect(() => {
+    const ended = player.addListener("playToEnd", next);
+    const update = player.addListener("timeUpdate", ({ currentTime }) => {
+      if (player.duration > 0) progress((SLIDE * currentTime) / player.duration);
+    });
+    return () => {
+      ended.remove();
+      update.remove();
+    };
+  }, [player, next, progress]);
   return (
     <VideoView player={player} contentFit="cover" nativeControls style={StyleSheet.absoluteFill} />
   );

@@ -1,3 +1,4 @@
+import { momentMediaUrl } from "../../lib/auth";
 import { Skeleton } from "../../components/skeleton";
 import { useCallback, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -68,7 +69,11 @@ export default function MemberMoments() {
             style={s.card}
           >
             {m.mediaType === "PHOTO" ? (
-              <Image source={{ uri: m.mediaUrl }} resizeMode="cover" style={s.media} />
+              <Image
+                source={{ uri: momentMediaUrl(m.mediaUrl) }}
+                resizeMode="cover"
+                style={s.media}
+              />
             ) : (
               <View style={[s.media, s.video]}>
                 <Text style={s.title}>▶ Video Moment</Text>

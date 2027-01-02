@@ -1,3 +1,4 @@
+import { writeLocal, localUrl, removeLocal, useLocalMoments } from "./local-media";
 import {
   NotFoundException,
   BadRequestException,
@@ -46,6 +47,11 @@ export class MomentsStorageService {
     return { buffer: await this.sanitizeVideo(buffer), contentType: "video/mp4" };
   }
   async put(key: string, buffer: Buffer, contentType: string) {
+    if (key.startsWith("local:v1/")) {
+      if (!useLocalMoments())
+        throw new ServiceUnavailableException("Local Moment uploads are disabled.");
+      return writeLocal(key, buffer);
+    }
     await this.s3().send(
       new PutObjectCommand({
         Bucket: this.bucket(),
@@ -81,11 +87,13 @@ export class MomentsStorageService {
     }
   }
   async readUrl(key: string) {
+    if (key.startsWith("local:v1/")) return localUrl(key);
     return getSignedUrl(this.s3(), new GetObjectCommand({ Bucket: this.bucket(), Key: key }), {
       expiresIn: 300,
     });
   }
   async remove(key: string) {
+    if (key.startsWith("local:v1/")) return removeLocal(key);
     await this.s3().send(new DeleteObjectCommand({ Bucket: this.bucket(), Key: key }));
   }
   private bucket() {

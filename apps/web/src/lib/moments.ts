@@ -1,3 +1,8 @@
+import { listingApiBase } from "./listings";
+export function momentMediaUrl(url: string) {
+  return url.startsWith("/moment-media/") ? listingApiBase().replace(/\/+$/, "") + url : url;
+}
+
 export type WebMoment = {
   id: string;
   ownerId: string;

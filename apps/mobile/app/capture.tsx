@@ -173,7 +173,7 @@ export default function CaptureMoment() {
         allowSaving: String(allowSaving),
         locationLabel: withLocation ? location.trim() : "",
       });
-      router.replace(`/stories?momentId=${encodeURIComponent(id)}`);
+      router.replace(`/stories?mine=1&momentId=${encodeURIComponent(id)}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not publish this Moment.");
     } finally {

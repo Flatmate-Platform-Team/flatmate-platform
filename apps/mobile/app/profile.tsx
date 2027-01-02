@@ -20,6 +20,7 @@ type BlockedMember = { id: string; displayName: string; city: string | null; blo
 
 export default function Profile() {
   const router = useRouter();
+  const [hasMoments, setHasMoments] = useState(false);
   const [user, setUser] = useState<MobileUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<FlatmateProfile | null>(null);
@@ -185,9 +186,24 @@ export default function Profile() {
 
       <Text style={styles.syncLabel}>PROFILE DETAILS · SYNCED TO YOUR ACCOUNT</Text>
       <View style={styles.profileCard}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{name.trim().charAt(0).toUpperCase()}</Text>
-          <Text style={styles.avatarEdit}>＋</Text>
+        <View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hasMoments ? "Replay your Moments" : "Create a Moment"}
+            style={[styles.avatar, !hasMoments && { borderColor: "#555560" }]}
+            onPress={() => router.push(hasMoments ? "/stories?mine=1" : "/capture")}
+          >
+            <Text style={styles.avatarText}>{name.trim().charAt(0).toUpperCase()}</Text>
+          </Pressable>
+          <Pressable
+            hitSlop={7}
+            accessibilityRole="button"
+            accessibilityLabel="Add a Moment"
+            style={{ position: "absolute", bottom: 0, right: 0, width: 25, height: 25 }}
+            onPress={() => router.push("/capture")}
+          >
+            <Text style={styles.avatarEdit}>＋</Text>
+          </Pressable>
         </View>
         <Text style={styles.name}>{name}</Text>
         <Text style={styles.email}>{user?.email ?? "Sign in to see your profile"}</Text>
@@ -211,7 +227,7 @@ export default function Profile() {
             <Text style={styles.editText}>＋ Add</Text>
           </Pressable>
         </View>
-        <MomentRail compact />
+        <MomentRail onActiveChange={setHasMoments} compact />
         <View style={styles.privacyRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.linkTitle}>Allow public Moments</Text>

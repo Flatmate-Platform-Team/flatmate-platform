@@ -1,3 +1,4 @@
+import { useLocalMoments } from "./local-media";
 import { Optional } from "@nestjs/common";
 import { DeviceAlerts } from "../moments/device-alerts";
 import {
@@ -142,7 +143,7 @@ export class MomentsService {
     )
       throw new BadRequestException("Join a household before sharing to Household.");
     const clean = await this.storage.sanitize(file.buffer, file.mimetype, filter);
-    const key = `${userId}/${randomUUID()}.${clean.contentType === "image/webp" ? "webp" : "mp4"}`;
+    const key = `${useLocalMoments() ? "local:v1" : userId}/${randomUUID()}.${clean.contentType === "image/webp" ? "webp" : "mp4"}`;
     await this.storage.put(key, clean.buffer, clean.contentType);
     try {
       const row = await this.db.moment.create({

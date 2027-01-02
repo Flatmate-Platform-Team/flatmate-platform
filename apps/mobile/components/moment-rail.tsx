@@ -1,5 +1,5 @@
 import { Skeleton } from "./skeleton";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -9,6 +9,7 @@ type Moment = {
   id: string;
   ownerId: string;
   createdAt: string;
+  expiresAt: string;
   viewedByMe: boolean;
   relationship: "MINE" | "FRIENDS" | "FLATMATES" | "MATCHES" | "EVERYONE";
   owner: { id: string; displayName: string; profile?: { avatarUrl?: string | null } };
@@ -21,7 +22,13 @@ const filters = [
   { id: "MATCHES", label: "Matches" },
   { id: "EVERYONE", label: "Community" },
 ];
-export default function MomentRail({ compact = false }: { compact?: boolean }) {
+export default function MomentRail({
+  compact = false,
+  onActiveChange,
+}: {
+  compact?: boolean;
+  onActiveChange?: (active: boolean) => void;
+}) {
   const router = useRouter();
   const [moments, setMoments] = useState<Moment[]>([]);
   const [me, setMe] = useState("");
@@ -65,7 +72,18 @@ export default function MomentRail({ compact = false }: { compact?: boolean }) {
       }))
       .filter((g) => g.owner.id !== me);
   }, [filter, moments, me]);
-  const own = moments.filter((m) => m.ownerId === me);
+  const own = moments.filter((m) => m.ownerId === me && Date.parse(m.expiresAt) > Date.now());
+  const active = own.length > 0;
+  useEffect(() => onActiveChange?.(active), [active, onActiveChange]);
+  useEffect(() => {
+    if (!moments.length) return;
+    const earliest = Math.min(...moments.map((m) => Date.parse(m.expiresAt)));
+    const timer = setTimeout(
+      () => setMoments((rows) => rows.filter((m) => Date.parse(m.expiresAt) > Date.now())),
+      Math.max(0, earliest - Date.now() + 50),
+    );
+    return () => clearTimeout(timer);
+  }, [moments]);
   return (
     <View style={s.wrap}>
       {!compact ? (
@@ -89,24 +107,32 @@ export default function MomentRail({ compact = false }: { compact?: boolean }) {
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail}>
         <View style={s.item}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Create your Moment"
-            onPress={() => router.push("/capture")}
-          >
-            <View style={s.ownRing}>
-              {own[0]?.owner.profile?.avatarUrl ? (
-                <Image source={{ uri: own[0].owner.profile.avatarUrl }} style={s.avatar} />
-              ) : (
-                <View style={s.fallback}>
-                  <Text style={s.initial}>You</Text>
-                </View>
-              )}
-              <View style={s.plus}>
-                <Text style={s.plusText}>＋</Text>
+          <View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={active ? "Replay your Moments" : "Create your Moment"}
+              onPress={() => router.push(active ? "/stories?mine=1" : "/capture")}
+            >
+              <View style={[s.ownRing, !active && { borderColor: "#555560" }]}>
+                {own[0]?.owner.profile?.avatarUrl ? (
+                  <Image source={{ uri: own[0].owner.profile.avatarUrl }} style={s.avatar} />
+                ) : (
+                  <View style={s.fallback}>
+                    <Text style={s.initial}>You</Text>
+                  </View>
+                )}
               </View>
-            </View>
-          </Pressable>
+            </Pressable>
+            <Pressable
+              style={s.plus}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Add a Moment"
+              onPress={() => router.push("/capture")}
+            >
+              <Text style={s.plusText}>＋</Text>
+            </Pressable>
+          </View>
           <Text style={s.name}>My Moment</Text>
         </View>
         {groups.map(({ owner, moments: list }) => {
@@ -141,7 +167,7 @@ export default function MomentRail({ compact = false }: { compact?: boolean }) {
           );
         })}
         {loading ? <Skeleton shape="rail" label="Loading Moments" /> : null}
-        {!loading && !groups.length && !error ? (
+        {!loading && !active && !groups.length && !error ? (
           <Text style={s.empty}>No Moments yet. Share your first one.</Text>
         ) : null}
       </ScrollView>

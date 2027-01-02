@@ -1,3 +1,4 @@
+import { LocalMediaController } from "./moments/local-media";
 import { Operations, OperationsController } from "./operations";
 import { AccountController } from "./auth/account.controller";
 import { AccountRemoval } from "./auth/account-removal";
@@ -37,6 +38,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
 @Module({
   imports: [PrismaModule, ScheduleModule.forRoot()],
   controllers: [
+    LocalMediaController,
     OperationsController,
     DeviceController,
     AppController,

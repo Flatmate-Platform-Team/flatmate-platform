@@ -231,7 +231,12 @@ Moments that the viewer is permitted to see.
    is locked, stop the API and rerun `npm run db:generate`.
 3. Optional: after migrations, run the existing `npm run seed:test-accounts` command if you need
    local flatmate profiles and matches. Do not create another test account set.
-4. Configure private object storage for the API. Posting requires a private S3-compatible bucket.
+4. In local development, when no S3 region or storage mode is set, new Moments use
+   the API's Git-ignored storage/moments folder. Set MOMENTS_STORAGE=local to choose local
+   development explicitly. Keep the directory private. Links expire after five minutes or an API
+   restart. Refresh the feed to get fresh links. Files stay on the API machine and are not shared
+   through Git. Production requires private S3-compatible storage. Set NODE_ENV=production on
+   hosted servers. For S3, set MOMENTS_STORAGE=s3 and configure the following settings.
    Set these API-side variables in `backend/.env` or the API process environment:
 
    - `MOMENTS_S3_BUCKET`: your private bucket name.
@@ -267,7 +272,7 @@ Moments that the viewer is permitted to see.
    Physical phones need the computer's current LAN IP and the same network. Each developer supplies
    their own local API address; none is hard-coded.
 
-3. Sign in with an existing project account. From Home, tap **My Moment**, grant
+3. Sign in with an existing project account. From Home, tap **＋** by **My Moment**, grant
    camera/microphone/gallery permissions, capture or choose media, choose the audience, and publish.
    Native permission text changes require restarting Expo or rebuilding the development client.
 4. **Friends** requires an accepted friend connection. Send requests from a user's shared Moments
@@ -374,6 +379,12 @@ the next page. The saved-homes tab applies the last submitted filters to saved l
 **Reset** on mobile or **Reset filters** on web to see all homes.
 
 For cross-platform release checks, follow the [release verification checklist](docs/RELEASE_QA.md).
+
+### Replay your Moments
+
+Tap your profile icon or **My Moment** to replay your own active posts in chronological order.
+Tap **＋** to add another. Each Moment expires 24 hours after posting. Replaying one does
+not reset its clock or increase the audience count. Saved Memories remain separate.
 
 ### Web Moments
 

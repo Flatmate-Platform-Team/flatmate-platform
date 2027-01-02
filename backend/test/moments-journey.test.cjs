@@ -15,6 +15,13 @@ const { AuthService } = require("../dist/auth/auth.service.js");
 const { PrismaService } = require("../dist/prisma/prisma.service.js");
 
 // Models the application workflow without opening PostgreSQL or object storage.
+function isolateSettings(t) {
+  const original = process.env;
+  process.env = { ...original };
+  t.after(() => {
+    process.env = original;
+  });
+}
 function fixture() {
   const users = {
     a: { id: "a", displayName: "Asha", profile: { momentsPublic: true } },
@@ -26,7 +33,6 @@ function fixture() {
   const memories = new Map();
   const replies = [];
   const notifications = [];
-  const media = new Map();
   const key = (id, user) => id + ":" + user;
   const card = (row, viewer) =>
     row && {
@@ -124,26 +130,30 @@ function fixture() {
         notifications.filter((n) => n.recipientId === where.recipientId),
     },
   };
-  const processor = new MomentsStorageService();
-  const storage = {
-    sanitize: (buffer, type, filter) => processor.sanitize(buffer, type, filter),
-    put: async (id, buffer) => {
-      media.set(id, buffer);
-    },
-    readUrl: async (id) => "/test-media/" + id,
-    remove: async (id) => {
-      media.delete(id);
-    },
-  };
-  return { db, storage, moments, media };
+  return { db, moments };
 }
 
 test("Moment publishing, viewing, reactions, replies and memories over HTTP", async (t) => {
-  const { db, storage, moments, media } = fixture();
+  const { db, moments } = fixture();
+  isolateSettings(t);
+  const fs = require("node:fs");
+  const { LocalMediaController, useLocalMoments } = require("../dist/moments/local-media");
+  const dir = fs.mkdtempSync(
+    require("node:path").join(require("node:os").tmpdir(), "flattik-moment-"),
+  );
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  process.env.MOMENTS_LOCAL_DIR = dir;
+  delete process.env.MOMENTS_S3_REGION;
+  delete process.env.MOMENTS_STORAGE;
+  process.env.NODE_ENV = "production";
+  assert.equal(useLocalMoments(), false);
+  process.env.NODE_ENV = "development";
+  assert.equal(useLocalMoments(), true);
+  const storage = new MomentsStorageService();
   let actor = "a";
   class TestModule {}
   Module({
-    controllers: [MomentsController, NotificationsController],
+    controllers: [LocalMediaController, MomentsController, NotificationsController],
     providers: [
       MomentsService,
       { provide: AuthService, useValue: { getUserFromRequest: async () => ({ id: actor }) } },
@@ -184,7 +194,32 @@ test("Moment publishing, viewing, reactions, replies and memories over HTTP", as
   form.append("filter", "natural");
   const created = (await request("/moments", "POST", form)).moment;
   assert.equal(created.caption, "A quiet morning");
-  assert.equal(media.size, 1);
+  const lifetime = Date.parse(created.expiresAt) - Date.parse(created.createdAt);
+  assert.ok(Math.abs(lifetime - 24 * 60 * 60 * 1000) < 1000);
+  for (let replay = 0; replay < 2; replay++) {
+    const mine = await request("/moments/mine");
+    assert.equal(mine.moments[0].relationship, "MINE");
+    assert.equal(mine.moments[0].expiresAt, created.expiresAt);
+    const detail = await request("/moments/" + created.id);
+    assert.equal(detail.moment.id, created.id);
+    await request("/moments/" + created.id + "/views", "POST");
+  }
+  assert.equal((await request("/moments/" + created.id + "/analytics")).views, 0);
+  const url = base + created.mediaUrl;
+  const photo = await fetch(url);
+  assert.equal(photo.status, 200);
+  assert.equal(photo.headers.get("cache-control"), "private, no-store");
+  assert.equal((await sharp(Buffer.from(await photo.arrayBuffer())).metadata()).format, "webp");
+  assert.equal(
+    (await fetch(url.replace(/\/moment-media\/(\d+)\/./, "/moment-media/$1/!"))).status,
+    404,
+  );
+  const clock = t.mock.method(Date, "now", () => Number(created.mediaUrl.split("/")[2]) + 1);
+  assert.equal((await fetch(url)).status, 404);
+  clock.mock.restore();
+  await assert.rejects(storage.readUrl("local:v1/../test.webp"));
+
+  assert.equal(fs.readdirSync(dir).length, 1);
   actor = "b";
   assert.equal((await request("/moments/feed")).moments[0].id, created.id);
   await request(`/moments/${created.id}/views`, "POST");
@@ -198,12 +233,14 @@ test("Moment publishing, viewing, reactions, replies and memories over HTTP", as
   assert.equal((await request("/notifications")).unreadCount, 2);
   moments.get(created.id).expiresAt = new Date(Date.now() - 1000);
   assert.equal((await request("/moments/mine")).moments.length, 0);
+  assert.equal((await fetch(base + "/moments/" + created.id)).status, 404);
   assert.equal(await app.get(MomentsService).expireBatch(), 0);
-  assert.equal(media.size, 1);
+  assert.equal(fs.readdirSync(dir).length, 1);
   actor = "b";
   assert.equal((await request(`/moments/${created.id}/memory`)).moment.id, created.id);
   await request(`/moments/${created.id}/save`, "DELETE");
-  assert.equal(media.size, 0);
+  assert.equal(fs.readdirSync(dir).length, 0);
+  assert.equal((await fetch(url)).status, 404);
 });
 
 test("video processing produces an MP4 from a short clip", async (t) => {
@@ -246,5 +283,24 @@ test("video processing produces an MP4 from a short clip", async (t) => {
     "natural",
   );
   assert.equal(result.contentType, "video/mp4");
+  isolateSettings(t);
+  process.env.MOMENTS_LOCAL_DIR = directory;
+  process.env.NODE_ENV = "test";
+  process.env.MOMENTS_STORAGE = "local";
+  const { LocalMediaController } = require("../dist/moments/local-media");
+  class VideoModule {}
+  Module({ controllers: [LocalMediaController] })(VideoModule);
+  const app = await NestFactory.create(VideoModule, { logger: false });
+  t.after(() => app.close());
+  await app.listen(0, "127.0.0.1");
+  const store = new MomentsStorageService(),
+    key = "local:v1/" + require("node:crypto").randomUUID() + ".mp4";
+  await store.put(key, result.buffer, result.contentType);
+  const partial = await fetch((await app.getUrl()) + (await store.readUrl(key)), {
+    headers: { Range: "bytes=4-7" },
+  });
+  assert.equal(partial.status, 206);
+  assert.equal(await partial.text(), "ftyp");
+  await store.remove(key);
   assert.equal(result.buffer.toString("ascii", 4, 8), "ftyp");
 });

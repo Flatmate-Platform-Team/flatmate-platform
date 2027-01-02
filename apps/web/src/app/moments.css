@@ -287,3 +287,22 @@
     transition: none;
   }
 }
+
+.web-own-moments {
+  position: relative;
+  flex: none;
+}
+.web-own-add {
+  position: absolute;
+  right: 2px;
+  bottom: 18px;
+  background: #304ffe;
+  color: white;
+  border: 2px solid #151515;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+}

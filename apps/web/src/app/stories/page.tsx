@@ -1,8 +1,9 @@
 "use client";
+import { momentMediaUrl } from "@/lib/moments";
 
 import { Skeleton } from "@/components/skeleton";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ProductNav } from "../../components/product-nav";
 import { loadMomentFeed, momentsRequest, type WebMoment } from "../../lib/moments";
 
@@ -42,6 +43,7 @@ export default function StoriesPage() {
   const [shareLocation, setShareLocation] = useState(false);
   const [location, setLocation] = useState("");
 
+  const replayed = useRef(false);
   const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -53,6 +55,14 @@ export default function StoriesPage() {
         momentsRequest<{ momentsPublic: boolean }>("/moments/settings"),
       ]);
       setRows(feed);
+      if (new URLSearchParams(window.location.search).get("mine") === "1" && !replayed.current) {
+        replayed.current = true;
+        const first = feed
+          .filter((m) => m.ownerId === user.user.id && Date.parse(m.expiresAt) > Date.now())
+          .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))[0];
+        if (first) setSelected(first.id);
+        else setError("Your Moments have expired. Share a new one.");
+      }
       setMemories(saved.moments);
       setMe(user.user.id);
       setPublicMoments(privacy.momentsPublic);
@@ -84,14 +94,33 @@ export default function StoriesPage() {
       ),
     [tab, memories, rows],
   );
-  const index = deck.findIndex((item) => item.id === selected);
+  const playback = useMemo(
+    () =>
+      tab === "feed" && deck.some((item) => item.id === selected && item.ownerId === me)
+        ? deck.filter((item) => item.ownerId === me)
+        : deck,
+    [tab, deck, selected, me],
+  );
+  useEffect(() => {
+    if (!detail || tab !== "feed") return;
+    const timer = setTimeout(
+      () => {
+        setRows((items) => items.filter((item) => item.id !== detail.id));
+        setSelected(null);
+      },
+      Math.max(0, Date.parse(detail.expiresAt) - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [detail, tab]);
+  const index = playback.findIndex((item) => item.id === selected);
   const move = useCallback(
     (step: number) => {
-      const next = deck[index + step];
+      if (index < 0) return;
+      const next = playback[index + step];
       if (next) setSelected(next.id);
       else if (step > 0) setSelected(null);
     },
-    [deck, index],
+    [playback, index],
   );
 
   useEffect(() => {
@@ -352,9 +381,9 @@ export default function StoriesPage() {
           {deck.map((item) => (
             <button key={item.id} className="web-moment-card" onClick={() => setSelected(item.id)}>
               {item.mediaType === "PHOTO" ? (
-                <img src={item.mediaUrl} alt="" />
+                <img src={momentMediaUrl(item.mediaUrl)} alt="" />
               ) : (
-                <video src={item.mediaUrl} muted preload="metadata" />
+                <video src={momentMediaUrl(item.mediaUrl)} muted preload="metadata" />
               )}
               <span>
                 <strong>{item.owner.displayName}</strong>
@@ -529,10 +558,10 @@ export default function StoriesPage() {
                 </div>
                 <div className="web-moment-media">
                   {detail.mediaType === "PHOTO" ? (
-                    <img src={detail.mediaUrl} alt="Moment" />
+                    <img src={momentMediaUrl(detail.mediaUrl)} alt="Moment" />
                   ) : (
                     <video
-                      src={detail.mediaUrl}
+                      src={momentMediaUrl(detail.mediaUrl)}
                       controls
                       autoPlay
                       style={{ filter: mediaFilter(detail.filter) }}

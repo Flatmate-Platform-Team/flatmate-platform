@@ -1,3 +1,4 @@
+import { momentMediaUrl } from "../lib/auth";
 import { Skeleton } from "../components/skeleton";
 import { useCallback, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
@@ -76,7 +77,7 @@ export default function Memories() {
           >
             {m.mediaType === "PHOTO" ? (
               <Image
-                source={{ uri: m.mediaUrl }}
+                source={{ uri: momentMediaUrl(m.mediaUrl) }}
                 resizeMode="cover"
                 style={StyleSheet.absoluteFill}
               />

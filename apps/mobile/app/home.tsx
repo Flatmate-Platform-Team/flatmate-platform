@@ -10,6 +10,7 @@ import type { HomeDashboard } from "@flatmate/shared";
 import { mobileListingPhotoUrl } from "../lib/listing-photos";
 export default function Home() {
   const router = useRouter();
+  const [hasMoments, setHasMoments] = useState(false);
   const [data, setData] = useState<HomeDashboard | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -92,9 +93,12 @@ export default function Home() {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open profile"
-          onPress={() => router.push("/profile")}
-          style={styles.userAvatar}
+          accessibilityLabel={hasMoments ? "Replay your Moments" : "Open profile"}
+          onPress={() => router.push(hasMoments ? "/stories?mine=1" : "/profile")}
+          style={[
+            styles.userAvatar,
+            hasMoments && { borderColor: palette.blueLight, borderWidth: 3 },
+          ]}
         >
           <Text style={styles.userInitial}>{name.charAt(0).toUpperCase()}</Text>
         </Pressable>
@@ -258,7 +262,7 @@ export default function Home() {
           action="See all  →"
           onAction={() => router.push("/stories")}
         />
-        <MomentRail />
+        <MomentRail onActiveChange={setHasMoments} />
       </View>
     </AppFrame>
   );

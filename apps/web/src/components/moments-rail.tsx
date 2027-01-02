@@ -1,6 +1,7 @@
 "use client";
 
 import { Skeleton } from "@/components/skeleton";
+import { MyMoments } from "./my-moments";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { loadMomentFeed, type WebMoment } from "../lib/moments";
@@ -48,26 +49,25 @@ export function MomentsRail() {
       </div>
       {loading && <Skeleton shape="rail" label="Loading Moments" />}
       <div className="web-moment-rail">
-        <Link href="/stories?compose=1" className="web-moment-item">
-          <span className="web-moment-add">＋</span>
-          <strong>My Moment</strong>
-        </Link>
-        {groups.map((item) => (
-          <Link
-            key={item.ownerId}
-            href={`/stories?moment=${encodeURIComponent(item.id)}`}
-            className="web-moment-item"
-          >
-            <span className={`web-moment-ring ${item.viewedByMe ? "is-viewed" : ""}`}>
-              {item.owner.profile?.avatarUrl ? (
-                <img src={item.owner.profile.avatarUrl} alt="" />
-              ) : (
-                <b>{item.owner.displayName.charAt(0).toUpperCase()}</b>
-              )}
-            </span>
-            <strong>{item.relationship === "MINE" ? "Your story" : item.owner.displayName}</strong>
-          </Link>
-        ))}
+        <MyMoments items={moments.filter((m) => m.relationship === "MINE")} />
+        {groups
+          .filter((m) => m.relationship !== "MINE")
+          .map((item) => (
+            <Link
+              key={item.ownerId}
+              href={`/stories?moment=${encodeURIComponent(item.id)}`}
+              className="web-moment-item"
+            >
+              <span className={`web-moment-ring ${item.viewedByMe ? "is-viewed" : ""}`}>
+                {item.owner.profile?.avatarUrl ? (
+                  <img src={item.owner.profile.avatarUrl} alt="" />
+                ) : (
+                  <b>{item.owner.displayName.charAt(0).toUpperCase()}</b>
+                )}
+              </span>
+              <strong>{item.owner.displayName}</strong>
+            </Link>
+          ))}
       </div>
       {error && (
         <p className="household-hint" role="status">

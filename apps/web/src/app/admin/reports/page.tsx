@@ -1,4 +1,5 @@
 "use client";
+import { momentMediaUrl } from "@/lib/moments";
 
 import { Skeleton } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
@@ -172,14 +173,14 @@ export default function AdminReportsPage() {
                   (report.moment.mediaType === "VIDEO" ? (
                     <video
                       className="admin-report-media"
-                      src={report.moment.mediaUrl}
+                      src={momentMediaUrl(report.moment.mediaUrl)}
                       controls
                       preload="metadata"
                     />
                   ) : (
                     <img
                       className="admin-report-media"
-                      src={report.moment.mediaUrl}
+                      src={momentMediaUrl(report.moment.mediaUrl)}
                       alt={`Reported Moment from ${report.moment.owner.displayName} <a className="text-link" href={"/admin/safety?member="+encodeURIComponent(report.moment.owner.id)}>Review account</a>`}
                     />
                   ))}

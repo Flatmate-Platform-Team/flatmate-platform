@@ -49,6 +49,10 @@ function apiBaseUrl() {
   return url;
 }
 
+export function momentMediaUrl(url: string) {
+  return url.startsWith("/moment-media/") ? apiBaseUrl() + url : url;
+}
+
 function responseMessage(payload: unknown, fallback: string) {
   if (!payload || typeof payload !== "object") return fallback;
   const message = (payload as ErrorResponse).message;
