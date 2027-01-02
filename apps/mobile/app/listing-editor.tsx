@@ -1,3 +1,4 @@
+import { MapPicker } from "../components/map-picker";
 import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -10,7 +11,7 @@ import {
   type ListingDraft,
 } from "@flatmate/shared";
 import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
-import { mobileApiRequest, mobileApiUpload } from "../lib/auth";
+import { mobileApiRequest, uploadRoomPhoto } from "../lib/auth";
 import { mobileListingPhotoUrl } from "../lib/listing-photos";
 
 const fields: {
@@ -24,21 +25,10 @@ const fields: {
   { key: "description", label: "Description", multiline: true },
   { key: "city", label: "City" },
   { key: "neighborhood", label: "Neighborhood (optional)" },
-  {
-    key: "areaPin",
-    label: "Approximate public map pin (optional, rounded to 2 decimals)",
-    hint: "Latitude, longitude e.g. 18.52, 73.86",
-  },
   { key: "monthlyRent", label: "Monthly rent (₹)", numeric: true },
   { key: "deposit", label: "Deposit (₹, optional)", numeric: true },
   { key: "bedrooms", label: "Bedrooms", numeric: true },
   { key: "availableFrom", label: "Available from", hint: "YYYY-MM-DD" },
-  {
-    key: "photos",
-    label: "Photo links",
-    hint: "One HTTPS image URL per line, up to 8",
-    multiline: true,
-  },
   { key: "amenities", label: "Amenities", hint: "Wi-Fi, kitchen, laundry" },
 ];
 
@@ -51,6 +41,7 @@ export default function ListingEditor() {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [progress, setProgress] = useState("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!id) return;
@@ -84,43 +75,47 @@ export default function ListingEditor() {
     .filter(Boolean);
 
   async function upload() {
-    if (photos.length >= 8 || uploading) return;
+    if (photos.length >= 8 || uploading || busy) return;
+    setUploading(true);
     setError("");
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        setError("Allow photo library access to choose a listing photo.");
-        return;
-      }
       const picked = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
-        quality: 0.85,
+        allowsMultipleSelection: true,
+        selectionLimit: 8 - photos.length,
+        orderedSelection: true,
+        quality: 0.9,
         preferredAssetRepresentationMode:
           ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
       });
-      if (picked.canceled || !picked.assets[0]) return;
-      const asset = picked.assets[0];
-      const form = new FormData();
-      form.append("photo", {
-        uri: asset.uri,
-        name: asset.fileName ?? "photo.jpg",
-        type: asset.mimeType ?? "image/jpeg",
-      } as unknown as Blob);
-      setUploading(true);
-      const result = await mobileApiUpload<{ url: string }>("/listing-media", form);
-      setDraft((current) => ({
-        ...current,
-        photos: [current.photos.trim(), result.url].filter(Boolean).join("\n"),
-      }));
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not upload photo.");
+      if (picked.canceled) return;
+      const failures: string[] = [];
+      const selected = picked.assets.slice(0, 8 - photos.length);
+      if (picked.assets.length > selected.length) failures.push("Only the first eight photos fit.");
+      for (const [i, asset] of selected.entries()) {
+        setProgress("Uploading " + (i + 1) + " of " + selected.length + "…");
+        try {
+          const url = await uploadRoomPhoto(asset.uri, asset.width, asset.height);
+          setDraft((current) => ({
+            ...current,
+            photos: [current.photos.trim(), url].filter(Boolean).join("\n"),
+          }));
+        } catch (e) {
+          failures.push(
+            "Photo " + (i + 1) + " · " + (e instanceof Error ? e.message : "Choose another photo."),
+          );
+        }
+      }
+      setError(failures.join("\n"));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not open your gallery.");
     } finally {
       setUploading(false);
+      setProgress("");
     }
   }
-
   async function submit() {
-    if (busy) return;
+    if (busy || uploading) return;
     setBusy(true);
     setError("");
     try {
@@ -153,22 +148,34 @@ export default function ListingEditor() {
                 placeholderTextColor={palette.muted}
                 multiline={multiline}
                 keyboardType={numeric ? "number-pad" : "default"}
-                autoCapitalize={key === "photos" || key === "availableFrom" ? "none" : "sentences"}
+                autoCapitalize={key === "availableFrom" ? "none" : "sentences"}
                 onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
                 style={styles.input}
               />
+              {key === "neighborhood" && (
+                <MapPicker
+                  city={draft.city}
+                  pin={draft.areaPin}
+                  onChange={(areaPin) => setDraft((current) => ({ ...current, areaPin }))}
+                />
+              )}
             </View>
           ))}
           <Pressable
             accessibilityRole="button"
-            disabled={uploading || photos.length >= 8}
+            disabled={busy || uploading || photos.length >= 8}
             onPress={() => void upload()}
             style={styles.button}
           >
             <Text style={styles.buttonText}>
-              {uploading ? "Uploading…" : "Choose photo from gallery"}
+              {uploading
+                ? progress || "Opening gallery…"
+                : photos.length === 8
+                  ? "8 photos added"
+                  : "＋ Add photos · " + photos.length + "/8"}
             </Text>
           </Pressable>
+          <Text style={ui.muted}>First photo is the cover. Listings appear after review.</Text>
           <View style={styles.previews}>
             {photos.map((url) => (
               <View key={url}>
@@ -204,7 +211,7 @@ export default function ListingEditor() {
             style={styles.button}
           >
             <Text style={styles.buttonText}>
-              {busy ? "Saving…" : id ? "Save changes" : "Publish listing"}
+              {busy ? "Saving…" : id ? "Save changes" : "Submit for review"}
             </Text>
           </Pressable>
         </View>
@@ -214,7 +221,7 @@ export default function ListingEditor() {
           <Text accessibilityRole="alert" style={styles.error}>
             {error}
           </Text>
-          {id && (
+          {id && !loaded && (
             <Pressable accessibilityRole="button" onPress={() => setAttempt((n) => n + 1)}>
               <Text style={styles.label}>Reload</Text>
             </Pressable>

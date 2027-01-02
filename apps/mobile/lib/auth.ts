@@ -336,3 +336,48 @@ export function reportRender() {
     /* Recovery must also work without an API address. */
   }
 }
+
+export async function uploadRoomPhoto(uri: string, width: number, height: number) {
+  const { ImageManipulator, SaveFormat } = await import("expo-image-manipulator");
+  const { File, UploadType } = await import("expo-file-system");
+  const ctx = ImageManipulator.manipulate(uri);
+  if (Math.max(width, height) > 1600)
+    ctx.resize(width > height ? { width: 1600 } : { height: 1600 });
+  const image = await ctx.renderAsync();
+  const output = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.84 });
+  image.release();
+  ctx.release();
+  const file = new File(output.uri);
+  try {
+    return await withSession(async (token) => {
+      const response = await file.upload(apiBaseUrl() + "/listing-media", {
+        httpMethod: "POST",
+        uploadType: UploadType.MULTIPART,
+        fieldName: "photo",
+        mimeType: "image/jpeg",
+        headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+      });
+      let data;
+      try {
+        data = JSON.parse(response.body);
+      } catch {
+        throw new MobileApiError(
+          "The upload server returned HTTP " + response.status + ".",
+          response.status,
+        );
+      }
+      if (response.status >= 400 || !data?.url)
+        throw new MobileApiError(data?.message || "Could not upload this photo.", response.status);
+      return data.url as string;
+    });
+  } finally {
+    // Delete only our temporary JPEG, never the original library asset.
+    if (output.uri !== uri && file.exists) {
+      try {
+        file.delete();
+      } catch {
+        /* The cache is OS-managed. */
+      }
+    }
+  }
+}

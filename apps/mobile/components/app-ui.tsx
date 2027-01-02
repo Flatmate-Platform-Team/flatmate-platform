@@ -1,3 +1,4 @@
+import { useKeyboardHeight } from "../lib/use-keyboard";
 import { createContext, useState, useContext } from "react";
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -46,8 +47,10 @@ function LazyScroll({ children, bottom }: { children: ReactNode; bottom: number 
   const [edge, setEdge] = useState(height + 240);
   return (
     <ScrollView
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.content, { paddingBottom: bottom + 100 }]}
+      contentContainerStyle={[styles.content, { paddingBottom: bottom + 24 }]}
       showsVerticalScrollIndicator={false}
       scrollEventThrottle={96}
       onScroll={({ nativeEvent: e }) => {
@@ -115,6 +118,7 @@ export function AppFrame({
 }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight() > 0;
   const bottom = Math.max(insets.bottom, 12);
   useEffect(() => {
     let active = true;
@@ -159,39 +163,41 @@ export function AppFrame({
         </Pressable>
       </View>
       {scrollable ? (
-        <LazyScroll bottom={bottom}>{children}</LazyScroll>
+        <LazyScroll bottom={keyboard ? 0 : bottom + 76}>{children}</LazyScroll>
       ) : (
-        <View style={{ flex: 1, paddingHorizontal: 16, marginBottom: bottom + 80 }}>
+        <View style={{ flex: 1, paddingHorizontal: 16, marginBottom: keyboard ? 0 : bottom + 80 }}>
           {children}
         </View>
       )}
-      <View
-        style={[styles.navShell, { bottom, left: insets.left + 12, right: insets.right + 12 }]}
-        accessibilityRole="tablist"
-      >
-        {tabs.map((tab) => {
-          const selected = active === tab.label;
-          return (
-            <Pressable
-              key={tab.label}
-              accessibilityRole="tab"
-              accessibilityLabel={tab.label}
-              accessibilityState={{ selected }}
-              onPress={() => router.replace(tab.route)}
-              style={styles.navItem}
-            >
-              <TabGlyph icon={tab.icon} selected={selected} />
-              <Text
-                adjustsFontSizeToFit
-                numberOfLines={1}
-                style={[styles.navLabel, selected && styles.navLabelSelected]}
+      {!keyboard && (
+        <View
+          style={[styles.navShell, { bottom, left: insets.left + 12, right: insets.right + 12 }]}
+          accessibilityRole="tablist"
+        >
+          {tabs.map((tab) => {
+            const selected = active === tab.label;
+            return (
+              <Pressable
+                key={tab.label}
+                accessibilityRole="tab"
+                accessibilityLabel={tab.label}
+                accessibilityState={{ selected }}
+                onPress={() => router.replace(tab.route)}
+                style={styles.navItem}
               >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+                <TabGlyph icon={tab.icon} selected={selected} />
+                <Text
+                  adjustsFontSizeToFit
+                  numberOfLines={1}
+                  style={[styles.navLabel, selected && styles.navLabelSelected]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }

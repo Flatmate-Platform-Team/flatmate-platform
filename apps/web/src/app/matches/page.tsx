@@ -1,4 +1,5 @@
 "use client";
+import { MatchHomes } from "@/components/match-homes";
 import { MessageAvatar } from "@/components/message-avatar";
 import { CircleFeedback, FriendActions, useCircle } from "@/components/friend-actions";
 
@@ -15,6 +16,7 @@ function getApiUrl() {
 }
 
 type MatchPerson = {
+  listings?: import("@flatmate/shared").MatchedHome[];
   id: string;
   displayName: string;
   profile: {
@@ -106,6 +108,7 @@ export default function MatchesPage() {
                     year: "numeric",
                   })}
                 </span>
+                <MatchHomes homes={match.person.listings ?? []} />
                 <FriendActions circle={circle} person={connections.get(match.person.id)} inline />
                 <a
                   className="dashboard-primary"

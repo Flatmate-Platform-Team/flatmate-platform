@@ -11,6 +11,7 @@ import {
 } from "@flatmate/shared";
 import { listingApiBase, listingRequest, uploadListingPhoto } from "../lib/listings";
 import { listingPhotoUrl } from "@flatmate/shared";
+import { MapPicker } from "./map-picker";
 import { ProductNav } from "./product-nav";
 
 export function ListingForm({ id }: { id?: string }) {
@@ -59,7 +60,7 @@ export function ListingForm({ id }: { id?: string }) {
     .filter(Boolean);
 
   async function upload(files: FileList | null) {
-    if (!files?.length) return;
+    if (!files?.length || busy || uploading) return;
     if (files.length + photos.length > 8) {
       setError("Add up to eight photos.");
       return;
@@ -67,13 +68,19 @@ export function ListingForm({ id }: { id?: string }) {
     setUploading(true);
     setError("");
     try {
+      const failures: string[] = [];
       for (const file of Array.from(files)) {
-        const url = await uploadListingPhoto(file);
-        setDraft((current) => ({
-          ...current,
-          photos: [current.photos.trim(), url].filter(Boolean).join("\n"),
-        }));
+        try {
+          const url = await uploadListingPhoto(file);
+          setDraft((current) => ({
+            ...current,
+            photos: [current.photos.trim(), url].filter(Boolean).join("\n"),
+          }));
+        } catch (e) {
+          failures.push(file.name + " · " + (e instanceof Error ? e.message : "Upload failed."));
+        }
       }
+      if (failures.length) setError(failures.join(" "));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not upload photo.");
     } finally {
@@ -83,6 +90,7 @@ export function ListingForm({ id }: { id?: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (uploading || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -106,7 +114,7 @@ export function ListingForm({ id }: { id?: string }) {
           <span className="eyebrow-dot" /> SHARE A SPACE
         </p>
         <h1>{id ? "Edit your listing." : "List a room."}</h1>
-        <p className="copy">Describe the space and add optional photo links and amenities.</p>
+        <p className="copy">Add up to eight photos. Your listing will appear after review.</p>
         {loading ? (
           <Skeleton shape="form" label="Loading listing" />
         ) : loaded ? (
@@ -151,17 +159,11 @@ export function ListingForm({ id }: { id?: string }) {
                 />
               </label>
             </div>
-            <label>
-              Approximate public map pin (optional)
-              <input
-                value={draft.areaPin}
-                placeholder="Latitude, longitude e.g. 18.52, 73.86"
-                onChange={(e) => field("areaPin", e.target.value)}
-              />
-              <small>
-                Choose a nearby landmark. Coordinates are rounded to two decimal places.
-              </small>
-            </label>
+            <MapPicker
+              city={draft.city}
+              pin={draft.areaPin}
+              onChange={(value) => field("areaPin", value)}
+            />
             <div className="budget-row">
               <label>
                 Monthly rent (₹)
@@ -216,12 +218,12 @@ export function ListingForm({ id }: { id?: string }) {
               Furnished
             </label>
             <label>
-              Upload photos
+              Photos · {photos.length}/8 · First photo is the cover
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 multiple
-                disabled={uploading || photos.length >= 8}
+                disabled={busy || uploading || photos.length >= 8}
                 onChange={(event) => {
                   void upload(event.target.files);
                   event.target.value = "";
@@ -250,15 +252,7 @@ export function ListingForm({ id }: { id?: string }) {
                 </div>
               ))}
             </div>
-            <label>
-              Photo links (optional)
-              <textarea
-                rows={3}
-                placeholder="One HTTPS image URL per line, up to 8"
-                value={draft.photos}
-                onChange={(e) => field("photos", e.target.value)}
-              />
-            </label>
+
             <label>
               Amenities
               <input
@@ -268,7 +262,7 @@ export function ListingForm({ id }: { id?: string }) {
               />
             </label>
             <button className="btn auth-submit" disabled={busy || uploading}>
-              {busy ? "Saving…" : id ? "Save changes" : "Publish listing"} →
+              {busy ? "Saving…" : id ? "Save changes" : "Submit for review"} →
             </button>
           </form>
         ) : null}

@@ -1,4 +1,5 @@
 "use client";
+import { MatchHomes } from "@/components/match-homes";
 import { CircleFeedback, FriendActions, useCircle } from "@/components/friend-actions";
 
 import { Skeleton } from "@/components/skeleton";
@@ -88,6 +89,7 @@ export default function MatchCelebration() {
               </p>
             ) : null}
             <CircleFeedback circle={circle} />
+            <MatchHomes homes={match.person.listings ?? []} />
             <FriendActions
               circle={circle}
               person={circle.people.find((p) => p.id === match.person.id)}

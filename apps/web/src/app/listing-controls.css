@@ -1,0 +1,129 @@
+.pin-picker {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.pin-picker small,
+.upload-caption {
+  color: #c4c5d2;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pin-picker > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pin-picker button,
+.listing-inquiry button,
+.listing-inquiry a,
+.match-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  background: #222636;
+  border: 1px solid #ffffff29;
+  color: white;
+  padding: 10px 15px;
+  border-radius: 14px;
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 14px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.pin-picker .set-pin,
+.listing-inquiry button {
+  background: #304ffe;
+}
+.pin-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.pin-frame a {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  padding: 4px 8px;
+  background: #fff;
+  color: #121212;
+  font-size: 11px;
+}
+.pin-map {
+  position: relative;
+  touch-action: none;
+  background: #222634;
+  width: 100%;
+  height: 300px;
+  overflow: hidden;
+  cursor: grab;
+}
+.pin-map:active {
+  cursor: grabbing;
+}
+.pin-map img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  max-width: none;
+  pointer-events: none;
+}
+.pin-map i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  background: #304ffe;
+  border: 4px solid #fff;
+  box-shadow: 0 2px 8px #0008;
+  border-radius: 50% 50% 50% 0;
+  transform: translate(-50%, -120%) rotate(-45deg);
+  pointer-events: none;
+}
+.pin-map:focus-visible {
+  outline: 3px solid #304ffe;
+  outline-offset: -4px;
+}
+.match-homes,
+.listing-inquiry {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
+.match-homes .match-home {
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  color: white;
+}
+.match-home:hover,
+.pin-picker button:hover {
+  border-color: #8798ff;
+}
+.match-home small {
+  display: block;
+  color: #c3cbff;
+}
+.listing-inquiry {
+  justify-items: start;
+}
+.listing-inquiry small {
+  color: #b6c0ff;
+}
+
+details.match-homes {
+  display: block;
+}
+.match-homes summary {
+  color: #c5cdff;
+  font-weight: 650;
+  cursor: pointer;
+  padding: 14px;
+  background: #1c2134;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}

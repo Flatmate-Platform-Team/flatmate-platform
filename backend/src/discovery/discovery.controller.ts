@@ -250,6 +250,11 @@ export class DiscoveryController {
   }
 }
 
+const visibleHomes = {
+  where: { status: "ACTIVE", reviewStatus: { in: ["APPROVED", "LEGACY"] } },
+  select: { id: true, title: true, monthlyRent: true, city: true },
+  orderBy: { createdAt: "desc" },
+} satisfies Prisma.ListingFindManyArgs;
 @Controller("matches")
 export class MatchesController {
   constructor(
@@ -284,6 +289,7 @@ export class MatchesController {
         firstUser: {
           select: {
             id: true,
+            listings: visibleHomes,
             displayName: true,
             profile: {
               select: { bio: true, city: true, avatarUrl: true, budgetMin: true, budgetMax: true },
@@ -293,6 +299,7 @@ export class MatchesController {
         secondUser: {
           select: {
             id: true,
+            listings: visibleHomes,
             displayName: true,
             profile: {
               select: { bio: true, city: true, avatarUrl: true, budgetMin: true, budgetMax: true },

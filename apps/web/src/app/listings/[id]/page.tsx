@@ -1,4 +1,5 @@
 "use client";
+import { ViewingRequest } from "@/components/match-homes";
 
 import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
@@ -117,6 +118,7 @@ export default function ListingDetail({ params }: { params: Promise<{ id: string
               Available {new Date(item.availableFrom).toLocaleDateString("en-IN")} · Listed by{" "}
               {item.owner.displayName}
             </p>
+            <ViewingRequest id={item.id} name={item.owner.displayName} />
             <h2>About this space</h2>
             <p>{item.description}</p>
             <h2>Amenities</h2>

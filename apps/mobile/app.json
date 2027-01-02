@@ -14,6 +14,14 @@
       "expo-web-browser",
       "expo-video",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Center the map on your location when you choose to pin a listing.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Allow flattik to capture Moments.",
@@ -24,13 +32,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose a profile photo or add a photo or video to a Moment."
+          "photosPermission": "Choose listing or profile photos, or add media to a Moment."
         }
       ]
     ],
     "icon": "./assets/icon.png",
     "ios": { "bundleIdentifier": "app.flattik.mobile", "buildNumber": "1" },
     "android": {
+      "softwareKeyboardLayoutMode": "resize",
       "package": "app.flattik.mobile",
       "versionCode": 1,
       "adaptiveIcon": {

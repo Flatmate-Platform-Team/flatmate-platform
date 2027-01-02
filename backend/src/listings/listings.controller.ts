@@ -18,6 +18,15 @@ import { PrismaService } from "../prisma/prisma.service";
 import { listingInput } from "./listing-input";
 import { listingBrowse } from "./listing-browse";
 
+// Only the lister gets the exact edit pin. Public and saved views use a neighbourhood.
+function publicArea<T extends { latitude?: number | null; longitude?: number | null }>(row: T) {
+  if (row.latitude == null && row.longitude == null) return row;
+  return {
+    ...row,
+    latitude: row.latitude == null ? null : Number(row.latitude.toFixed(2)),
+    longitude: row.longitude == null ? null : Number(row.longitude.toFixed(2)),
+  };
+}
 @Controller("listings")
 export class ListingsController {
   constructor(
@@ -56,7 +65,7 @@ export class ListingsController {
       select: this.listingSummary,
     });
     return {
-      listings: listings.slice(0, limit),
+      listings: listings.slice(0, limit).map(publicArea),
       nextOffset: listings.length > limit ? offset + limit : null,
     };
   }
@@ -64,8 +73,7 @@ export class ListingsController {
   @Get("saved")
   async saved(@Req() req: Request) {
     const user = await this.auth.getUserFromRequest(req.headers.cookie, req.headers.authorization);
-    const db = this.prisma as any;
-    const saves = await db.savedListing.findMany({
+    const saves = await this.prisma.savedListing.findMany({
       where: {
         userId: user.id,
         listing: {
@@ -77,7 +85,7 @@ export class ListingsController {
       orderBy: { createdAt: "desc" },
       select: { createdAt: true, listing: { select: this.listingSummary } },
     });
-    return { listings: saves.map((item: { listing: unknown }) => item.listing) };
+    return { listings: saves.map((item) => publicArea(item.listing)) };
   }
 
   @Get("mine")
@@ -103,7 +111,7 @@ export class ListingsController {
       select: this.listingSummary,
     });
     if (!listing) throw new NotFoundException("This listing is no longer available.");
-    return { listing };
+    return { listing: publicArea(listing) };
   }
 
   @Patch(":id")

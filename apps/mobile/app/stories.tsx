@@ -1,3 +1,5 @@
+import { useKeyboardHeight } from "../lib/use-keyboard";
+import { Platform } from "react-native";
 import { avatarSrc } from "../lib/avatar";
 import { momentMediaUrl } from "../lib/auth";
 import { Skeleton } from "../components/skeleton";
@@ -40,6 +42,7 @@ type Reply = { id: string; body: string; sender: { displayName: string } };
 const emojis = ["❤️", "😂", "😍", "👏", "🔥", "🥹", "✨"];
 const SLIDE = 7000;
 export default function Stories() {
+  const keyboard = useKeyboardHeight();
   const router = useRouter();
   const q = useLocalSearchParams<{ momentId?: string; memory?: string; mine?: string }>();
   const start = Array.isArray(q.momentId) ? q.momentId[0] : q.momentId;
@@ -396,7 +399,7 @@ export default function Stories() {
           {moment.sticker}
         </Text>
       ) : null}
-      <View style={s.bottom}>
+      <View style={[s.bottom, keyboard > 0 && Platform.OS === "ios" && { bottom: keyboard + 8 }]}>
         {moment.caption ? <Text style={s.caption}>{moment.caption}</Text> : null}
         {owner ? (
           <View style={s.stats}>

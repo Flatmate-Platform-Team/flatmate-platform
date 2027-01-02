@@ -150,14 +150,21 @@ test("photo upload, review, publication, editing and saving work over HTTP", asy
   assert.match(photo.headers.get("content-type"), /image\/jpeg/);
   assert.equal((await sharp(Buffer.from(await photo.arrayBuffer())).metadata()).format, "jpeg");
 
+  const second = new FormData();
+  second.append("photo", new Blob([image], { type: "image/png" }), "room2.png");
+  const secondUrl = (
+    await (await fetch(base + "/listing-media", { method: "POST", body: second })).json()
+  ).url;
+  assert.notEqual(url, secondUrl);
   const draft = {
+    exactPin: "18.521234,73.865921",
     title: "Bright shared room",
     description: "A quiet room with space for a desk.",
     city: "Pune",
     monthlyRent: 12000,
     bedrooms: 1,
     availableFrom: "2026-12-01",
-    photoUrls: [url],
+    photoUrls: [url, secondUrl],
     amenities: ["Wi-Fi"],
   };
   const created = await json("/listings", "POST", draft);
@@ -165,7 +172,11 @@ test("photo upload, review, publication, editing and saving work over HTTP", asy
   const id = created.body.listing.id;
   assert.equal(created.body.listing.reviewStatus, "PENDING");
   assert.equal((await json("/listings")).body.listings.length, 0);
-  assert.equal((await json("/listings/mine")).body.listings[0].id, id);
+  const original = (await json("/listings/mine")).body.listings[0];
+  assert.equal(original.id, id);
+  assert.equal(original.latitude, 18.521234);
+  assert.equal(original.longitude, 73.865921);
+  assert.deepEqual(original.photoUrls, [url, secondUrl]);
 
   actor = { id: "admin", role: "ADMIN" };
   const queue = (await json("/admin/listing-reviews?status=PENDING")).body.listings;
@@ -176,11 +187,17 @@ test("photo upload, review, publication, editing and saving work over HTTP", asy
   });
   assert.equal(approved.status, 200);
   assert.equal((await json("/listings")).body.listings[0].id, id);
-  assert.equal((await json("/listings/" + id)).body.listing.reviewStatus, "APPROVED");
+  const published = (await json("/listings/" + id)).body.listing;
+  assert.equal(published.reviewStatus, "APPROVED");
+  assert.deepEqual(published.photoUrls, [url, secondUrl]);
+  assert.equal(published.latitude, 18.52);
+  assert.equal(published.longitude, 73.87);
+  assert.equal((await json("/listings")).body.listings[0].latitude, 18.52);
 
   actor = { id: "viewer", role: "USER" };
   assert.equal((await json("/listings/" + id + "/save", "POST")).status, 201);
   assert.equal((await json("/listings/saved")).body.listings[0].id, id);
+  assert.equal((await json("/listings/saved")).body.listings[0].longitude, 73.87);
   actor = { id: "owner", role: "USER" };
   const edited = await json("/listings/" + id, "PATCH", { ...draft, title: "Updated shared room" });
   assert.equal(edited.body.listing.reviewStatus, "PENDING");

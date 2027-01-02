@@ -21,9 +21,31 @@ export async function listingRequest<T>(path: string, init: RequestInit = {}): P
 }
 
 export async function uploadListingPhoto(file: File): Promise<string> {
+  if (!file.size || file.size > 32 * 1024 * 1024) throw Error("Choose a photo up to 32 MB.");
+  const src = URL.createObjectURL(file);
+  const picture = new Image();
   const form = new FormData();
-  form.append("photo", file);
-  const response = await fetch(listingApiBase() + "/listing-media", {
+  try {
+    picture.src = src;
+    await picture.decode();
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 1600 / Math.max(picture.naturalWidth, picture.naturalHeight));
+    canvas.width = Math.max(1, Math.round(picture.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(picture.naturalHeight * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw Error();
+    ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    const image = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.86),
+    );
+    if (!image) throw Error();
+    form.append("photo", image, "room.jpg");
+  } catch {
+    throw Error("Can’t open this photo. Try JPEG, PNG or WebP.");
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+  const response = await fetch(listingApiBase().replace(/\/+$/, "") + "/listing-media", {
     method: "POST",
     credentials: "include",
     body: form,

@@ -1,4 +1,5 @@
 "use client";
+import { FromMatches } from "@/components/match-homes";
 
 import { prefersSavedHomes, rememberHomesView } from "@/lib/cookie-preferences";
 import { Skeleton } from "@/components/skeleton";
@@ -270,6 +271,7 @@ export default function DiscoverPage() {
             My listings ↗
           </a>
         </div>
+        <FromMatches />
         <div className="listing-view-tabs" role="group" aria-label="Listing filter">
           <button type="button" aria-pressed={!showSavedOnly} onClick={() => selectView(false)}>
             All homes

@@ -1,3 +1,4 @@
+import { ViewingRequest } from "../components/match-homes";
 import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
@@ -116,6 +117,7 @@ export default function ListingScreen() {
             Available {new Date(item.availableFrom).toLocaleDateString("en-IN")} · Listed by{" "}
             {item.owner.displayName}
           </Text>
+          <ViewingRequest id={item.id} name={item.owner.displayName} />
           <Text style={styles.label}>About this space</Text>
           <Text style={ui.muted}>{item.description}</Text>
           <Text style={styles.label}>Amenities</Text>

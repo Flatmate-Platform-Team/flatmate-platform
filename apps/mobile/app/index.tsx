@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../lib/use-reduced-motion";
 import { PolicyLinks } from "../components/policy-links";
 import { Skeleton } from "../components/skeleton";
@@ -6,8 +7,6 @@ import {
   ActivityIndicator,
   Image,
   Animated,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -21,6 +20,7 @@ import type { MobileUser } from "../lib/auth";
 
 export default function SignIn() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -108,13 +108,18 @@ export default function SignIn() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.page}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <View style={[styles.page, { paddingTop: insets.top }]}>
       <View pointerEvents="none" style={styles.glowTop} />
       <View pointerEvents="none" style={styles.glowBottom} />
+      <Image
+        source={require("../assets/flattik.png")}
+        accessibilityLabel="flattik"
+        resizeMode="contain"
+        style={styles.brand}
+      />
       <Animated.ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="on-drag"
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         style={{
@@ -124,12 +129,6 @@ export default function SignIn() {
           ],
         }}
       >
-        <Image
-          source={require("../assets/flattik-stacked.png")}
-          accessibilityLabel="flattik"
-          resizeMode="contain"
-          style={styles.brand}
-        />
         <Text style={styles.eyebrow}>YOUR NEXT CHAPTER STARTS HERE</Text>
         <Text style={styles.title}>
           {mode === "sign-in" ? "Welcome back." : "Find your people."}
@@ -263,7 +262,7 @@ export default function SignIn() {
         <PolicyLinks />
         <Text style={styles.footer}>Your sign-in session is stored securely on this device.</Text>
       </Animated.ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -291,7 +290,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 28,
-    paddingTop: 58,
+    paddingTop: 16,
     paddingBottom: 42,
   },
   loadingPage: {
@@ -302,7 +301,7 @@ const styles = StyleSheet.create({
     gap: 12,
     backgroundColor: "#080808",
   },
-  brand: { width: 130, height: 95, marginBottom: 24, alignSelf: "center" },
+  brand: { width: 130, height: 36, marginVertical: 14, alignSelf: "center" },
   eyebrow: { color: "#8798FF", fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
   title: {
     marginTop: 14,

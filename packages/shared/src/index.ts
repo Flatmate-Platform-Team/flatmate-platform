@@ -60,6 +60,8 @@ export type MessagePage = {
   person: MessagePerson;
 };
 
+export type MatchedHome = { id: string; title: string; city: string; monthlyRent: number };
+export type ListingInquiry = { matchId: string | null; sent: boolean };
 export type MatchDetails = {
   you: { id: string; displayName: string; avatarUrl: string | null };
   matches: {
@@ -68,6 +70,7 @@ export type MatchDetails = {
     person: {
       id: string;
       displayName: string;
+      listings?: MatchedHome[];
       profile: {
         bio: string | null;
         city: string | null;
@@ -150,9 +153,10 @@ export function listingDraft(listing?: ListingDetails): ListingDraft {
 }
 
 export function listingPayload(draft: ListingDraft) {
-  const { photos, amenities, ...details } = draft;
+  const { photos, amenities, areaPin, ...details } = draft;
   return {
     ...details,
+    exactPin: areaPin,
     photoUrls: photos
       .split(/\r?\n/)
       .map((value) => value.trim())
@@ -450,3 +454,5 @@ export const spotlights = [
 ] as const;
 
 export * from "./circle";
+
+export * from "./map-pin";

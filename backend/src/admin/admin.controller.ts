@@ -41,6 +41,7 @@ export class AdminController {
       orderBy: { createdAt: "desc" },
       take: 200,
       include: { owner: { select: { displayName: true } } },
+      omit: { latitude: true, longitude: true },
     });
     return { listings };
   }

@@ -1,3 +1,4 @@
+import { FromMatches } from "../components/match-homes";
 import { LazyCard } from "../components/app-ui";
 import { Skeleton } from "../components/skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -156,6 +157,7 @@ export default function Explore() {
           <Text style={styles.toggleText}>My listings ↗</Text>
         </Pressable>
       </View>
+      <FromMatches />
       <View style={styles.search}>
         <Text style={styles.searchIcon}>⌕</Text>
         <TextInput

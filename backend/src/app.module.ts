@@ -1,3 +1,4 @@
+import { ListingRequestsController } from "./listings/listing-requests.controller";
 import { ProfilePhotoController, PhotoGuard } from "./profiles/profile-photo.controller";
 import { LocalMediaController } from "./moments/local-media";
 import { Operations, OperationsController } from "./operations";
@@ -49,6 +50,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
     ProfilesController,
     ProfilePhotoController,
     ListingsController,
+    ListingRequestsController,
     ListingMediaController,
     DiscoveryController,
     MatchesController,

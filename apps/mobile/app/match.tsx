@@ -1,3 +1,4 @@
+import { MatchHomes } from "../components/match-homes";
 import { FriendActions } from "../components/friend-actions";
 import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
@@ -88,6 +89,7 @@ export default function MatchScreen() {
             >
               <Text style={styles.buttonText}>Send Message ↗</Text>
             </Pressable>
+            <MatchHomes homes={match.person.listings ?? []} />
             <FriendActions personId={match.person.id} />
             <Pressable accessibilityRole="button" onPress={() => router.replace("/discover")}>
               <Text style={ui.muted}>Keep Exploring</Text>
