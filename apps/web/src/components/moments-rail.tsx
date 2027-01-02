@@ -1,4 +1,5 @@
 "use client";
+import { avatarSrc } from "../lib/avatar";
 
 import { Skeleton } from "@/components/skeleton";
 import { MyMoments } from "./my-moments";
@@ -60,7 +61,12 @@ export function MomentsRail() {
             >
               <span className={`web-moment-ring ${item.viewedByMe ? "is-viewed" : ""}`}>
                 {item.owner.profile?.avatarUrl ? (
-                  <img src={item.owner.profile.avatarUrl} alt="" />
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={avatarSrc(item.owner.profile.avatarUrl)}
+                    alt=""
+                  />
                 ) : (
                   <b>{item.owner.displayName.charAt(0).toUpperCase()}</b>
                 )}

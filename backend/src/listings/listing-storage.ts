@@ -3,7 +3,7 @@ import { readFile, unlink, mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { MomentsStorageService } from "../moments/moments-storage.service";
 
-const validId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\.jpg$/i;
+const validId = /^(?:avatar-)?[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\.jpg$/i;
 const maxBytes = 32 * 1024 * 1024;
 const maxEntries = 256;
 const lifetime = 60_000;

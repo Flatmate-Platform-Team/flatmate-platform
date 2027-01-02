@@ -1,3 +1,4 @@
+import { useReducedMotion } from "../lib/use-reduced-motion";
 import { PolicyLinks } from "../components/policy-links";
 import { Skeleton } from "../components/skeleton";
 import { useEffect, useRef, useState } from "react";
@@ -28,14 +29,23 @@ export default function SignIn() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const reduced = useReducedMotion();
   const entrance = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (!checkingSession) {
-      entrance.setValue(0);
-      Animated.timing(entrance, { toValue: 1, duration: 520, useNativeDriver: true }).start();
+    if (checkingSession || reduced === null) return;
+    if (reduced) {
+      entrance.setValue(1);
+      return;
     }
-  }, [checkingSession, entrance]);
+    const appearance = Animated.timing(entrance, {
+      toValue: 1,
+      duration: 420,
+      useNativeDriver: true,
+    });
+    appearance.start();
+    return () => appearance.stop();
+  }, [checkingSession, entrance, reduced]);
 
   useEffect(() => {
     let active = true;
@@ -121,7 +131,9 @@ export default function SignIn() {
           style={styles.brand}
         />
         <Text style={styles.eyebrow}>YOUR NEXT CHAPTER STARTS HERE</Text>
-        <Text style={styles.title}>Welcome{"\n"}back.</Text>
+        <Text style={styles.title}>
+          {mode === "sign-in" ? "Welcome back." : "Find your people."}
+        </Text>
         <Text style={styles.description}>
           {mode === "sign-in"
             ? "Sign in to find homes and flatmates that fit your life."

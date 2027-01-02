@@ -1,4 +1,5 @@
 "use client";
+import { avatarSrc } from "../lib/avatar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { WebMoment } from "../lib/moments";
@@ -26,7 +27,12 @@ export function MyMoments({ items }: { items: WebMoment[] }) {
         {first ? (
           <span className="web-moment-ring">
             {first.owner.profile?.avatarUrl ? (
-              <img src={first.owner.profile.avatarUrl} alt="" />
+              <img
+                loading="lazy"
+                decoding="async"
+                src={avatarSrc(first.owner.profile.avatarUrl)}
+                alt=""
+              />
             ) : (
               <b>{first.owner.displayName.charAt(0).toUpperCase()}</b>
             )}

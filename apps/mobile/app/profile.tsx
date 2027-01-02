@@ -1,3 +1,7 @@
+import { avatarSrc } from "../lib/avatar";
+import * as Picker from "expo-image-picker";
+import { uploadAvatar } from "../lib/auth";
+import { Image, Alert } from "react-native";
 import { PolicyLinks } from "../components/policy-links";
 import { Skeleton } from "../components/skeleton";
 import { useEffect, useState } from "react";
@@ -10,6 +14,7 @@ import { mobileApiRequest } from "../lib/auth";
 import MomentRail from "../components/moment-rail";
 
 type FlatmateProfile = {
+  avatarUrl?: string | null;
   city: string | null;
   bio: string | null;
   budgetMin: number | null;
@@ -92,6 +97,38 @@ export default function Profile() {
     ? `${profile?.budgetMin !== null && profile?.budgetMin !== undefined ? `₹${profile.budgetMin.toLocaleString("en-IN")}` : "Any"} – ${profile?.budgetMax !== null && profile?.budgetMax !== undefined ? `₹${profile.budgetMax.toLocaleString("en-IN")}` : "Any"}`
     : "Not added";
 
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoStatus, setPhotoStatus] = useState("");
+  async function changePhoto(remove = false) {
+    setPhotoBusy(true);
+    setPhotoStatus("");
+    try {
+      let avatarUrl: string | null = null;
+      if (remove) await mobileApiRequest("/profiles/me/photo", { method: "DELETE" });
+      else {
+        const result = await Picker.launchImageLibraryAsync({
+          mediaTypes: ["images"],
+          allowsEditing: true,
+          aspect: [1, 1],
+          quality: 0.82,
+          preferredAssetRepresentationMode:
+            Picker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+        });
+        if (result.canceled) return;
+        const file = result.assets[0];
+        avatarUrl = await uploadAvatar(file.uri, file.mimeType ?? "image/jpeg");
+      }
+      setProfile((prev) => ({
+        ...(prev ?? { city: null, bio: null, budgetMin: null, budgetMax: null }),
+        avatarUrl,
+      }));
+      setPhotoStatus(remove ? "Photo removed." : "Photo saved.");
+    } catch (e) {
+      setPhotoStatus(e instanceof Error ? e.message : "Could not update your photo.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
   async function leave() {
     setSigningOut(true);
     await signOut();
@@ -193,7 +230,14 @@ export default function Profile() {
             style={[styles.avatar, !hasMoments && { borderColor: "#555560" }]}
             onPress={() => router.push(hasMoments ? "/stories?mine=1" : "/capture")}
           >
-            <Text style={styles.avatarText}>{name.trim().charAt(0).toUpperCase()}</Text>
+            {profile?.avatarUrl ? (
+              <Image
+                style={{ width: 76, height: 76, borderRadius: 38 }}
+                source={{ uri: avatarSrc(profile.avatarUrl) }}
+              />
+            ) : (
+              <Text style={styles.avatarText}>{name.trim().charAt(0).toUpperCase()}</Text>
+            )}
           </Pressable>
           <Pressable
             hitSlop={7}
@@ -205,6 +249,39 @@ export default function Profile() {
             <Text style={styles.avatarEdit}>＋</Text>
           </Pressable>
         </View>
+        <View style={{ flexDirection: "row", gap: 16 }}>
+          <Pressable
+            accessibilityRole="button"
+            disabled={photoBusy || savingProfile || loading || !user}
+            onPress={() => void changePhoto()}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <Text style={styles.editText}>
+              {photoBusy ? "Please wait…" : profile?.avatarUrl ? "Change photo" : "Add photo"}
+            </Text>
+          </Pressable>
+          {profile?.avatarUrl ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={photoBusy || savingProfile}
+              onPress={() =>
+                Alert.alert("Remove photo?", "Your initials will appear instead.", [
+                  { text: "Cancel", style: "cancel" },
+                  { text: "Remove", style: "destructive", onPress: () => void changePhoto(true) },
+                ])
+              }
+              style={{ minHeight: 44, justifyContent: "center" }}
+            >
+              <Text style={{ color: palette.danger }}>Remove</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <Text style={ui.muted}>Anyone with the photo link can view it.</Text>
+        {photoStatus ? (
+          <Text style={ui.muted} accessibilityLiveRegion="polite">
+            {photoStatus}
+          </Text>
+        ) : null}
         <Text style={styles.name}>{name}</Text>
         <Text style={styles.email}>{user?.email ?? "Sign in to see your profile"}</Text>
         <View style={styles.badges}>
@@ -227,7 +304,7 @@ export default function Profile() {
             <Text style={styles.editText}>＋ Add</Text>
           </Pressable>
         </View>
-        <MomentRail onActiveChange={setHasMoments} compact />
+        <MomentRail ownPhoto={profile?.avatarUrl ?? null} onActiveChange={setHasMoments} compact />
         <View style={styles.privacyRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.linkTitle}>Allow public Moments</Text>

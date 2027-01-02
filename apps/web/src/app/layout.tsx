@@ -1,6 +1,7 @@
 import CookieConsent from "@/components/cookie-consent";
 import "./globals.css";
 import "./moments.css";
+import "./motion.css";
 
 export const metadata = {
   title: "flattik — Find your people. Find your place.",

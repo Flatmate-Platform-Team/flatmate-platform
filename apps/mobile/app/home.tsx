@@ -1,8 +1,18 @@
+import { avatarSrc } from "../lib/avatar";
+import { Image } from "react-native";
+import Spotlight from "../components/spotlight";
 import { Skeleton } from "../components/skeleton";
 import { useCallback, useState } from "react";
 import { ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
-import { AppFrame, ActionButton, Eyebrow, SectionTitle, palette } from "../components/app-ui";
+import {
+  LazyCard,
+  AppFrame,
+  ActionButton,
+  Eyebrow,
+  SectionTitle,
+  palette,
+} from "../components/app-ui";
 import { mobileApiRequest } from "../lib/auth";
 import MomentRail from "../components/moment-rail";
 
@@ -100,55 +110,36 @@ export default function Home() {
             hasMoments && { borderColor: palette.blueLight, borderWidth: 3 },
           ]}
         >
-          <Text style={styles.userInitial}>{name.charAt(0).toUpperCase()}</Text>
+          {data.avatarUrl ? (
+            <Image
+              source={{ uri: avatarSrc(data.avatarUrl) }}
+              style={{ width: 41, height: 41, borderRadius: 21 }}
+            />
+          ) : (
+            <Text style={styles.userInitial}>{name.charAt(0).toUpperCase()}</Text>
+          )}
         </Pressable>
       </View>
 
-      <View style={styles.hero}>
-        <View style={styles.heroOverlay} />
-        <View style={styles.heroContent}>
-          <Eyebrow>THE RIGHT PEOPLE. A BETTER HOME.</Eyebrow>
-          <Text style={styles.heroTitle}>Find Your{"\n"}Next Flatmate</Text>
-          <Text style={styles.heroSubtitle}>Better living starts with the right people.</Text>
-          <ActionButton label="Discover flatmates  →" onPress={() => router.push("/discover")} />
-        </View>
-        <View style={styles.heroOrb} />
+      <Spotlight flatmates={data.flatmates} total={data.total} />
+      <View style={styles.quickRow}>
+        {(
+          [
+            { name: "Flatmates", count: data.flatmates + " profiles", url: "/discover" },
+            { name: "Explore homes", count: data.total + " listings", url: "/explore" },
+          ] as const
+        ).map((item) => (
+          <Pressable
+            accessibilityRole="button"
+            key={item.name}
+            onPress={() => router.push(item.url)}
+            style={({ pressed }) => [styles.quick, pressed && { backgroundColor: "#1e2540" }]}
+          >
+            <Text style={styles.quickTitle}>{item.name} ↗</Text>
+            <Text style={styles.quickCount}>{item.count}</Text>
+          </Pressable>
+        ))}
       </View>
-
-      <View>
-        <SectionTitle title="Make your next move" />
-        <View style={styles.featureRow}>
-          <View style={[styles.featureCard, { backgroundColor: "#304ffe" }]}>
-            <View style={styles.imageShade} />
-            <Text style={styles.featureEyebrow}>YOUR PEOPLE</Text>
-            <Text style={styles.featureTitle}>Find a{"\n"}flatmate</Text>
-            <Text style={styles.featureMeta}>{data.flatmates} profiles available </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push("/discover")}
-              style={styles.featureLink}
-            >
-              <Text style={styles.featureLinkText}>Explore ↗</Text>
-            </Pressable>
-          </View>
-          <View style={[styles.featureCard, { backgroundColor: "#343757" }]}>
-            <View style={styles.imageShade} />
-            <Text style={styles.featureEyebrow}>YOUR NEXT ADDRESS</Text>
-            <Text style={styles.featureTitle}>Explore{"\n"}flats</Text>
-            <Text style={styles.featureMeta}>
-              <Text style={styles.yellow}>{data.total}</Text> active listings
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push("/explore")}
-              style={styles.featureLink}
-            >
-              <Text style={styles.featureLinkText}>Explore ↗</Text>
-            </Pressable>
-          </View>
-        </View>
-      </View>
-
       <View>
         <SectionTitle title="Flatmate compatibility" />
         <View style={styles.aiCard}>
@@ -180,81 +171,87 @@ export default function Home() {
         </View>
       </View>
 
-      <View>
-        <SectionTitle
-          title="Recently added flats"
-          action="See all  →"
-          onAction={() => router.push("/explore")}
-        />
-        {cities.length > 1 && (
-          <View style={styles.nearbyRow}>
-            {["", ...cities].map((c) => (
-              <Pressable
-                key={c}
-                accessibilityRole="button"
-                accessibilityState={{ selected: selected === c }}
-                onPress={() => setCity(c)}
-                style={[styles.nearbyChip, selected === c && styles.nearbySelected]}
+      <LazyCard>
+        {(visible) => (
+          <>
+            <SectionTitle
+              title="Recently added flats"
+              action="See all  →"
+              onAction={() => router.push("/explore")}
+            />
+            {cities.length > 1 && (
+              <View style={styles.nearbyRow}>
+                {["", ...cities].map((c) => (
+                  <Pressable
+                    key={c}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: selected === c }}
+                    onPress={() => setCity(c)}
+                    style={[styles.nearbyChip, selected === c && styles.nearbySelected]}
+                  >
+                    <Text style={[styles.nearbyText, selected === c && styles.nearbyTextSelected]}>
+                      {c || "All cities"}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            {saveError && (
+              <Text accessibilityRole="alert" style={styles.aiCopy}>
+                {saveError}
+              </Text>
+            )}
+            {!featured.length && <Text style={styles.aiCopy}>No active listings yet.</Text>}
+            {featured.map((home) => (
+              <ImageBackground
+                key={home.id}
+                source={
+                  visible && home.photoUrls[0]
+                    ? { uri: mobileListingPhotoUrl(home.photoUrls[0]) }
+                    : undefined
+                }
+                imageStyle={styles.listingImage}
+                style={[styles.listingCard, { marginTop: 12 }]}
               >
-                <Text style={[styles.nearbyText, selected === c && styles.nearbyTextSelected]}>
-                  {c || "All cities"}
-                </Text>
-              </Pressable>
+                <View style={styles.imageShade} />
+                <View style={styles.verified}>
+                  <Text style={styles.verifiedText}>
+                    {home.photoUrls[0] ? "COMMUNITY LISTING" : "NO PHOTO YET"}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.listingDetails}
+                  onPress={() => router.push({ pathname: "/listing", params: { id: home.id } })}
+                >
+                  <Text style={styles.listingPlace}>
+                    {[home.neighborhood, home.city].filter(Boolean).join(" · ")}
+                  </Text>
+                  <Text numberOfLines={2} style={styles.listingTitle}>
+                    {home.title} ↗
+                  </Text>
+                  <Text style={styles.listingPrice}>
+                    ₹{home.monthlyRent.toLocaleString("en-IN")}
+                    <Text style={styles.listingMonth}> / month</Text>
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={(home.saved ? "Unsave " : "Save ") + home.title}
+                  accessibilityState={{ selected: home.saved }}
+                  disabled={!!busy}
+                  onPress={() => toggle(home.id, home.saved)}
+                  style={styles.saveButton}
+                >
+                  <Text style={[styles.saveIcon, home.saved && styles.savedIcon]}>
+                    {busy === home.id ? "…" : home.saved ? "♥" : "♡"}
+                  </Text>
+                </Pressable>
+              </ImageBackground>
             ))}
-          </View>
+          </>
         )}
-        {saveError && (
-          <Text accessibilityRole="alert" style={styles.aiCopy}>
-            {saveError}
-          </Text>
-        )}
-        {!featured.length && <Text style={styles.aiCopy}>No active listings yet.</Text>}
-        {featured.map((home) => (
-          <ImageBackground
-            key={home.id}
-            source={
-              home.photoUrls[0] ? { uri: mobileListingPhotoUrl(home.photoUrls[0]) } : undefined
-            }
-            imageStyle={styles.listingImage}
-            style={[styles.listingCard, { marginTop: 12 }]}
-          >
-            <View style={styles.imageShade} />
-            <View style={styles.verified}>
-              <Text style={styles.verifiedText}>
-                {home.photoUrls[0] ? "COMMUNITY LISTING" : "NO PHOTO YET"}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              style={styles.listingDetails}
-              onPress={() => router.push({ pathname: "/listing", params: { id: home.id } })}
-            >
-              <Text style={styles.listingPlace}>
-                {[home.neighborhood, home.city].filter(Boolean).join(" · ")}
-              </Text>
-              <Text numberOfLines={2} style={styles.listingTitle}>
-                {home.title} ↗
-              </Text>
-              <Text style={styles.listingPrice}>
-                ₹{home.monthlyRent.toLocaleString("en-IN")}
-                <Text style={styles.listingMonth}> / month</Text>
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={(home.saved ? "Unsave " : "Save ") + home.title}
-              accessibilityState={{ selected: home.saved }}
-              disabled={!!busy}
-              onPress={() => toggle(home.id, home.saved)}
-              style={styles.saveButton}
-            >
-              <Text style={[styles.saveIcon, home.saved && styles.savedIcon]}>
-                {busy === home.id ? "…" : home.saved ? "♥" : "♡"}
-              </Text>
-            </Pressable>
-          </ImageBackground>
-        ))}
-      </View>
+      </LazyCard>
 
       <View>
         <SectionTitle
@@ -262,7 +259,7 @@ export default function Home() {
           action="See all  →"
           onAction={() => router.push("/stories")}
         />
-        <MomentRail onActiveChange={setHasMoments} />
+        <MomentRail ownPhoto={data.avatarUrl} onActiveChange={setHasMoments} />
       </View>
     </AppFrame>
   );
@@ -291,66 +288,20 @@ const styles = StyleSheet.create({
     backgroundColor: "#252525",
   },
   userInitial: { color: palette.white, fontSize: 18, fontWeight: "900" },
-  hero: {
-    minHeight: 310,
-    justifyContent: "flex-end",
-    overflow: "hidden",
-    borderRadius: 26,
-    backgroundColor: palette.blue,
-  },
-  heroImage: { borderRadius: 26, opacity: 0.5 },
-  heroOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(20,32,114,0.74)" },
-  heroContent: { zIndex: 1, padding: 22, gap: 10 },
-  heroTitle: {
-    color: palette.white,
-    fontSize: 33,
-    lineHeight: 36,
-    fontWeight: "900",
-    letterSpacing: -1,
-  },
-  heroSubtitle: { maxWidth: 245, marginBottom: 7, color: "#F3F4FF", fontSize: 13, lineHeight: 19 },
-  heroOrb: {
-    position: "absolute",
-    top: -72,
-    right: -51,
-    width: 210,
-    height: 210,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)",
-    borderRadius: 105,
-    backgroundColor: "rgba(82,109,255,0.35)",
-  },
-  featureRow: { flexDirection: "row", gap: 12 },
-  featureCard: {
+  quickRow: { flexDirection: "row", gap: 10 },
+  quick: {
     flex: 1,
-    minHeight: 205,
-    justifyContent: "flex-end",
-    overflow: "hidden",
-    padding: 14,
-    borderRadius: 21,
-    backgroundColor: "#222",
+    padding: 15,
+    backgroundColor: palette.card,
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: 18,
+    gap: 6,
   },
-  featureImage: { borderRadius: 21, opacity: 0.62 },
-  imageShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.45)" },
-  featureEyebrow: { color: "#E4E7FF", fontSize: 8, fontWeight: "900", letterSpacing: 1.1 },
-  featureTitle: {
-    marginTop: 7,
-    color: palette.white,
-    fontSize: 20,
-    lineHeight: 22,
-    fontWeight: "900",
-  },
-  featureMeta: { marginTop: 5, color: "#E4E4E7", fontSize: 10 },
+  quickTitle: { color: palette.white, fontSize: 15, fontWeight: "800" },
+  quickCount: { color: "#c1c8ff", fontSize: 13, fontWeight: "500" },
+  imageShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.52)" },
   yellow: { color: palette.yellow, fontWeight: "900" },
-  featureLink: {
-    alignSelf: "flex-start",
-    marginTop: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 11,
-    backgroundColor: palette.blue,
-  },
-  featureLinkText: { color: palette.white, fontSize: 10, fontWeight: "800" },
   aiCard: {
     overflow: "hidden",
     padding: 18,

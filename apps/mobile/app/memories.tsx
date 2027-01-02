@@ -1,3 +1,4 @@
+import { LazyCard } from "../components/app-ui";
 import { momentMediaUrl } from "../lib/auth";
 import { Skeleton } from "../components/skeleton";
 import { useCallback, useState } from "react";
@@ -69,35 +70,41 @@ export default function Memories() {
         </View>
       ) : null}
       {items.map((m) => (
-        <View key={m.id} style={s.card}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/stories?momentId=${encodeURIComponent(m.id)}&memory=true`)}
-            style={s.media}
-          >
-            {m.mediaType === "PHOTO" ? (
-              <Image
-                source={{ uri: momentMediaUrl(m.mediaUrl) }}
-                resizeMode="cover"
-                style={StyleSheet.absoluteFill}
-              />
-            ) : (
-              <Text style={s.video}>▶ Video Moment</Text>
-            )}
-            {m.expired ? <Text style={s.expired}>EXPIRED · PRIVATE</Text> : null}
-          </Pressable>
-          <View style={s.copy}>
-            <Text style={s.name}>{m.owner.displayName}</Text>
-            <Text numberOfLines={2} style={ui.muted}>
-              {m.caption || "A moment worth keeping."}
-            </Text>
-            <Pressable disabled={working === m.id} onPress={() => void remove(m.id)}>
-              <Text style={s.remove}>
-                {working === m.id ? "Removing…" : "Remove from Memories"}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
+        <LazyCard key={m.id} style={s.card}>
+          {(visible) => (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push(`/stories?momentId=${encodeURIComponent(m.id)}&memory=true`)
+                }
+                style={s.media}
+              >
+                {m.mediaType === "PHOTO" ? (
+                  <Image
+                    source={visible ? { uri: momentMediaUrl(m.mediaUrl) } : undefined}
+                    resizeMode="cover"
+                    style={StyleSheet.absoluteFill}
+                  />
+                ) : (
+                  <Text style={s.video}>▶ Video Moment</Text>
+                )}
+                {m.expired ? <Text style={s.expired}>EXPIRED · PRIVATE</Text> : null}
+              </Pressable>
+              <View style={s.copy}>
+                <Text style={s.name}>{m.owner.displayName}</Text>
+                <Text numberOfLines={2} style={ui.muted}>
+                  {m.caption || "A moment worth keeping."}
+                </Text>
+                <Pressable disabled={working === m.id} onPress={() => void remove(m.id)}>
+                  <Text style={s.remove}>
+                    {working === m.id ? "Removing…" : "Remove from Memories"}
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          )}
+        </LazyCard>
       ))}
     </AppFrame>
   );

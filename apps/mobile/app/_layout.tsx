@@ -1,3 +1,4 @@
+import { useReducedMotion } from "../lib/use-reduced-motion";
 import Constants from "expo-constants";
 import { useEffect } from "react";
 import { useRouter } from "expo-router";
@@ -7,6 +8,7 @@ import { StatusBar } from "expo-status-bar";
 
 export default function Layout() {
   const router = useRouter();
+  const reduced = useReducedMotion();
   useEffect(() => {
     if (Constants.executionEnvironment === "storeClient" || Platform.OS === "web") return;
     let active = true;
@@ -48,7 +50,13 @@ export default function Layout() {
   return (
     <>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#080808" } }} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: reduced === false ? "fade_from_bottom" : "none",
+          contentStyle: { backgroundColor: "#080808" },
+        }}
+      />
     </>
   );
 }

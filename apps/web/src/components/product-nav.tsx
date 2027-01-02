@@ -1,3 +1,4 @@
+import { avatarSrc } from "../lib/avatar";
 import Link from "next/link";
 
 const links = [
@@ -10,7 +11,15 @@ const links = [
   ["Profile", "/profile"],
 ];
 
-export function ProductNav({ active = "Discover", name = "" }: { active?: string; name?: string }) {
+export function ProductNav({
+  active = "Discover",
+  name = "",
+  avatarUrl,
+}: {
+  active?: string;
+  name?: string;
+  avatarUrl?: string | null;
+}) {
   return (
     <header className="product-nav">
       <Link className="product-logo" href="/dashboard" aria-label="flattik dashboard">
@@ -29,7 +38,11 @@ export function ProductNav({ active = "Discover", name = "" }: { active?: string
         ))}
       </nav>
       <Link className="product-avatar" href="/profile" aria-label="Open profile">
-        {name.trim().charAt(0).toUpperCase() || "◯"}
+        {avatarUrl ? (
+          <img className="ft-face" src={avatarSrc(avatarUrl)} alt="" />
+        ) : (
+          name.trim().charAt(0).toUpperCase() || "◯"
+        )}
       </Link>
     </header>
   );

@@ -1,3 +1,4 @@
+import { avatarSrc } from "../lib/avatar";
 import { momentMediaUrl } from "../lib/auth";
 import { Skeleton } from "../components/skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -358,7 +359,7 @@ export default function Stories() {
       </View>
       <View style={s.header}>
         {moment.owner.profile?.avatarUrl ? (
-          <Image source={{ uri: moment.owner.profile.avatarUrl }} style={s.avatar} />
+          <Image source={{ uri: avatarSrc(moment.owner.profile.avatarUrl) }} style={s.avatar} />
         ) : (
           <View style={s.avatarFallback}>
             <Text style={s.avatarText}>{moment.owner.displayName[0]}</Text>

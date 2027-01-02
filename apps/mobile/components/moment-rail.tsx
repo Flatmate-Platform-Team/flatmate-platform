@@ -1,3 +1,5 @@
+import { useLazyRail } from "../lib/use-lazy-rail";
+import { avatarSrc } from "../lib/avatar";
 import { Skeleton } from "./skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -24,12 +26,15 @@ const filters = [
 ];
 export default function MomentRail({
   compact = false,
+  ownPhoto,
   onActiveChange,
 }: {
   compact?: boolean;
+  ownPhoto?: string | null;
   onActiveChange?: (active: boolean) => void;
 }) {
   const router = useRouter();
+  const rail = useLazyRail(68 + 14);
   const [moments, setMoments] = useState<Moment[]>([]);
   const [me, setMe] = useState("");
   const [filter, setFilter] = useState("ALL");
@@ -74,6 +79,7 @@ export default function MomentRail({
   }, [filter, moments, me]);
   const own = moments.filter((m) => m.ownerId === me && Date.parse(m.expiresAt) > Date.now());
   const active = own.length > 0;
+  const myPhoto = ownPhoto === undefined ? own[0]?.owner.profile?.avatarUrl : ownPhoto;
   useEffect(() => onActiveChange?.(active), [active, onActiveChange]);
   useEffect(() => {
     if (!moments.length) return;
@@ -105,7 +111,12 @@ export default function MomentRail({
           ))}
         </ScrollView>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail}>
+      <ScrollView
+        horizontal
+        {...rail.scrollProps}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={s.rail}
+      >
         <View style={s.item}>
           <View>
             <Pressable
@@ -114,8 +125,8 @@ export default function MomentRail({
               onPress={() => router.push(active ? "/stories?mine=1" : "/capture")}
             >
               <View style={[s.ownRing, !active && { borderColor: "#555560" }]}>
-                {own[0]?.owner.profile?.avatarUrl ? (
-                  <Image source={{ uri: own[0].owner.profile.avatarUrl }} style={s.avatar} />
+                {myPhoto ? (
+                  <Image source={{ uri: avatarSrc(myPhoto) }} style={s.avatar} />
                 ) : (
                   <View style={s.fallback}>
                     <Text style={s.initial}>You</Text>
@@ -135,7 +146,7 @@ export default function MomentRail({
           </View>
           <Text style={s.name}>My Moment</Text>
         </View>
-        {groups.map(({ owner, moments: list }) => {
+        {groups.map(({ owner, moments: list }, i) => {
           const unseen = list.some((m) => !m.viewedByMe);
           const lead = list.find((m) => !m.viewedByMe) ?? list[0];
           return (
@@ -151,8 +162,8 @@ export default function MomentRail({
                 style={s.ring}
               >
                 <View style={s.pad}>
-                  {owner.profile?.avatarUrl ? (
-                    <Image source={{ uri: owner.profile.avatarUrl }} style={s.avatar} />
+                  {i < rail.until && owner.profile?.avatarUrl ? (
+                    <Image source={{ uri: avatarSrc(owner.profile.avatarUrl) }} style={s.avatar} />
                   ) : (
                     <View style={s.fallback}>
                       <Text style={s.initial}>{owner.displayName[0]?.toUpperCase()}</Text>

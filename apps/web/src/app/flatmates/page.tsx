@@ -1,5 +1,6 @@
 "use client";
 
+import { avatarSrc } from "../../lib/avatar";
 import { Skeleton } from "@/components/skeleton";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -19,6 +20,7 @@ type Person = {
   displayName: string;
   liked: boolean;
   profile: {
+    avatarUrl?: string | null;
     bio: string | null;
     city: string | null;
     budgetMin: number | null;
@@ -346,7 +348,15 @@ export default function FlatmatesPage() {
             >
               <div className="swipe-card-visual">
                 <span className="swipe-avatar" aria-hidden="true">
-                  {currentPerson.displayName.trim().charAt(0).toUpperCase()}
+                  {currentPerson.profile?.avatarUrl ? (
+                    <img
+                      className="ft-face"
+                      alt=""
+                      src={avatarSrc(currentPerson.profile.avatarUrl)}
+                    />
+                  ) : (
+                    currentPerson.displayName.trim().charAt(0).toUpperCase()
+                  )}
                 </span>
                 <span
                   className={`swipe-stamp${dragX >= 0 ? " like-stamp" : " pass-stamp"}`}

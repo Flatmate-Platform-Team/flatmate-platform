@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/skeleton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Spotlight } from "../../components/spotlight";
 import { ProductNav } from "../../components/product-nav";
 import { MomentsRail } from "../../components/moments-rail";
 
@@ -91,7 +92,7 @@ export default function DashboardPage() {
   const firstName = data.name.split(" ")[0];
   return (
     <main className="product-page">
-      <ProductNav active="Discover" name={data.name} />
+      <ProductNav active="Discover" name={data.name} avatarUrl={data.avatarUrl} />
       <div className="dashboard-shell">
         <section className="dashboard-greeting">
           <div>
@@ -112,76 +113,18 @@ export default function DashboardPage() {
           </Link>
         </section>
 
-        <section className="dashboard-hero">
-          <div className="dashboard-hero-copy">
-            <p className="dashboard-kicker">GOOD LIVING STARTS WITH THE RIGHT PEOPLE</p>
-            <h2>
-              Find Your
-              <br />
-              Next Flatmate
-            </h2>
-            <p>Better living starts with the right people.</p>
-            <Link className="dashboard-primary" href="/flatmates">
-              Discover flatmates <span>↗</span>
-            </Link>
-          </div>
-          <div className="dashboard-hero-orbit" aria-hidden="true">
-            <span>01</span>
-            <span>02</span>
-            <span>03</span>
-          </div>
-          <div className="dashboard-hero-note">
-            <strong>{`${data.flatmates} profiles to explore`}</strong>
-            <span>Live from your discovery list</span>
-          </div>
-        </section>
-
-        <section className="dashboard-section">
-          <div className="dashboard-section-title">
-            <div>
-              <p className="dashboard-kicker">EXPLORE WHAT’S NEXT</p>
-              <h2>Make your next move.</h2>
-            </div>
-            <Link href="/discover">
-              Browse all <span>↗</span>
-            </Link>
-          </div>
-          <div className="dashboard-feature-grid">
-            <article className="dashboard-feature dashboard-feature-people">
-              <div
-                className="feature-image-people"
-                aria-hidden
-                style={{ background: "radial-gradient(circle at 75% 15%,#526dff,#101634 65%)" }}
-              />{" "}
-              <div className="dashboard-feature-content">
-                <span className="feature-label">YOUR PEOPLE</span>
-                <h3>Find a flatmate</h3>
-                <p>{`${data.flatmates} profiles available`}</p>
-                <Link href="/flatmates">
-                  Explore flatmates <span>↗</span>
-                </Link>
-              </div>
-            </article>
-            <article className="dashboard-feature dashboard-feature-homes">
-              <div
-                className="feature-image-home"
-                aria-hidden
-                style={{ background: "linear-gradient(135deg,#151515,#35417b)" }}
-              />{" "}
-              <div className="dashboard-feature-content">
-                <span className="feature-label">YOUR NEXT ADDRESS</span>
-                <h3>Explore flats</h3>
-                <p>
-                  <strong>{data.total}</strong> active listings
-                </p>
-                <Link href="/discover">
-                  Explore homes <span>↗</span>
-                </Link>
-              </div>
-            </article>
-          </div>
-        </section>
-
+        <Spotlight counts={{ flatmates: data.flatmates, total: data.total }} />
+        <div className="ft-shortcuts">
+          <Link href="/flatmates">
+            Flatmates <span>{data.flatmates} profiles ↗</span>
+          </Link>
+          <Link href="/discover">
+            Explore homes <span>{data.total} listings ↗</span>
+          </Link>
+          <Link href="/household">
+            Household <span>Chores & expenses ↗</span>
+          </Link>
+        </div>
         <section className="dashboard-ai-card">
           <div>
             <p className="dashboard-kicker">FLATMATE COMPATIBILITY</p>
@@ -236,18 +179,15 @@ export default function DashboardPage() {
                 const isSaved = listing.saved;
                 return (
                   <article className="dashboard-listing" key={listing.id}>
-                    <div
-                      className="dashboard-listing-image"
-                      style={{
-                        backgroundImage: listing.photoUrls[0]
-                          ? "url(" +
-                            JSON.stringify(
-                              listingPhotoUrl(listing.photoUrls[0], listingApiBase()),
-                            ) +
-                            ")"
-                          : "linear-gradient(120deg,#172558,#151515)",
-                      }}
-                    >
+                    <div className="dashboard-listing-image ft-lazy">
+                      {listing.photoUrls[0] && (
+                        <img
+                          loading="lazy"
+                          decoding="async"
+                          alt=""
+                          src={listingPhotoUrl(listing.photoUrls[0], listingApiBase())}
+                        />
+                      )}
                       <span>{listing.photoUrls[0] ? "COMMUNITY LISTING" : "NO PHOTO YET"}</span>
                       <button
                         disabled={!!busy}

@@ -381,7 +381,7 @@ export default function StoriesPage() {
           {deck.map((item) => (
             <button key={item.id} className="web-moment-card" onClick={() => setSelected(item.id)}>
               {item.mediaType === "PHOTO" ? (
-                <img src={momentMediaUrl(item.mediaUrl)} alt="" />
+                <img loading="lazy" decoding="async" src={momentMediaUrl(item.mediaUrl)} alt="" />
               ) : (
                 <video src={momentMediaUrl(item.mediaUrl)} muted preload="metadata" />
               )}
@@ -428,6 +428,8 @@ export default function StoriesPage() {
                     <video src={preview} controls style={{ filter: mediaFilter(filter) }} />
                   ) : (
                     <img
+                      loading="lazy"
+                      decoding="async"
                       src={preview}
                       alt="Moment preview"
                       style={{ filter: mediaFilter(filter) }}
@@ -558,7 +560,12 @@ export default function StoriesPage() {
                 </div>
                 <div className="web-moment-media">
                   {detail.mediaType === "PHOTO" ? (
-                    <img src={momentMediaUrl(detail.mediaUrl)} alt="Moment" />
+                    <img
+                      loading="lazy"
+                      decoding="async"
+                      src={momentMediaUrl(detail.mediaUrl)}
+                      alt="Moment"
+                    />
                   ) : (
                     <video
                       src={momentMediaUrl(detail.mediaUrl)}

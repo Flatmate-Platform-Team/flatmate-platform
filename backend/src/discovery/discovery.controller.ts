@@ -59,7 +59,10 @@ export class DiscoveryController {
     const homes = listingBrowse({});
     const fields = { city: true, budgetMin: true, budgetMax: true, preferences: true } as const;
     const [profile, flatmates, people, total, listings] = await Promise.all([
-      this.prisma.profile.findUnique({ where: { userId: member.id }, select: fields }),
+      this.prisma.profile.findUnique({
+        where: { userId: member.id },
+        select: { ...fields, avatarUrl: true },
+      }),
       this.prisma.user.count({ where }),
       this.prisma.user.findMany({
         where,
@@ -95,6 +98,7 @@ export class DiscoveryController {
         .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.compared - a.compared)[0] ?? null;
     return {
       name: member.displayName,
+      avatarUrl: profile?.avatarUrl,
       city: profile?.city,
       flatmates,
       total,
@@ -115,7 +119,14 @@ export class DiscoveryController {
         id: true,
         displayName: true,
         profile: {
-          select: { bio: true, city: true, budgetMin: true, budgetMax: true, preferences: true },
+          select: {
+            avatarUrl: true,
+            bio: true,
+            city: true,
+            budgetMin: true,
+            budgetMax: true,
+            preferences: true,
+          },
         },
       },
     });

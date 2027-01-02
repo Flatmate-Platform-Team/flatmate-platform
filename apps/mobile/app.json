@@ -24,7 +24,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose a photo or video for your Moment."
+          "photosPermission": "Choose a profile photo or add a photo or video to a Moment."
         }
       ]
     ],

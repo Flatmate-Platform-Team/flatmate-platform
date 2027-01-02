@@ -1,3 +1,4 @@
+import { avatarSrc } from "../lib/avatar";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { palette } from "./app-ui";
 
@@ -13,7 +14,7 @@ export function MessageAvatar({
   return (
     <View style={[styles.avatar, large && styles.large]} accessibilityLabel={name}>
       {url ? (
-        <Image source={{ uri: url }} style={styles.image} />
+        <Image source={{ uri: avatarSrc(url) }} style={styles.image} />
       ) : (
         <Text style={styles.initial}>{name.trim().charAt(0).toUpperCase()}</Text>
       )}

@@ -1,3 +1,4 @@
+import { LazyCard } from "../components/app-ui";
 import { Skeleton } from "../components/skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -372,93 +373,99 @@ export default function Explore() {
         </View>
       )}
       {cards.map((home) => (
-        <View key={home.id} style={styles.propertyCard}>
-          <ImageBackground
-            source={
-              home.photoUrls?.[0] ? { uri: mobileListingPhotoUrl(home.photoUrls[0]) } : undefined
-            }
-            style={styles.photoArea}
-            imageStyle={{ borderRadius: 20 }}
-          >
-            <View style={styles.photoShade} />
-            {!home.photoUrls?.[0] && (
-              <Text accessibilityElementsHidden style={styles.houseIcon}>
-                ⌂
-              </Text>
-            )}
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>COMMUNITY LISTING</Text>
-            </View>
-            <View style={styles.photoActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  saved.includes(home.id) ? "Remove saved listing" : "Save listing"
+        <LazyCard key={home.id} style={styles.propertyCard}>
+          {(visible) => (
+            <>
+              <ImageBackground
+                source={
+                  visible && home.photoUrls?.[0]
+                    ? { uri: mobileListingPhotoUrl(home.photoUrls[0]) }
+                    : undefined
                 }
-                accessibilityState={{
-                  selected: saved.includes(home.id),
-                  disabled: busyId === home.id,
-                }}
-                disabled={busyId === home.id}
-                onPress={() => void toggleSave(home.id)}
-                style={styles.roundButton}
+                style={styles.photoArea}
+                imageStyle={{ borderRadius: 20 }}
               >
-                <Text style={[styles.roundIcon, saved.includes(home.id) && styles.savedIcon]}>
-                  {busyId === home.id ? "…" : saved.includes(home.id) ? "♥" : "♡"}
+                <View style={styles.photoShade} />
+                {!home.photoUrls?.[0] && (
+                  <Text accessibilityElementsHidden style={styles.houseIcon}>
+                    ⌂
+                  </Text>
+                )}
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>COMMUNITY LISTING</Text>
+                </View>
+                <View style={styles.photoActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      saved.includes(home.id) ? "Remove saved listing" : "Save listing"
+                    }
+                    accessibilityState={{
+                      selected: saved.includes(home.id),
+                      disabled: busyId === home.id,
+                    }}
+                    disabled={busyId === home.id}
+                    onPress={() => void toggleSave(home.id)}
+                    style={styles.roundButton}
+                  >
+                    <Text style={[styles.roundIcon, saved.includes(home.id) && styles.savedIcon]}>
+                      {busyId === home.id ? "…" : saved.includes(home.id) ? "♥" : "♡"}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Share listing"
+                    onPress={() =>
+                      void Share.share({
+                        message: `${home.title}, ${home.neighborhood ? `${home.neighborhood}, ` : ""}${home.city} · ${money(home.monthlyRent)} per month`,
+                      })
+                    }
+                    style={styles.roundButton}
+                  >
+                    <Text style={styles.roundIcon}>↗</Text>
+                  </Pressable>
+                </View>
+                <Text style={styles.photoTitle}>{home.title}</Text>
+              </ImageBackground>
+              <View style={styles.propertyBody}>
+                <Text style={styles.location}>
+                  {home.neighborhood ? `${home.neighborhood.toUpperCase()} · ` : ""}
+                  {home.city.toUpperCase()}
                 </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Share listing"
-                onPress={() =>
-                  void Share.share({
-                    message: `${home.title}, ${home.neighborhood ? `${home.neighborhood}, ` : ""}${home.city} · ${money(home.monthlyRent)} per month`,
-                  })
-                }
-                style={styles.roundButton}
-              >
-                <Text style={styles.roundIcon}>↗</Text>
-              </Pressable>
-            </View>
-            <Text style={styles.photoTitle}>{home.title}</Text>
-          </ImageBackground>
-          <View style={styles.propertyBody}>
-            <Text style={styles.location}>
-              {home.neighborhood ? `${home.neighborhood.toUpperCase()} · ` : ""}
-              {home.city.toUpperCase()}
-            </Text>
-            <View style={styles.rentRow}>
-              <Text style={styles.rent}>
-                {money(home.monthlyRent)}
-                <Text style={styles.perMonth}> / month</Text>
-              </Text>
-              <Text style={styles.rooms}>
-                {home.bedrooms} {home.bedrooms === 1 ? "room" : "rooms"}
-              </Text>
-            </View>
-            {home.deposit !== null ? (
-              <Text style={styles.deposit}>Deposit {money(home.deposit)}</Text>
-            ) : null}
-            <View style={styles.tags}>
-              <Text style={styles.tag}>{home.furnished ? "Furnished" : "Unfurnished"}</Text>
-              <Text style={styles.tag}>
-                Available{" "}
-                {new Date(home.availableFrom).toLocaleDateString("en-IN", {
-                  day: "numeric",
-                  month: "short",
-                })}
-              </Text>
-            </View>
-            <Text style={styles.host}>Hosted by {home.owner.displayName}</Text>
-            <Text style={styles.description}>{home.description}</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: "/listing", params: { id: home.id } })}
-            >
-              <Text style={styles.cityLink}>View listing details ↗</Text>
-            </Pressable>
-          </View>
-        </View>
+                <View style={styles.rentRow}>
+                  <Text style={styles.rent}>
+                    {money(home.monthlyRent)}
+                    <Text style={styles.perMonth}> / month</Text>
+                  </Text>
+                  <Text style={styles.rooms}>
+                    {home.bedrooms} {home.bedrooms === 1 ? "room" : "rooms"}
+                  </Text>
+                </View>
+                {home.deposit !== null ? (
+                  <Text style={styles.deposit}>Deposit {money(home.deposit)}</Text>
+                ) : null}
+                <View style={styles.tags}>
+                  <Text style={styles.tag}>{home.furnished ? "Furnished" : "Unfurnished"}</Text>
+                  <Text style={styles.tag}>
+                    Available{" "}
+                    {new Date(home.availableFrom).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </Text>
+                </View>
+                <Text style={styles.host}>Hosted by {home.owner.displayName}</Text>
+                <Text style={styles.description}>{home.description}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: "/listing", params: { id: home.id } })}
+                >
+                  <Text style={styles.cityLink}>View listing details ↗</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
+        </LazyCard>
       ))}
       {resultsLoading ? (
         <Skeleton shape="card" label="Loading homes" />

@@ -1,3 +1,5 @@
+import { avatarSrc } from "../lib/avatar";
+import { Image } from "react-native";
 import { Skeleton } from "../components/skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -21,6 +23,7 @@ type Flatmate = {
   displayName: string;
   liked: boolean;
   profile: {
+    avatarUrl?: string | null;
     bio: string | null;
     city: string | null;
     budgetMin: number | null;
@@ -298,9 +301,16 @@ export default function Discover() {
               ]}
             >
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {person.displayName.trim().charAt(0).toUpperCase()}
-                </Text>
+                {person.profile?.avatarUrl ? (
+                  <Image
+                    source={{ uri: avatarSrc(person.profile.avatarUrl) }}
+                    style={{ width: 74, height: 74, borderRadius: 37 }}
+                  />
+                ) : (
+                  <Text style={styles.avatarText}>
+                    {person.displayName.trim().charAt(0).toUpperCase()}
+                  </Text>
+                )}
               </View>
               <Text style={styles.name}>{person.displayName}</Text>
               <Text style={styles.location}>{person.profile?.city || "City not added"}</Text>

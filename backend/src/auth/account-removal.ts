@@ -15,6 +15,8 @@ export class AccountRemoval {
   ) {}
 
   async erase(tx: Prisma.TransactionClient, id: string) {
+    await tx.$executeRaw`INSERT INTO "AccountMediaCleanup" ("key","kind")
+ SELECT "avatarUrl",'avatar' FROM "Profile" WHERE "userId"=${id} AND "avatarUrl" LIKE '/profile-photos/%' ON CONFLICT DO NOTHING`;
     // Preserve other active members' household. A sole owner's household cascades.
     const homes = await tx.household.findMany({
       where: { creatorId: id },
@@ -93,7 +95,9 @@ export class AccountRemoval {
     >`SELECT "key","kind" FROM "AccountMediaCleanup" LIMIT 50`;
     for (const { key, kind } of pending) {
       try {
-        if (kind === "moment") await this.storage.remove(key);
+        if (kind === "avatar" && key.startsWith("/profile-photos/avatar-"))
+          await this.photos.remove(key.slice("/profile-photos/".length));
+        else if (kind === "moment") await this.storage.remove(key);
         else if (/^\/listing-media\/[a-f0-9-]{36}\.jpg$/i.test(key)) {
           const referenced = await this.db.listing.count({ where: { photoUrls: { has: key } } });
           if (!referenced) await this.photos.remove(key.slice("/listing-media/".length));

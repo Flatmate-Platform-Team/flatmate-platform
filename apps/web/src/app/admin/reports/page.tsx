@@ -109,6 +109,8 @@ export default function AdminReportsPage() {
       <header className="shell nav">
         <a className="logo" href="/">
           <img
+            loading="lazy"
+            decoding="async"
             className="flattik-lockup"
             src="/flattik.svg"
             width="122"
@@ -179,6 +181,8 @@ export default function AdminReportsPage() {
                     />
                   ) : (
                     <img
+                      loading="lazy"
+                      decoding="async"
                       className="admin-report-media"
                       src={momentMediaUrl(report.moment.mediaUrl)}
                       alt={`Reported Moment from ${report.moment.owner.displayName} <a className="text-link" href={"/admin/safety?member="+encodeURIComponent(report.moment.owner.id)}>Review account</a>`}

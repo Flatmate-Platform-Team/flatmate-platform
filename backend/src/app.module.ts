@@ -1,3 +1,4 @@
+import { ProfilePhotoController, PhotoGuard } from "./profiles/profile-photo.controller";
 import { LocalMediaController } from "./moments/local-media";
 import { Operations, OperationsController } from "./operations";
 import { AccountController } from "./auth/account.controller";
@@ -46,6 +47,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
     AccountController,
     AuthController,
     ProfilesController,
+    ProfilePhotoController,
     ListingsController,
     ListingMediaController,
     DiscoveryController,
@@ -61,6 +63,7 @@ import { HouseholdFeaturesController } from "./moments/household-features.contro
     MessagesController,
   ],
   providers: [
+    PhotoGuard,
     Operations,
     DeviceAlerts,
     ListingStorage,

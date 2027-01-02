@@ -233,7 +233,12 @@ export function ListingForm({ id }: { id?: string }) {
               {photos.map((url) => (
                 <div key={url}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={listingPhotoUrl(url, listingApiBase())} alt="Listing photo preview" />
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={listingPhotoUrl(url, listingApiBase())}
+                    alt="Listing photo preview"
+                  />
                   <button
                     type="button"
                     onClick={() =>

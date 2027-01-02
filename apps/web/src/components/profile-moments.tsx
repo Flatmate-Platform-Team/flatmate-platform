@@ -49,7 +49,12 @@ export function ProfileMoments({ ownerId }: { ownerId?: string }) {
             className="profile-moment-thumb"
           >
             {item.mediaType === "PHOTO" ? (
-              <img src={momentMediaUrl(item.mediaUrl)} alt="Open photo Moment" />
+              <img
+                loading="lazy"
+                decoding="async"
+                src={momentMediaUrl(item.mediaUrl)}
+                alt="Open photo Moment"
+              />
             ) : (
               <video src={momentMediaUrl(item.mediaUrl)} muted preload="metadata" />
             )}

@@ -133,6 +133,25 @@ async function withSession<T>(send: (token: string) => Promise<T>): Promise<T> {
   }
 }
 
+export function uploadAvatar(uri: string, mimeType: string) {
+  return withSession(async (token) => {
+    const { File, UploadType } = await import("expo-file-system");
+    const file = new File(uri);
+    if (!file.exists || !file.size) throw new MobileApiError("Please select this photo again.");
+    if (file.size > 6291456) throw new MobileApiError("Choose a photo smaller than 6 MB.");
+    const response = await file.upload(apiBaseUrl() + "/profiles/me/photo", {
+      httpMethod: "PUT",
+      uploadType: UploadType.MULTIPART,
+      fieldName: "photo",
+      mimeType,
+      headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+    });
+    const data = JSON.parse(response.body);
+    if (response.status >= 400 || !data?.avatarUrl)
+      throw new MobileApiError(data?.message || "Couldn’t upload this picture.", response.status);
+    return data.avatarUrl as string;
+  });
+}
 export async function uploadMoment(uri: string, mime: string, parameters: Record<string, string>) {
   const base = apiBaseUrl();
   return withSession(async (token) => {

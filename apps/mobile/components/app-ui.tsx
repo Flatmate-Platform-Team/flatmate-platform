@@ -1,7 +1,10 @@
+import { createContext, useState, useContext } from "react";
+import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useReducedMotion } from "../lib/use-reduced-motion";
+import { useRef, useEffect } from "react";
+import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { getSignedInUser } from "../lib/auth";
 
@@ -37,6 +40,68 @@ const tabs: { label: string; icon: string; route: AppRoute }[] = [
   { label: "Profile", icon: "○", route: "/profile" },
 ];
 
+const Viewport = createContext(Infinity);
+function LazyScroll({ children, bottom }: { children: ReactNode; bottom: number }) {
+  const { height } = useWindowDimensions();
+  const [edge, setEdge] = useState(height + 240);
+  return (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[styles.content, { paddingBottom: bottom + 100 }]}
+      showsVerticalScrollIndicator={false}
+      scrollEventThrottle={96}
+      onScroll={({ nativeEvent: e }) => {
+        const next = e.contentOffset.y + e.layoutMeasurement.height + 240;
+        setEdge((old) => (next > old + 80 ? next : old));
+      }}
+      onLayout={({ nativeEvent: e }) => setEdge((old) => Math.max(old, e.layout.height + 240))}
+    >
+      <Viewport.Provider value={edge}>{children}</Viewport.Provider>
+    </ScrollView>
+  );
+}
+// Mount media only when its card is approaching the viewport. Keep its space reserved.
+export function LazyCard({
+  children,
+  style,
+}: {
+  children: (visible: boolean) => ReactNode;
+  style?: React.ComponentProps<typeof View>["style"];
+}) {
+  const edge = useContext(Viewport);
+  const [top, setTop] = useState<number | null>(null);
+  return (
+    <View style={style} onLayout={(e) => setTop(e.nativeEvent.layout.y)}>
+      {children(top !== null && top < edge)}
+    </View>
+  );
+}
+function TabGlyph({ icon, selected }: { icon: string; selected: boolean }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (!selected || reduced !== false) return;
+    scale.setValue(0.85);
+    const animation = Animated.spring(scale, {
+      toValue: 1,
+      friction: 7,
+      tension: 180,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => {
+      animation.stop();
+      scale.setValue(1);
+    };
+  }, [selected, reduced, scale]);
+  return (
+    <Animated.View
+      style={[styles.navIconWrap, selected && styles.navIconActive, { transform: [{ scale }] }]}
+    >
+      <Text style={[styles.navIcon, selected && styles.navIconSelected]}>{icon}</Text>
+    </Animated.View>
+  );
+}
 export function AppFrame({
   children,
   active = "Discover",
@@ -94,13 +159,7 @@ export function AppFrame({
         </Pressable>
       </View>
       {scrollable ? (
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.content, { paddingBottom: bottom + 100 }]}
-          showsVerticalScrollIndicator={false}
-        >
-          {children}
-        </ScrollView>
+        <LazyScroll bottom={bottom}>{children}</LazyScroll>
       ) : (
         <View style={{ flex: 1, paddingHorizontal: 16, marginBottom: bottom + 80 }}>
           {children}
@@ -121,9 +180,7 @@ export function AppFrame({
               onPress={() => router.replace(tab.route)}
               style={styles.navItem}
             >
-              <View style={[styles.navIconWrap, selected && styles.navIconActive]}>
-                <Text style={[styles.navIcon, selected && styles.navIconSelected]}>{tab.icon}</Text>
-              </View>
+              <TabGlyph icon={tab.icon} selected={selected} />
               <Text
                 adjustsFontSizeToFit
                 numberOfLines={1}

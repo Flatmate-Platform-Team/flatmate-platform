@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  NotFoundException,
   Controller,
   Get,
   Header,
@@ -38,6 +39,7 @@ export class ListingMediaController {
   @Get(":id")
   @Header("Cache-Control", "private, max-age=60")
   async image(@Param("id") id: string) {
+    if (/^avatar-/i.test(id)) throw new NotFoundException();
     return new StreamableFile(await this.storage.read(id), { type: "image/jpeg" });
   }
 }

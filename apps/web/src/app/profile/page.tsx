@@ -1,4 +1,5 @@
 "use client";
+import { PhotoEditor } from "../../components/photo-editor";
 import AccountSecurity from "@/components/account-security";
 
 import { Skeleton } from "@/components/skeleton";
@@ -14,6 +15,7 @@ function getApiUrl() {
   );
 }
 type Profile = {
+  avatarUrl?: string | null;
   bio?: string | null;
   city?: string | null;
   budgetMin?: number | null;
@@ -134,7 +136,7 @@ export default function ProfilePage() {
     );
   return (
     <main className="product-page">
-      <ProductNav active="Profile" name={name} />
+      <ProductNav active="Profile" name={name} avatarUrl={profile.avatarUrl} />
       <section className="auth-card profile-card">
         <p className="eyebrow">
           <span className="eyebrow-dot" /> YOUR SPACE
@@ -144,6 +146,13 @@ export default function ProfilePage() {
           View verification and listing reviews ↗
         </a>
         <p className="copy">A few details help us find flatmates and homes that fit your life.</p>
+        {profileLoaded && (
+          <PhotoEditor
+            name={name}
+            url={profile.avatarUrl}
+            onSave={(avatarUrl) => setProfile((p) => ({ ...p, avatarUrl }))}
+          />
+        )}
         <form className="auth-form" onSubmit={save} key={String(profileLoaded)}>
           <label>
             City

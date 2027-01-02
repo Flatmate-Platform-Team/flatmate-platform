@@ -1,3 +1,4 @@
+import { Spotlight } from "../components/spotlight";
 const benefits = [
   {
     number: "01",
@@ -16,9 +17,8 @@ const benefits = [
   {
     number: "03",
     symbol: "↗",
-    title: "A clearer way to move forward",
-    description:
-      "Compare your options, start a conversation, and take the next step at your own pace.",
+    title: "A simpler way to share",
+    description: "Split expenses and plan chores together once you move in.",
   },
 ];
 
@@ -42,7 +42,7 @@ const steps = [
 
 export default function Home() {
   return (
-    <main>
+    <main className="ft-landing">
       <header className="shell nav">
         <a className="logo" href="/" aria-label="flattik home">
           <img
@@ -71,99 +71,29 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="shell hero">
-        <div className="hero-copy">
-          <div className="eyebrow">
-            <span className="eyebrow-dot" aria-hidden="true" />
-            ROOMMATES, REIMAGINED
+      <section className="shell ft-intro">
+        <div className="ft-copy">
+          <div className="ft-eyeline">
+            <span /> SHARED LIVING
           </div>
           <h1>
-            Find a place
+            Find your <br />
+            people.
             <br />
-            that feels like <em>you.</em>
+            <em>Feel at home.</em>
           </h1>
-          <p className="hero-description">
-            A thoughtful way to find a home and people to share it with. Start with what matters to
-            you, and take your next move one step at a time.
-          </p>
-          <div className="hero-actions">
-            <a className="btn" href="/discover">
-              Find your next place <span aria-hidden="true">↗</span>
+          <p>Meet flatmates who share your routines and find a room that fits your budget.</p>
+          <div className="ft-actions">
+            <a className="btn" href="/flatmates">
+              Find flatmates <span aria-hidden="true">↗</span>
             </a>
-            <a className="text-link" href="#how">
-              See how it works <span aria-hidden="true">↓</span>
+            <a href="/discover">
+              Explore homes <span aria-hidden="true">→</span>
             </a>
-          </div>
-          <div className="hero-notes" aria-label="What you can explore">
-            <span>Rooms & shared homes</span>
-            <span>Budgets that work for you</span>
-            <span>People, not just profiles</span>
           </div>
         </div>
-
-        <div className="hero-showcase" aria-label="Example shared home listing">
-          <div className="showcase-orbit orbit-one" aria-hidden="true" />
-          <div className="showcase-orbit orbit-two" aria-hidden="true" />
-          <div className="home-illustration" aria-hidden="true">
-            <div className="illustration-sun" />
-            <div className="illustration-window">
-              <span />
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="illustration-shelf" />
-            <div className="illustration-plant plant-left">
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="illustration-plant plant-right">
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="illustration-sofa">
-              <span />
-              <span />
-            </div>
-            <div className="illustration-table" />
-          </div>
-
-          <div className="floating-note">
-            <span className="note-icon" aria-hidden="true">
-              ✳
-            </span>
-            <span>
-              <strong>Good living starts here</strong>
-              <small>Make room for what matters</small>
-            </span>
-          </div>
-
-          <article className="listing-card">
-            <div className="listing-topline">
-              <span className="listing-location">SAMPLE HOME · BENGALURU</span>
-              <span className="listing-heart" aria-label="Featured home">
-                ♡
-              </span>
-            </div>
-            <h2>A bright room, with room to breathe.</h2>
-            <div className="listing-details">
-              <span>Shared home</span>
-              <span className="detail-dot" aria-hidden="true" />
-              <span>Near cafés & the metro</span>
-            </div>
-            <div className="listing-bottom">
-              <span className="listing-price">
-                <strong>₹14,500</strong>
-                <small>/ month</small>
-              </span>
-              <span className="listing-arrow" aria-hidden="true">
-                ↗
-              </span>
-            </div>
-          </article>
-          <div className="showcase-caption">ILLUSTRATIVE LISTING · A PLACE TO LAND</div>
+        <div className="ft-deck">
+          <Spotlight />
         </div>
       </section>
 

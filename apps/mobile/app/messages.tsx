@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Conversation } from "@flatmate/shared";
-import { AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
+import { LazyCard, AppFrame, Eyebrow, palette, ui } from "../components/app-ui";
 import { MessageAvatar } from "../components/message-avatar";
 import { mobileApiRequest } from "../lib/auth";
 import { useActivePolling } from "../lib/use-active-polling";
@@ -84,35 +84,41 @@ export default function Messages() {
           </View>
         )}
         {filtered.map((item) => (
-          <Pressable
-            key={item.matchId}
-            accessibilityRole="button"
-            accessibilityLabel={
-              "Open conversation with " +
-              item.person.displayName +
-              ", " +
-              item.unreadCount +
-              " unread"
-            }
-            onPress={() =>
-              router.push({ pathname: "/conversation", params: { matchId: item.matchId } })
-            }
-            style={styles.row}
-          >
-            <MessageAvatar name={item.person.displayName} url={item.person.avatarUrl} />
-            <View style={styles.rowBody}>
-              <Text style={styles.name}>{item.person.displayName}</Text>
-              <Text numberOfLines={1} style={ui.muted}>
-                {item.lastMessage?.body ?? "Start a conversation"}
-              </Text>
-            </View>
-            <View style={styles.meta}>
-              <Text style={styles.time}>
-                {timestamp(item.lastMessage?.createdAt ?? item.matchedAt)}
-              </Text>
-              {item.unreadCount > 0 && <Text style={styles.badge}>{item.unreadCount}</Text>}
-            </View>
-          </Pressable>
+          <LazyCard key={item.matchId}>
+            {(visible) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  "Open conversation with " +
+                  item.person.displayName +
+                  ", " +
+                  item.unreadCount +
+                  " unread"
+                }
+                onPress={() =>
+                  router.push({ pathname: "/conversation", params: { matchId: item.matchId } })
+                }
+                style={styles.row}
+              >
+                <MessageAvatar
+                  name={item.person.displayName}
+                  url={visible ? item.person.avatarUrl : null}
+                />
+                <View style={styles.rowBody}>
+                  <Text style={styles.name}>{item.person.displayName}</Text>
+                  <Text numberOfLines={1} style={ui.muted}>
+                    {item.lastMessage?.body ?? "Start a conversation"}
+                  </Text>
+                </View>
+                <View style={styles.meta}>
+                  <Text style={styles.time}>
+                    {timestamp(item.lastMessage?.createdAt ?? item.matchedAt)}
+                  </Text>
+                  {item.unreadCount > 0 && <Text style={styles.badge}>{item.unreadCount}</Text>}
+                </View>
+              </Pressable>
+            )}
+          </LazyCard>
         ))}
       </View>
     </AppFrame>

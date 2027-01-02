@@ -353,18 +353,18 @@ export default function DiscoverPage() {
           {cards.map((listing) => (
             <article className="home-card" key={listing.id}>
               <div
-                className={"home-card-art" + (listing.photoUrls?.[0] ? " has-listing-photo" : "")}
-                style={
-                  listing.photoUrls?.[0]
-                    ? {
-                        backgroundImage:
-                          "url(" +
-                          JSON.stringify(listingPhotoUrl(listing.photoUrls[0], listingApiBase())) +
-                          ")",
-                      }
-                    : undefined
+                className={
+                  "home-card-art" + (listing.photoUrls?.[0] ? " has-listing-photo ft-lazy" : "")
                 }
               >
+                {listing.photoUrls?.[0] && (
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    alt=""
+                    src={listingPhotoUrl(listing.photoUrls[0], listingApiBase())}
+                  />
+                )}
                 {!listing.photoUrls?.[0] && (
                   <>
                     <span aria-hidden="true">⌂</span>

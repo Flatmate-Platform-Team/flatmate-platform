@@ -213,6 +213,7 @@ export function filterSavedListings<T extends ListingDetails>(
 }
 
 export type HomeDashboard = {
+  avatarUrl?: string | null;
   name: string;
   city?: string | null;
   flatmates: number;
@@ -419,3 +420,31 @@ export const betaPolicies = {
   },
 } as const;
 export const supportEmail = "flattik.app@gmail.com";
+
+/** Editorial entry points. Photographs are illustrations, never member or listing data. */
+export const spotlights = [
+  {
+    id: "home",
+    label: "Shared homes",
+    title: "Explore flats",
+    web: "/discover",
+    publicHref: "/discover",
+    mobile: "/explore",
+  },
+  {
+    id: "people",
+    label: "Shared routines",
+    title: "Find a flatmate",
+    web: "/flatmates",
+    publicHref: "/flatmates",
+    mobile: "/discover",
+  },
+  {
+    id: "city",
+    label: "Life after move-in",
+    title: "Run your household",
+    web: "/household",
+    publicHref: "/household",
+    mobile: "/household",
+  },
+] as const;

@@ -1,3 +1,4 @@
+import { useLazyRail } from "../../lib/use-lazy-rail";
 import { momentMediaUrl } from "../../lib/auth";
 import { Skeleton } from "../../components/skeleton";
 import { useCallback, useState } from "react";
@@ -15,6 +16,7 @@ type Moment = {
 };
 export default function MemberMoments() {
   const router = useRouter();
+  const rail = useLazyRail(230 + 12);
   const p = useLocalSearchParams<{ userId?: string; name?: string }>();
   const id = Array.isArray(p.userId) ? p.userId[0] : (p.userId ?? "");
   const name = Array.isArray(p.name) ? p.name[0] : (p.name ?? "Flatmate");
@@ -61,8 +63,8 @@ export default function MemberMoments() {
           <Text style={ui.muted}>This person hasn’t shared a recent Moment with you.</Text>
         </View>
       ) : null}
-      <ScrollView horizontal contentContainerStyle={{ gap: 12 }}>
-        {list.map((m) => (
+      <ScrollView horizontal {...rail.scrollProps} contentContainerStyle={{ gap: 12 }}>
+        {list.map((m, i) => (
           <Pressable
             key={m.id}
             onPress={() => router.push(`/stories?momentId=${encodeURIComponent(m.id)}`)}
@@ -70,7 +72,7 @@ export default function MemberMoments() {
           >
             {m.mediaType === "PHOTO" ? (
               <Image
-                source={{ uri: momentMediaUrl(m.mediaUrl) }}
+                source={i < rail.until ? { uri: momentMediaUrl(m.mediaUrl) } : undefined}
                 resizeMode="cover"
                 style={s.media}
               />

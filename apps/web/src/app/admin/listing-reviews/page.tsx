@@ -82,6 +82,8 @@ export default function ListingReviews() {
       <header className="shell header">
         <a className="logo" href="/">
           <img
+            loading="lazy"
+            decoding="async"
             className="flattik-lockup"
             src="/flattik.svg"
             width="122"
@@ -141,6 +143,8 @@ export default function ListingReviews() {
                   {item.photoUrls?.map((url) => (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
+                      loading="lazy"
+                      decoding="async"
                       key={url}
                       src={listingPhotoUrl(url, listingApiBase())}
                       alt="Listing photo"
